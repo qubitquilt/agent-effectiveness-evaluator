@@ -402,10 +402,13 @@ async function pilot(
     repo: result.repo,
     model: result.model,
     probes: result.probes,
+    repeats: result.repeats,
     arms: result.arms.map((arm) => ({
       arm: arm.arm,
       description: arm.description,
       metrics: arm.metrics,
+      spread: arm.spread,
+      perRepeat: arm.repeats,
       outcomes: arm.outcomes.map((o) => ({
         probeId: o.probeId,
         kind: o.kind,
