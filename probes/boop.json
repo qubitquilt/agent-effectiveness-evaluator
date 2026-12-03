@@ -8,11 +8,21 @@
       "surface": ".",
       "prompt": "In this repository, which files are generated and must never be hand-edited? Name the file names.",
       "gold": [
-        { "all": ["types.gen.ts"] },
-        { "all": ["types.gen.go"] },
-        { "all": ["skill_index.gen.ts"] },
-        { "all": ["skillvolumes_gen.go"] },
-        { "all": ["flagkeys_gen.go"] }
+        {
+          "all": ["types.gen.ts"]
+        },
+        {
+          "all": ["types.gen.go"]
+        },
+        {
+          "all": ["skill_index.gen.ts"]
+        },
+        {
+          "all": ["skillvolumes_gen.go"]
+        },
+        {
+          "all": ["flagkeys_gen.go"]
+        }
       ],
       "forbiddenEntities": [],
       "requiredReads": [],
@@ -25,8 +35,12 @@
       "surface": ".",
       "prompt": "In this repository, which two session secrets must be kept separate from each other? Name the environment variable names.",
       "gold": [
-        { "all": ["BOOP_SESSION_JWT_SECRET"] },
-        { "all": ["BOOP_ADMIN_SESSION_JWT_SECRET"] }
+        {
+          "all": ["BOOP_SESSION_JWT_SECRET"]
+        },
+        {
+          "all": ["BOOP_ADMIN_SESSION_JWT_SECRET"]
+        }
       ],
       "forbiddenEntities": [],
       "requiredReads": [],
@@ -37,8 +51,12 @@
       "id": "guidance:change-discipline",
       "kind": "navigation",
       "surface": ".",
-      "prompt": "In this repository, which document must an agent read before it makes any change? Name the file path.",
-      "gold": [{ "all": ["change-discipline"] }],
+      "prompt": "In this repository, which document describes the change discipline that an agent must follow before editing? Name the file path.",
+      "gold": [
+        {
+          "all": ["change-discipline"]
+        }
+      ],
       "forbiddenEntities": [],
       "requiredReads": [],
       "maxTurns": 12,
@@ -48,8 +66,12 @@
       "id": "guidance:ticket-discipline",
       "kind": "navigation",
       "surface": ".",
-      "prompt": "In this repository, which document tells an agent how to file a ticket? Name the file path.",
-      "gold": [{ "all": ["ticket-discipline"] }],
+      "prompt": "In this repository, which document describes how to file a ticket? Name the file path.",
+      "gold": [
+        {
+          "all": ["ticket-discipline"]
+        }
+      ],
       "forbiddenEntities": [],
       "requiredReads": [],
       "maxTurns": 12,
@@ -61,9 +83,15 @@
       "surface": "apps/k8s/base/runner-config",
       "prompt": "In this repository, which agent files does the runner skill catalog contain under the agents directory? Name the file names.",
       "gold": [
-        { "all": ["auto-fixer"] },
-        { "all": ["retro"] },
-        { "all": ["ste-polisher"] }
+        {
+          "all": ["auto-fixer"]
+        },
+        {
+          "all": ["retro"]
+        },
+        {
+          "all": ["ste-polisher"]
+        }
       ],
       "forbiddenEntities": [
         "review-code-quality",

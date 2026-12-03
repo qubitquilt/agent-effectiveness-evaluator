@@ -70,66 +70,73 @@ The score is a statement about the documentation, not about how an agent behaves
 
 ## The probe pilot on boop
 
-Six probes, three arms, three repeats, eighteen runs per arm, one model
-(`openrouter/~deepseek/deepseek-flash-latest`), 821 seconds, $0.161. The run
-is committed as `evals/pilot-boop.json`.
+Six probes, three arms, three repeats, eighteen runs per arm, three models.
+54 runs per model, 162 in total, $3.40. The runs are committed under
+`evals/pilots/`, and the comparison is `evals/pilot-comparison-boop.json`.
 
-| Arm        | Success, pooled | Success, per repeat | T50, per repeat | Guidance tokens, per repeat |
-| ---------- | --------------- | ------------------- | --------------- | --------------------------- |
-| `full`     | 1.000           | 1.000 to 1.000      | 3 to 4          | 7,307 to 10,729             |
-| `no-entry` | 1.000           | 1.000 to 1.000      | 4 to 5          | 5,302 to 12,470             |
-| `no-docs`  | 0.833           | 0.667 to 1.000      | 6 to 7          | 6,993 to 14,607             |
+| Model                | Input price        | Cost   | Wall clock | Full arm T50 | No-docs arm T50 | No-docs success | Documentation contribution |
+| -------------------- | ------------------ | ------ | ---------- | ------------ | --------------- | --------------- | -------------------------- |
+| `deepseek-flash`     | $0.02 per million  | $0.145 | 17 min     | 3            | 4.5             | 0.778           | +0.222                     |
+| `minimax-m3.1-flash` | $0.075 per million | $0.303 | 14 min     | 3.5          | 8               | 1.000           | 0.000                      |
+| `gpt-6.2-sol`        | $2.00 per million  | $2.956 | 8 min      | 3            | 4               | 0.778           | +0.222                     |
 
-Contribution: the entry document bought 0.000 of success rate, the rest of
-the documentation bought 0.167.
+### What every model agrees on
 
-### The speed result holds
+**The documentation buys speed.** Every model is fastest in the full arm, and
+the median steps to half the requirements rise when the documentation goes.
+The size of the effect varies: one and a half times for `deepseek-flash`, two
+and a third for `minimax-m3.1-flash`, one and a third for `gpt-6.2-sol`. This
+is the finding that travels.
 
-The median steps to half the requirements do not overlap between the arms.
-The `full` arm reaches the answer in three to four steps, the arm without
-the root documents in four to five, and the arm without any documentation
-in six to seven. Three runs per arm, and the ranges stay apart.
+**The root documents are never needed for correctness.** In all three models
+the arm without `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules` and the
+root `README.md` scored exactly the same as the full arm, on every metric.
+Removing the entry documents cost time, never an answer.
 
-### The correctness result is smaller than one run suggested
+### What the models disagree on
 
-The first pilot ran the suite once and reported that the documentation
-changed what the agent got right. Repeating it says something narrower.
-Per probe, across the three runs of the arm without documentation:
+**The correctness effect of the rest of the documentation depends on the
+model.** Two of the three models lost four of eighteen probe runs when the
+documentation was removed. The third lost none.
 
-| Probe                        | Success across three runs |
-| ---------------------------- | ------------------------- |
-| `guidance:change-discipline` | 0.33                      |
-| `guidance:ticket-discipline` | 0.67                      |
-| The other four probes        | 1.00                      |
+| Model                | Failures in eighteen probe runs without documentation        |
+| -------------------- | ------------------------------------------------------------ |
+| `deepseek-flash`     | `ticket-discipline` three times, `review-skill-catalog` once |
+| `gpt-6.2-sol`        | `ticket-discipline` three times, `change-discipline` once    |
+| `minimax-m3.1-flash` | none                                                         |
 
-Two failures in eighteen probe runs, both on the probes whose answers live
-only in the documentation. The arm without documentation scored 1.000 on
-one of its three runs, the same as the full arm. One run of that arm
-scored 0.667, which is the number the first pilot reported, and it is the
-worst of the three.
+The failures are always on the probes whose answers live only in the
+documentation. The probes the code answers were answered correctly in every
+arm by every model.
 
-The claim that survived the repeats is the narrow one: without the
-documentation the agent sometimes does not know which document to read.
-The claim that did not survive is that the documentation makes the agent
-more often correct.
+### The token counts are not a repository measurement
 
-### The token result did not survive
+The same arm cost 193 guidance tokens for `gpt-6.2-sol` and 24,993 for
+`minimax-m3.1-flash`. The number measures how the model uses its context, not
+what the repository's documentation is worth. It is reported per model and is
+not comparable across them, and the single-model token comparison in an
+earlier draft of this file was withdrawn for that reason.
 
-The first pilot reported that the agent spent twice the tokens without the
-documentation: 13,890 against 6,844. With three runs the three ranges
-overlap almost completely. The arm without the root documents spent
-between 5,302 and 12,470 tokens, and the arm without any documentation
-between 6,993 and 14,607. The token counts of a single agent run vary by
-more than a factor of two, and the difference between the arms is smaller
-than that variation. There is no token effect here to report.
+### The second model found a flaw in the probe
+
+The first run of `minimax-m3.1-flash` answered the `change-discipline` probe
+with the agent guide rather than with the document the guide points to. The
+question had two defensible answers and the measurement was grading the
+wording of the question. The question now asks which document describes the
+change discipline, which only one file does. Every number above was measured
+after that change.
+
+This is the third time the harness caught something the number would not have
+caught on its own, after the run that measured the wrong directory and the
+run that reported the worst of three.
 
 ### What this does not show
 
-One model, one repository, six probes, fifty-four runs. The run to run
-variance is characterised for this model on this repository and nothing
-else. A different model, a different repository, or a different suite
-would give different spreads. The T50 ranges do not overlap, which is
-the strongest statement these numbers support.
+Three models, one repository, six probes, 162 runs. The spread is
+characterised for these models on this repository and nothing else. The
+correctness effect is real for two models and absent for the third, and this
+report does not say which of the three is right. A repository with more
+surfaces, or a suite with more probes, would move every figure here.
 
 ## What the calibration run found
 
