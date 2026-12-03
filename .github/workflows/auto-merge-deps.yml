@@ -1,12 +1,25 @@
 # Auto-merge dependency updates from Dependabot and Renovate.
 #
+# Two constraints shaped this file.
+#
+# The trigger is pull_request, not pull_request_target. The organisation
+# refuses to start a pull_request_target workflow, and pull_request is the
+# correct trigger here anyway: a dependency bot opens its pull request in
+# this repository, so the job token already carries write permission. A pull
+# request from a fork gets a read-only token, and the bot condition below
+# means a fork pull request is never merged by this workflow.
+#
+# The workflow uses no third party action. The runner ships the gh client, and
+# the organisation's allowed actions list does not carry the hardening action
+# this workflow would otherwise use.
+#
 # The repository has no required approving review, because a single maintainer
 # cannot approve their own pull request. That makes an explicit approval step
 # necessary before the merge queue will take a bot pull request.
 name: Auto-merge dependency PRs
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened]
 
 permissions:
@@ -28,11 +41,6 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
       - name: Approve the pull request
         run: gh pr review --approve "$PR_URL"
         env:
