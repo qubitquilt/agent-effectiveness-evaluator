@@ -15,48 +15,42 @@ import {
 } from "@aee/probe";
 import { buildScorecard, renderMarkdown } from "@aee/report";
 import { runStaticAnalysis } from "@aee/static";
+import { CLI_OPTIONS } from "./options.js";
 import { loadThresholds } from "./thresholds.js";
 
 const HELP = `aee - agent effectiveness evaluator
 
 Usage:
-  aee scan <repo> [--json <file>] [--md <file>]     Scan a repository and write a scorecard
-  aee report <report.json> [--md <file>]           Re-render a scorecard as Markdown
-  aee diff <repo> --baseline <file>                Compare a scan against a committed baseline
-  aee baseline <repo> --out <file>                 Write a baseline for CI to diff against
-  aee probe <repo> [--suite <file>] [--model <id>]   Run a probe suite against an agent
-  aee pilot <repo> [--suite <file>] [--model <id>]   Run a probe suite once per documentation arm
+  aee scan <repo> [--json <file>] [--md <file>]      Scan a repository and write a scorecard
+  aee report <report.json> [--md <file>]            Re-render a scorecard as Markdown
+  aee diff <repo> --baseline <file>                 Compare a scan against a committed baseline
+  aee baseline <repo> --out <file>                  Write a baseline for CI to diff against
+  aee probe <repo> [--suite <file>] [--model <id>]  Run a probe suite against an agent
+  aee pilot <repo> [--suite <file>] [--model <id>]  Run a probe suite once per documentation arm
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
 
 Options:
-  --json <file>    Where to write the JSON report (default: stdout summary only)
-  --md <file>      Where to write the Markdown report
+  --json <file>      Where to write the JSON report
+  --md <file>        Where to write the Markdown report
   --baseline <file>  The baseline file to compare against
-  --out <file>     Where to write the baseline
-  --fixtures <dir> The fixture directory (default: evals/fixtures)
-  --quiet          Print only the score and verdict
-  -h, --help       Show this message
+  --out <file>       Where to write the baseline or the probe suite
+  --fixtures <dir>   The fixture directory (default: evals/fixtures)
+  --suite <file>     A probe suite (default: the probes the repository can answer alone)
+  --model <id>       The model, in the provider/model form the agent expects
+  --limit <n>        Stop after n probes
+  --repeat <n>       Run the suite n times per arm and report the spread
+  --with-derived     Add the probes the repository can answer on its own
+  --record <dir>     Write the raw event stream of every run
+  --timeout <ms>     The wall clock for one agent run (default: 300000)
+  --quiet            Print only the score and the verdict
+  -h, --help         Show this message
 `;
 
 async function main(argv: string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: {
-      json: { type: "string" },
-      md: { type: "string" },
-      baseline: { type: "string" },
-      out: { type: "string" },
-      fixtures: { type: "string" },
-      suite: { type: "string" },
-      model: { type: "string" },
-      "with-derived": { type: "boolean" },
-      record: { type: "string" },
-      limit: { type: "string" },
-      timeout: { type: "string" },
-      quiet: { type: "boolean" },
-      help: { type: "boolean", short: "h" },
-    },
+    options: CLI_OPTIONS,
   });
 
   if (values.help || positionals.length === 0) {
@@ -372,6 +366,8 @@ async function pilot(
       ? values.model
       : "openrouter/~deepseek/deepseek-flash-latest";
   const limit = values.limit !== undefined ? Number(values.limit) : undefined;
+  const repeats =
+    values.repeat !== undefined ? Number(values.repeat) : undefined;
   const timeoutMs =
     typeof values.timeout === "string" ? Number(values.timeout) : 300_000;
 
@@ -389,6 +385,7 @@ async function pilot(
   try {
     result = await runPilot(absolute, suite, driver, {
       ...(limit ? { limit } : {}),
+      ...(repeats ? { repeats } : {}),
       onArmStart: (arm) => {
         if (values.quiet === true) return;
         process.stderr.write(`arm ${arm.name}: ${arm.description}\n`);
