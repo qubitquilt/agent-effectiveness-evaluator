@@ -25,6 +25,17 @@ The right answer to "how do you run the tests" is `pnpm test`, `pnpm run test`
 or `make test`. A requirement accepts a set of alternatives, so the grader
 measures the understanding rather than the wording.
 
+## A question with two answers measures the question
+
+The `change-discipline` probe asked which document an agent must read before
+it makes a change. The agent guide and the document the guide points to are
+both defensible answers, and two models answered differently. The measurement
+was grading the wording of the question.
+
+A probe question has exactly one defensible answer. When a question might
+have two, the arms disagree for a reason that has nothing to do with the
+repository, and the disagreement looks like a finding.
+
 ## A run that measured the wrong repository is excluded
 
 A harness fault is not a finding about the repository. The metrics drop the
