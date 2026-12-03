@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import type { AgentDriver } from "@aee/core";
 import {
+  computeSuiteMetrics,
   runProbeSuite,
   type ProbeOutcome,
   type ProbeSuite,
@@ -10,17 +11,44 @@ import {
 } from "@aee/probe";
 import { ARMS, prepareArm, type Arm, type ArmName } from "./arms.js";
 
+/** What one pass of the suite over one arm produced. */
+export interface RepeatSummary {
+  index: number;
+  successRate: number;
+  t50Median: number | null;
+  medianGuidanceTokens: number | null;
+  cost: number;
+  durationMs: number;
+}
+
+export interface ArmSpread {
+  /** The largest success rate and the smallest, across the repeats. */
+  successRateMin: number;
+  successRateMax: number;
+  /** The largest and smallest median T50, across the repeats. */
+  t50Min: number | null;
+  t50Max: number | null;
+  /** The largest and smallest median guidance token count. */
+  guidanceTokensMin: number | null;
+  guidanceTokensMax: number | null;
+}
+
 export interface ArmResult {
   arm: ArmName;
   description: string;
+  /** The metrics over every probe of every repeat, pooled. */
   metrics: SuiteMetrics;
   outcomes: ProbeOutcome[];
+  repeats: RepeatSummary[];
+  spread: ArmSpread;
 }
 
 export interface PilotResult {
   repo: string;
   model: string;
   probes: number;
+  /** How many times the suite ran over each arm. */
+  repeats: number;
   arms: ArmResult[];
   /**
    * What the documentation bought, measured as the difference between arms.
@@ -46,8 +74,34 @@ export interface PilotOptions {
   workDir?: string;
   /** Stop each arm after this many probes. */
   limit?: number;
+  /**
+   * How many times the suite runs over each arm.
+   *
+   * One pass is a point estimate with no interval. Repeating the suite is the
+   * only way to say how much of a difference is the repository and how much is
+   * the run.
+   */
+  repeats?: number;
   onArmStart?: (arm: Arm) => void;
   onArmFinish?: (result: ArmResult) => void;
+}
+
+function spreadOf(repeats: RepeatSummary[]): ArmSpread {
+  const t50 = repeats
+    .map((r) => r.t50Median)
+    .filter((v): v is number => v !== null);
+  const tokens = repeats
+    .map((r) => r.medianGuidanceTokens)
+    .filter((v): v is number => v !== null);
+  const success = repeats.map((r) => r.successRate);
+  return {
+    successRateMin: success.length > 0 ? Math.min(...success) : 0,
+    successRateMax: success.length > 0 ? Math.max(...success) : 0,
+    t50Min: t50.length > 0 ? Math.min(...t50) : null,
+    t50Max: t50.length > 0 ? Math.max(...t50) : null,
+    guidanceTokensMin: tokens.length > 0 ? Math.min(...tokens) : null,
+    guidanceTokensMax: tokens.length > 0 ? Math.max(...tokens) : null,
+  };
 }
 
 /**
@@ -67,6 +121,7 @@ export async function runPilot(
   const base =
     options.workDir ?? fs.mkdtempSync(path.join(os.tmpdir(), "aee-pilot-"));
   fs.mkdirSync(base, { recursive: true });
+  const repeats = Math.max(1, options.repeats ?? 1);
 
   const arms: ArmResult[] = [];
   const started = Date.now();
@@ -75,15 +130,33 @@ export async function runPilot(
     options.onArmStart?.(arm);
     const workDir = path.join(base, arm.name);
     prepareArm(root, arm, workDir);
-    const run = await runProbeSuite(suite, driver, {
-      cwd: workDir,
-      ...(options.limit ? { limit: options.limit } : {}),
-    });
+
+    const outcomes: ProbeOutcome[] = [];
+    const summaries: RepeatSummary[] = [];
+
+    for (let index = 0; index < repeats; index++) {
+      const run = await runProbeSuite(suite, driver, {
+        cwd: workDir,
+        ...(options.limit ? { limit: options.limit } : {}),
+      });
+      outcomes.push(...run.outcomes);
+      summaries.push({
+        index,
+        successRate: run.metrics.successRate,
+        t50Median: run.metrics.t50Median,
+        medianGuidanceTokens: run.metrics.medianGuidanceTokens,
+        cost: run.metrics.totalCost,
+        durationMs: run.metrics.durationMs,
+      });
+    }
+
     const result: ArmResult = {
       arm: arm.name,
       description: arm.description,
-      metrics: run.metrics,
-      outcomes: run.outcomes,
+      metrics: computeSuiteMetrics(outcomes),
+      outcomes,
+      repeats: summaries,
+      spread: spreadOf(summaries),
     };
     arms.push(result);
     options.onArmFinish?.(result);
@@ -104,6 +177,7 @@ export async function runPilot(
     repo: path.basename(root),
     model: driver.model,
     probes: suite.probes.length,
+    repeats,
     arms,
     contribution: {
       entryFile: difference(full?.successRate, noEntry?.successRate),

@@ -448,6 +448,7 @@ async function pilot(
         repo: result.repo,
         model: result.model,
         probes: result.probes,
+        repeats: result.repeats,
         arms: result.arms.map((a) => ({
           arm: a.arm,
           successRate: a.metrics.successRate,
@@ -458,6 +459,8 @@ async function pilot(
             0,
           ),
           cost: a.metrics.totalCost,
+          spread: a.spread,
+          perRepeat: a.repeats,
         })),
         contribution: result.contribution,
         cost: result.cost,
