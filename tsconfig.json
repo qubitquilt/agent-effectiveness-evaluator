@@ -1,11 +1,32 @@
 {
   "files": [],
   "references": [
-    { "path": "./packages/core" },
-    { "path": "./packages/discover" },
-    { "path": "./packages/static" },
-    { "path": "./packages/report" },
-    { "path": "./evals" },
-    { "path": "./packages/cli" }
+    {
+      "path": "./packages/core"
+    },
+    {
+      "path": "./packages/discover"
+    },
+    {
+      "path": "./packages/static"
+    },
+    {
+      "path": "./packages/report"
+    },
+    {
+      "path": "./evals"
+    },
+    {
+      "path": "./packages/cli"
+    },
+    {
+      "path": "./packages/driver-opencode"
+    },
+    {
+      "path": "./packages/probe"
+    },
+    {
+      "path": "./packages/pilot"
+    }
   ]
 }

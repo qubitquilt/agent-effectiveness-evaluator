@@ -11,6 +11,10 @@ export default defineConfig({
       "@aee/static": path.join(root, "packages/static/src/index.ts"),
       "@aee/report": path.join(root, "packages/report/src/index.ts"),
       "@aee/evals": path.join(root, "evals/src/index.ts"),
+      "@aee/driver-opencode": path.join(
+        root,
+        "packages/driver-opencode/src/index.ts",
+      ),
     },
   },
   test: {

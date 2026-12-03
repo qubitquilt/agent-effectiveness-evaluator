@@ -103,7 +103,7 @@ Not every document is read on every task. The band model records how likely an a
 
 | Band      | What lives there                                                   | Weight | Load behaviour                                      |
 | --------- | ------------------------------------------------------------------ | ------ | --------------------------------------------------- |
-| `always`  | Root `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, root `README.md`       | 1.00   | Loaded at session start.                            |
+| `always`  | The root agent guide and the root README                           | 1.00   | Loaded at session start.                            |
 | `repo`    | Repository-wide facts: configuration variables, services, packages | 1.00   | The agent must consult the repository to find them. |
 | `surface` | A surface `README.md`                                              | 0.40   | Loaded for a task touching that surface.            |
 | `active`  | Other current documentation                                        | 0.25   | Loaded on demand.                                   |

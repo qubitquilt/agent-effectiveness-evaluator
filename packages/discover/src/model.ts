@@ -177,6 +177,23 @@ const ENV_READ_PATTERNS: RegExp[] = [
 ];
 
 /**
+ * The manifests that mark a directory as a surface of its own.
+ *
+ * A package.json-only model misses every repository that ships Go, Rust,
+ * Python or Helm. Those are surfaces, and a probe that never reaches them
+ * reports coverage it does not have.
+ */
+const SURFACE_MANIFESTS = new Set([
+  "go.mod",
+  "Cargo.toml",
+  "pyproject.toml",
+  "setup.py",
+  "pom.xml",
+  "build.gradle",
+  "Chart.yaml",
+]);
+
+/**
  * Directories that hold test data rather than shipped code.
  */
 const FIXTURE_PATH =
@@ -299,6 +316,25 @@ export function buildModel(root: string): RepoModel {
       ) {
         surfaces.push({
           relative: rel.replace(/\/package\.json$/, ""),
+          absolute: dir,
+          manifest: rel,
+          hasReadme: fs.existsSync(path.join(dir, "README.md")),
+        });
+      }
+    }
+
+    // A surface is a unit that builds or runs on its own. A Go module, a
+    // Rust crate, a Python package and a Helm chart are surfaces too, and a
+    // repository that ships only those is invisible to a package.json-only
+    // model.
+    if (SURFACE_MANIFESTS.has(base) && dir !== repoRoot) {
+      const relative = rel.replace(/\/[^/]+$/, "");
+      if (
+        !FIXTURE_PATH.test(relative) &&
+        !surfaces.some((entry) => entry.absolute === dir)
+      ) {
+        surfaces.push({
+          relative,
           absolute: dir,
           manifest: rel,
           hasReadme: fs.existsSync(path.join(dir, "README.md")),

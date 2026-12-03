@@ -31,3 +31,8 @@ coverage/
 # AEE output
 aee-report.json
 aee-report.md
+aee-probe-report.json
+aee-pilot-report.json
+aee-probes.json
+report.json
+report.md

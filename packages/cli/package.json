@@ -22,6 +22,9 @@
     "@aee/discover": "workspace:*",
     "@aee/report": "workspace:*",
     "@aee/static": "workspace:*",
-    "@aee/evals": "workspace:*"
+    "@aee/evals": "workspace:*",
+    "@aee/probe": "workspace:*",
+    "@aee/driver-opencode": "workspace:*",
+    "@aee/pilot": "workspace:*"
   }
 }

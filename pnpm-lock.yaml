@@ -261,9 +261,18 @@ importers:
       "@aee/discover":
         specifier: workspace:*
         version: link:../discover
+      "@aee/driver-opencode":
+        specifier: workspace:*
+        version: link:../driver-opencode
       "@aee/evals":
         specifier: workspace:*
         version: link:../../evals
+      "@aee/pilot":
+        specifier: workspace:*
+        version: link:../pilot
+      "@aee/probe":
+        specifier: workspace:*
+        version: link:../probe
       "@aee/report":
         specifier: workspace:*
         version: link:../report
@@ -278,6 +287,33 @@ importers:
       "@aee/core":
         specifier: workspace:*
         version: link:../core
+
+  packages/driver-opencode:
+    dependencies:
+      "@aee/core":
+        specifier: workspace:*
+        version: link:../core
+
+  packages/pilot:
+    dependencies:
+      "@aee/core":
+        specifier: workspace:*
+        version: link:../core
+      "@aee/driver-opencode":
+        specifier: workspace:*
+        version: link:../driver-opencode
+      "@aee/probe":
+        specifier: workspace:*
+        version: link:../probe
+
+  packages/probe:
+    dependencies:
+      "@aee/core":
+        specifier: workspace:*
+        version: link:../core
+      "@aee/discover":
+        specifier: workspace:*
+        version: link:../discover
 
   packages/report:
     dependencies:
