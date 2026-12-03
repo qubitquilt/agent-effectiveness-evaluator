@@ -143,15 +143,13 @@ exactly.
 
 ## What was measured
 
-A pilot of `boop` with six probes, three arms and three repeats, fifty-four
-runs, 821 seconds and $0.161 on a cheap model. The documentation did not
-change how fast the agent was in a way the runs disagree about: the median
-steps to half the requirements were three to four with the documentation,
-four to five without the root documents, and six to seven without any
-documentation, and the ranges do not overlap. The correctness effect is
-narrower than one run suggested: two failures in eighteen probe runs, both
-on the probes only the documentation can answer. The token effect did not
-survive the repeats at all. The numbers and the caveats are in
+A pilot of `boop` with six probes, three arms and three repeats, run against
+three models: 162 runs, $3.40. Every model is fastest with the
+documentation present, and the effect is the one finding that travels. The
+root documents are never needed for correctness, in any of the three models.
+The correctness effect of the rest of the documentation is real for two
+models and absent for the third, and the report does not say which is right.
+The numbers and the caveats are in
 [calibration.md](calibration.md#the-probe-pilot-on-boop).
 
 ## What is not built
