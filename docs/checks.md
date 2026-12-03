@@ -6,7 +6,7 @@ Two rules apply to every check.
 
 **A finding is a root cause, not an instance.** Where a defect class has many instances in one repository, the check result names the class and the detail carries the count or the list. Forty undocumented configuration variables are one `env-documented` finding with forty names behind it, not forty findings. An agent trips once, on the missing document.
 
-**A check that cannot run is not a failure.** When the repository has no services, no configuration variables, or no command claims, the check reports `applicable: false` and is excluded from its pillar. It never contributes a zero. A check can still be a blocker when it is not applicable, and the one case is documented below under `setup-commands-resolve`.
+**A check that cannot run is not a failure.** When the repository has no services, no configuration variables, or no package surfaces, the check reports `applicable: false` and is excluded from its pillar. It never contributes a zero.
 
 ## Summary
 
@@ -24,7 +24,7 @@ Two rules apply to every check.
 | `path-missing-rate`      | accuracy      | active | none       | At least one path claim in the repository            |
 | `path-ambiguous-rate`    | accuracy      | active | none       | At least one path claim in the repository            |
 | `env-documented`         | accuracy      | repo   | 5          | At least one configuration variable in non-test code |
-| `setup-commands-resolve` | actionability | active | 3          | At least one command claim extracted                 |
+| `setup-commands-resolve` | actionability | active | 3          | Always                                               |
 | `build-test-targets`     | actionability | repo   | 3          | Always                                               |
 | `lint-command-declared`  | actionability | repo   | none       | Always                                               |
 | `service-documented`     | coverage      | repo   | 4          | At least one service                                 |
@@ -99,9 +99,11 @@ A pointer file is skipped entirely. A file of at most three lines that contains 
 | Denominator         | Not a rate check. Evaluated over every pair of agent entry files. |
 | Severity on failure | degrade                                                           |
 
-**Pass condition.** For every pair of agent entry files, the Jaccard ratio between their line sets is at most `entryDuplicateRatio`, which is 0.9.
+**Pass condition.** For every pair of agent entry files, the overlap coefficient between their line sets is at most `entryDuplicateRatio`, which is 0.9.
 
-The line sets hold the distinct trimmed lines of more than 20 characters. The ratio is intersection over union. A pair above the threshold fails the check, and the detail names both files and the measured percentage.
+The line sets hold the distinct trimmed lines of more than 20 characters. The coefficient is the intersection divided by the smaller of the two line counts, not by the union. The difference matters: two files that differ only in their title line are one file duplicated under two names, and the union measure would dilute that.
+
+A pair above the threshold fails the check, and the detail names both files and the measured percentage.
 
 **What a failure means for an agent.** The same guidance lives under two names. A fix applied to one file silently misses the other, and the agent loads whichever copy it happened to open first. On the calibration set, one repository carries `CLAUDE.md` and `GEMINI.md` at 99.3 percent identical, which is the case this threshold was derived from.
 
@@ -131,9 +133,11 @@ Reachability starts at the root entries and follows links to other documents in 
 | Level gate          | 2, Navigable                                                                                                                 |
 | Applies when        | At least one root entry exists                                                                                               |
 | Denominator         | Not a rate check. A boolean over the always-band link set. The repository-wide link count is reported in the coverage block. |
-| Severity on failure | cosmetic, recorded in the findings                                                                                           |
+| Severity on failure | degrade for a broken link in an always-band document, cosmetic elsewhere                                                     |
 
 **Pass condition.** Every relative markdown link in an always-band document resolves to a file that exists inside the repository.
+
+A broken link in an always-band document is a degrade finding and fails the check. A broken link in any other document is a cosmetic finding: it is recorded in the findings, and it does not fail this check. The always-band document is loaded on every task, so its links are the ones that matter.
 
 Links are excluded from the check when they carry the scheme `http`, `https`, `mailto`, `tel`, or `data`, when the target is only a fragment, when the target starts with `@/`, or when the target contains `...`.
 
@@ -148,9 +152,11 @@ Links are excluded from the check when they carry the scheme `http`, `https`, `m
 | Level gate          | 5, Trustworthy                                                                                                                   |
 | Applies when        | At least one root entry exists                                                                                                   |
 | Denominator         | Not a rate check. A boolean over the always-band anchor set. The repository-wide anchor count is reported in the coverage block. |
-| Severity on failure | cosmetic, recorded in the findings                                                                                               |
+| Severity on failure | degrade for a stale anchor in an always-band document, cosmetic elsewhere                                                        |
 
 **Pass condition.** Every anchor fragment in an always-band document matches a heading in the target file.
+
+A stale anchor in an always-band document is a degrade finding and fails the check. A stale anchor in any other document is a cosmetic finding: it is recorded, and it does not fail this check.
 
 A heading is slugged the way GitHub slugs it: lowercased, the characters `` ` ``, `*`, `_`, `~` removed, other punctuation removed, and whitespace turned into hyphens. Fenced code blocks are stripped before the headings are read, so a `#` inside a code block is not a heading.
 
@@ -188,7 +194,15 @@ Path-shaped means the value passes the grammar described under [the exclusion ru
 
 A command resolves when its target is a package.json script, a Makefile target, a justfile recipe, a turbo task, a compose service, or a dependency binary. A manifest path claim resolves when the file exists at the repository root or relative to the document that holds it.
 
-A command in a document that contains `git clone` is recorded as cosmetic and does not fail the check. Such a document operates on another repository, so it is not making a false claim about this one.
+Where the command was written decides how much it counts.
+
+| Where the command appears               | Severity | Counts |
+| --------------------------------------- | -------- | ------ |
+| A shell code block                      | degrade  | Yes    |
+| Inline in prose                         | cosmetic | No     |
+| In a document that contains `git clone` | cosmetic | No     |
+
+A command in a shell block is something to run, so an unresolvable one is a degrade finding and fails the check. A command mentioned in prose is often an example quoted to make a point, so it is informational. A document that clones another repository is not making a false claim about this one.
 
 **What a failure means for an agent.** The agent copies the command out of the guide, runs it, and it fails. The agent cannot tell whether the repository is broken or the guide is wrong, and it reports the difference as a repository defect.
 
@@ -262,7 +276,7 @@ The check fails when any variable is undocumented. The detail reports the undocu
 | Pillar              | actionability                                                                                                    |
 | Band                | active                                                                                                           |
 | Level gate          | 3, Actionable                                                                                                    |
-| Applies when        | At least one command claim was extracted from the documentation                                                  |
+| Applies when        | Always                                                                                                           |
 | Denominator         | Not a rate check. The detail reports the count of unresolvable commands across all documentation, at every band. |
 | Severity on failure | degrade                                                                                                          |
 
@@ -270,7 +284,9 @@ The check fails when any variable is undocumented. The detail reports the undocu
 
 This is the broad version of `command-claim-always`. That check covers the always band only, where a wrong command fires on every task. This check covers the whole documentation set, so a repository with one stale command in a plan still fails here.
 
-This check is a registered blocker. One implementation detail matters when reading the blocker list: `computeBlockers` skips a check only when it is both applicable and passing. A `setup-commands-resolve` check that is not applicable, because the repository documents no commands at all, is still listed as a blocker. Read a `setup-commands-resolve` entry in the blocker list as "the repository documents no commands, or documents commands that do not resolve".
+The check always applies. A repository that documents no commands passes it, because there is nothing to resolve.
+
+This check is a registered blocker. A repository whose documented commands do not resolve is unfit for agentic work as it stands.
 
 **What a failure means for an agent.** The agent runs a command the documentation promised, and it fails. This is the check that decides whether the documentation is executable.
 
@@ -355,6 +371,8 @@ A surface is a directory that holds a `package.json`, excluding the repository r
 
 **Pass condition.** At least one document contains a heading of level 1 to 6 whose text matches `assumption`, `known gap`, `known unknown`, `open question`, `not documented`, or `deferred`. The match is case-insensitive and the heading must start a line.
 
+The document also has to be in a plausible place. A register that belongs to the repository sits at the root, one level down, or under `docs/`. A heading inside a package deep in the tree does not count, because it documents that package rather than the repository.
+
 **What a failure means for an agent.** The agent cannot tell what the repository assumes, so it fills the gap with a guess and presents the guess as fact.
 
 ---
@@ -399,6 +417,8 @@ A backticked value is only treated as a path claim when it passes this grammar. 
 
 Two more rules govern what is read as a document in the first place. A nested checkout inside the repository is a different repository, and its files are skipped. A document under `audits/`, `docs/plans/`, `docs/adrs/`, `docs/retros/`, `docs/references/`, or a `docs/bench-eval-` or `docs/competitive-landscape.md` file describes history, and it lands in the archive band.
 
+A third rule covers test data. A document under `fixtures/`, `testdata/`, `__fixtures__/`, `__snapshots__/`, `examples/`, or `samples/` is not read as documentation, and a package in one of those directories is not a surface. The content of those directories describes sample data, not the system.
+
 ## The command grammar
 
 Only a command that names a project script is checked against the project. The grammar exists because "the script does not exist" is only meaningful for the commands that actually name one.
@@ -408,14 +428,18 @@ Only a command that names a project script is checked against the project. The g
 | Package manager builtin | `npm ci`, `pnpm install`        | Not a project script. Not checked.                                                         |
 | Dependency run          | `bun run nx`                    | The target is a dependency binary. Resolves against the dependency list.                   |
 | Binary runner           | `bun x tsc`, `npx eslint`       | Runs a binary. Not checked against the project.                                            |
-| Script                  | `pnpm run build`                | Checked against scripts, make targets, just recipes, turbo tasks, and dependency binaries. |
+| Script                  | `pnpm run build`, `pnpm build`  | Checked against scripts, make targets, just recipes, turbo tasks, and dependency binaries. |
 | Make target             | `make test`                     | Checked against Makefile targets.                                                          |
 | Just recipe             | `just build`                    | Checked against justfile recipes.                                                          |
 | Turbo task              | `turbo run build`               | Checked against turbo tasks.                                                               |
 | Compose service         | `docker compose run api`        | Checked against compose service names.                                                     |
 | Manifest path           | `kubectl apply -f k8s/api.yaml` | Checked against the repository root and the document directory.                            |
 
-Commands are collected from shell-like fenced blocks and from inline backtick spans that start with a known runner. A fenced block whose language is not a shell dialect, such as `json` or `python`, is not a command block. A document that contains `git clone` is treated as operating on another repository, and its unresolvable commands are recorded as cosmetic.
+`build`, `test`, `lint`, and `dev` are script names a project declares, not package manager operations. `pnpm build` runs the project script named `build`, so a repository that does not declare one fails the check.
+
+Commands are collected from shell-like fenced blocks and from inline backtick spans that start with a known runner. A fenced block whose language is not a shell dialect, such as `json` or `python`, is not a command block. A document that contains `git clone` is treated as operating on another repository.
+
+A compound line is several commands. `cd repo && pnpm run build` says two things, and each segment is verified on its own, so one unresolvable segment does not hide behind a resolvable one.
 
 ## Files excluded from the walk
 
