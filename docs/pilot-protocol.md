@@ -34,11 +34,11 @@ Chosen to span the measured score range from the calibration set, with a gap at 
 
 | Repository            | Calibration score | Position in the range |
 | --------------------- | ----------------- | --------------------- |
-| simple-scavenger-hunt | 39                | Low end               |
+| simple-scavenger-hunt | 43                | Low end               |
 | runpacks              | 56                | Lower middle          |
 | career-canvas         | 65                | Middle                |
 | pr-viewer             | 69                | Upper middle          |
-| qubit-quillt-web      | 81                | High end              |
+| qubit-quillt-web      | 72                | High end              |
 
 ### The probe tasks
 
@@ -67,6 +67,20 @@ maxTurns          the turn budget
 ```
 
 The gold entities come from the code. A task author reads the implementation, picks the identifiers, the function names, the flags, and the values that a correct answer has to contain, and writes them into the gold set. Nothing in the gold set comes from the documentation, because the documentation is the thing under test. The forbidden entities come from the defects the static scan has already located in that repository, so a trip is attributable to a real defect rather than to an invented mistake.
+
+## What the pilot replaces besides the weights
+
+The pilot is not only a weight measurement. It is the tier that supplies the three checks that gate readiness level 5.
+
+| Check            | What it measures                                                       |
+| ---------------- | ---------------------------------------------------------------------- |
+| `probe-coverage` | The share of the repository the probes actually exercised.             |
+| `probe-success`  | The share of probes the agent answered correctly.                      |
+| `trip-rate`      | The rate at which the agent asserted something the code says is false. |
+
+A gate that was never evaluated blocks its level, so level 5 is unreachable until these three exist. The pilot also fills the comprehension pillar, which carries a weight of 0.10 and is excluded from the composite today. Both gaps close when the pilot lands, and the composite divisor moves from 0.90 to 1.00.
+
+That changes the score arithmetic, so the calibration set has to be re-measured and the thresholds re-derived when the pilot lands. The weight change alone already forces that. The pillar change forces it a second time.
 
 ## What is recorded per trajectory
 

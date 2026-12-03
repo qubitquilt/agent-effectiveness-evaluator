@@ -331,8 +331,8 @@ export function defaultThresholds(
   provenance: Record<string, string>,
 ): ThresholdSet {
   return {
-    pathMissingPer1k: 273,
-    pathAmbiguousPer1k: 15,
+    pathMissingPer1k: 320,
+    pathAmbiguousPer1k: 114,
     entryMinLines: 15,
     entryMaxLines: 300,
     entryDuplicateRatio: 0.9,
