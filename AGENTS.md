@@ -62,6 +62,13 @@ not run.
   metrics, and the count of excluded runs is reported.
 - **The gold answer of a probe comes from the code.** A probe whose answer
   lives in the documentation would grade the documentation against itself.
+- **A probe question has exactly one defensible answer.** A question with two
+  measures the wording of the question, not the repository. The
+  `change-discipline` probe asked which document an agent must read before
+  it edits, and the agent guide and the document the guide points to are both
+  defensible. One model answered one way and the other answered the other
+  way, and the arms disagreed for a reason that had nothing to do with the
+  documentation.
 
 ## Correctness invariants
 
