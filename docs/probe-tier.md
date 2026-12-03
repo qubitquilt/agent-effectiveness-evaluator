@@ -143,9 +143,12 @@ exactly.
 
 ## What was measured
 
-A pilot of `boop` with 12 probes, three arms, 36 runs, cost $0.04, eight
-minutes on a cheap model. The numbers are in
-[pilot-protocol.md](pilot-protocol.md).
+A pilot of `boop` with six probes and three arms, eighteen runs, 285 seconds
+and $0.045 on a cheap model. The documentation did not change what the agent
+got right. It changed how fast, and by how much it cost: three steps to the
+answer with the documentation, seven and a half without, and twice the
+tokens. The numbers and the caveats are in
+[calibration.md](calibration.md#the-probe-pilot-on-boop).
 
 ## What is not built
 
