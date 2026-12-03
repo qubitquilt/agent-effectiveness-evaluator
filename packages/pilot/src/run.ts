@@ -87,7 +87,9 @@ export interface PilotOptions {
 }
 
 function spreadOf(repeats: RepeatSummary[]): ArmSpread {
-  const t50 = repeats.map((r) => r.t50Median).filter((v): v is number => v !== null);
+  const t50 = repeats
+    .map((r) => r.t50Median)
+    .filter((v): v is number => v !== null);
   const tokens = repeats
     .map((r) => r.medianGuidanceTokens)
     .filter((v): v is number => v !== null);
@@ -116,7 +118,8 @@ export async function runPilot(
   options: PilotOptions = {},
 ): Promise<PilotResult> {
   const root = path.resolve(repoRoot);
-  const base = options.workDir ?? fs.mkdtempSync(path.join(os.tmpdir(), "aee-pilot-"));
+  const base =
+    options.workDir ?? fs.mkdtempSync(path.join(os.tmpdir(), "aee-pilot-"));
   fs.mkdirSync(base, { recursive: true });
   const repeats = Math.max(1, options.repeats ?? 1);
 
@@ -164,7 +167,10 @@ export async function runPilot(
   const noEntry = byName.get("no-entry")?.metrics;
   const noDocs = byName.get("no-docs")?.metrics;
 
-  const difference = (a: number | undefined, b: number | undefined): number | null =>
+  const difference = (
+    a: number | undefined,
+    b: number | undefined,
+  ): number | null =>
     a === undefined || b === undefined ? null : Number((a - b).toFixed(3));
 
   return {
