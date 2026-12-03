@@ -1,0 +1,132 @@
+import { createHash } from "node:crypto";
+import {
+  buildCalibration,
+  computeBlockers,
+  computeLevel,
+  computeScore,
+  weightSensitivity,
+  type Band,
+  type CoverageStats,
+  type Scorecard,
+  type ThresholdSet,
+} from "@aee/core";
+import type { RepoModel } from "@aee/discover";
+import type { StaticAnalysis } from "@aee/static";
+
+export interface BuildScorecardOptions {
+  repo: RepoModel;
+  analysis: StaticAnalysis;
+  thresholds: ThresholdSet;
+  calibrationSet: string;
+  calibrationSize: number;
+  /** Extra pillars measured by a later tier, merged into the composite. */
+  extraChecks?: Scorecard["checks"];
+}
+
+/**
+ * Hash of everything the score depends on.
+ *
+ * The same repository content must produce the same score, so this covers the
+ * documentation text, the inventories, the thresholds, and the tool version.
+ * It deliberately excludes timestamps and file modification times.
+ */
+export function computeInputDigest(
+  repo: RepoModel,
+  thresholds: ThresholdSet,
+  version: string,
+): string {
+  const hash = createHash("sha256");
+  hash.update(`aee/${version}\n`);
+  for (const doc of [...repo.docs].sort((a, b) =>
+    a.relative.localeCompare(b.relative),
+  )) {
+    hash.update(doc.relative);
+    hash.update("\0");
+    hash.update(createHash("sha256").update(doc.text).digest("hex"));
+    hash.update("\n");
+  }
+  hash.update(`surfaces:${repo.surfaces.length}\n`);
+  hash.update(`services:${repo.services.length}\n`);
+  hash.update(`scripts:${[...repo.scriptNames].sort().join(",")}\n`);
+  hash.update(`make:${[...repo.makeTargets].sort().join(",")}\n`);
+  hash.update(
+    `env:${[...new Set(repo.configVars.map((v) => v.name))].sort().join(",")}\n`,
+  );
+  hash.update(`thresholds:${JSON.stringify(thresholds)}\n`);
+  return `sha256:${hash.digest("hex").slice(0, 32)}`;
+}
+
+/** Assemble the complete report from a repository model and a static analysis. */
+export function buildScorecard(options: BuildScorecardOptions): Scorecard {
+  const { repo, analysis, thresholds } = options;
+  const checks = [...analysis.checks, ...(options.extraChecks ?? [])];
+
+  const { pillars, score } = computeScore(checks);
+  const blockers = computeBlockers(checks, thresholds.envBlockerPercent);
+  const level = computeLevel(checks, blockers);
+  const calibration = buildCalibration(
+    options.calibrationSet,
+    options.calibrationSize,
+  );
+  calibration.weightSensitivityPoints = weightSensitivity(checks);
+
+  const findingsByBand: Record<Band, number> = {
+    always: 0,
+    repo: 0,
+    surface: 0,
+    active: 0,
+    archive: 0,
+  };
+  for (const finding of analysis.findings) findingsByBand[finding.band]++;
+
+  const coverage: CoverageStats = {
+    files: repo.counts.files,
+    docs: repo.counts.docs,
+    links: analysis.coverage.links,
+    anchors: analysis.coverage.anchors,
+    pathClaims: analysis.coverage.pathClaims,
+    commands: analysis.coverage.commands,
+    configVars: repo.counts.configVars,
+    services: repo.counts.services,
+    packages: repo.counts.packages,
+    checksApplicable: checks.filter((c) => c.applicable).length,
+    checksTotal: checks.length,
+    findingsByBand,
+  };
+
+  const notMeasured: Scorecard["notMeasured"] = [];
+  for (const pillar of pillars) {
+    if (pillar.score !== null) continue;
+    notMeasured.push({
+      pillar: pillar.id,
+      reason: pillar.note ?? "not measured in this tier",
+    });
+  }
+
+  return {
+    schema: "aee-report/v1",
+    repo: {
+      root: repo.root,
+      name: repo.name,
+      files: repo.counts.files,
+      docs: repo.counts.docs,
+      surfaces: repo.surfaces.length,
+      services: repo.counts.services,
+      commands: repo.counts.commands,
+      configVars: repo.counts.configVars,
+    },
+    inputDigest: computeInputDigest(repo, thresholds, "0.1.0"),
+    score,
+    level: level.level,
+    levelName: level.name,
+    blockingNextLevel: level.blockingNextLevel,
+    blockers: level.blockers,
+    pillars,
+    checks,
+    findings: analysis.findings,
+    notMeasured,
+    coverage,
+    thresholds,
+    calibration,
+  };
+}

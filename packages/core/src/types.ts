@@ -1,0 +1,175 @@
+/**
+ * Core vocabulary for AEE.
+ *
+ * The unit of measurement is a *check result*: one boolean per check, with the
+ * band it examined attached. Bands carry the exposure weight, so the same
+ * defect class costs more when it sits in a document an agent always loads.
+ */
+
+/** How badly a defect hurts an agent that hits it. */
+export type Severity = "blocker" | "degrade" | "cosmetic";
+
+/**
+ * How likely an agent is to load the document a defect lives in.
+ *
+ * - `always`  root agent entry files (AGENTS.md, CLAUDE.md, GEMINI.md, README.md)
+ * - `repo`    repo-wide facts: env vars, services, packages
+ * - `surface` a surface README, loaded for tasks touching that surface
+ * - `active`  other current documentation, loaded on demand
+ * - `archive` plans, ADRs, retros, audits: historical, rarely needed
+ */
+export type Band = "always" | "repo" | "surface" | "active" | "archive";
+
+export type PillarId =
+  "orientation" | "accuracy" | "actionability" | "coverage" | "comprehension";
+
+/** Every check AEE evaluates. A check is a defect class observed in one band. */
+export type CheckId =
+  | "entry-present"
+  | "agent-entry-file"
+  | "entry-size"
+  | "entry-duplication"
+  | "entry-reachability"
+  | "link-integrity-always"
+  | "link-anchor-always"
+  | "path-missing-always"
+  | "command-claim-always"
+  | "path-missing-rate"
+  | "path-ambiguous-rate"
+  | "env-documented"
+  | "setup-commands-resolve"
+  | "build-test-targets"
+  | "lint-command-declared"
+  | "service-documented"
+  | "surface-documented"
+  | "assumption-register"
+  | "probe-coverage"
+  | "probe-success"
+  | "trip-rate";
+
+/** A single defect, located and classified. */
+export interface Finding {
+  check: CheckId;
+  severity: Severity;
+  /** Repository-relative path, or null for a repo-wide finding. */
+  file: string | null;
+  line: number | null;
+  detail: string;
+  /** The literal text that triggered the finding. */
+  evidence: string | null;
+  band: Band;
+}
+
+/** The outcome of evaluating one check against one repository. */
+export interface CheckResult {
+  id: CheckId;
+  pillar: PillarId;
+  title: string;
+  /** False when the check could not run (the repo has no skills, no services). */
+  applicable: boolean;
+  pass: boolean;
+  detail: string;
+  band: Band;
+  /** Findings that caused a failure. Empty when the check passed. */
+  findings: Finding[];
+}
+
+/** A pillar's score. `score` is null when the pillar was not measured. */
+export interface PillarScore {
+  id: PillarId;
+  score: number | null;
+  weight: number;
+  /** Number of applicable checks. */
+  checks: number;
+  /** Number of applicable checks that passed. */
+  passed: number;
+  /** Why the pillar was not measured, when it was not. */
+  note?: string;
+}
+
+/** Readiness level. Gated: a level requires every level below it to clear. */
+export type ReadinessLevel = 1 | 2 | 3 | 4 | 5;
+
+export interface ReadinessLevelDefinition {
+  level: ReadinessLevel;
+  name: string;
+  /** Every check that must pass for this level, including the levels below. */
+  requires: CheckId[];
+}
+
+/** A scorecard is the complete output of one scan. */
+export interface Scorecard {
+  schema: "aee-report/v1";
+  repo: RepoSummary;
+  /** Hash of the evaluated inputs. Identical input must yield an identical score. */
+  inputDigest: string;
+  score: number;
+  level: ReadinessLevel;
+  levelName: string;
+  /** Checks that block the next level up. */
+  blockingNextLevel: CheckId[];
+  blockers: CheckId[];
+  pillars: PillarScore[];
+  checks: CheckResult[];
+  findings: Finding[];
+  /** Pillars and checks that were not measured, and why. */
+  notMeasured: { pillar?: PillarId; check?: CheckId; reason: string }[];
+  /** Counters that describe how much of the repo was actually examined. */
+  coverage: CoverageStats;
+  /** The thresholds in force, and where they came from. */
+  thresholds: ThresholdSet;
+  calibration: CalibrationInfo;
+}
+
+export interface RepoSummary {
+  root: string;
+  name: string;
+  files: number;
+  docs: number;
+  surfaces: number;
+  services: number;
+  commands: number;
+  configVars: number;
+}
+
+export interface CoverageStats {
+  files: number;
+  docs: number;
+  links: number;
+  anchors: number;
+  pathClaims: number;
+  commands: number;
+  configVars: number;
+  services: number;
+  packages: number;
+  checksApplicable: number;
+  checksTotal: number;
+  /** Findings per band. */
+  findingsByBand: Record<Band, number>;
+}
+
+export interface ThresholdSet {
+  /** Max missing-path rate per 1000 path claims before the check fails. */
+  pathMissingPer1k: number;
+  /** Max ambiguous-path rate per 1000 path claims before the check fails. */
+  pathAmbiguousPer1k: number;
+  /** Entry file size bounds, in lines. */
+  entryMinLines: number;
+  entryMaxLines: number;
+  /** Jaccard similarity above which two entry files count as duplicates. */
+  entryDuplicateRatio: number;
+  /** Percentage of config vars undocumented above which env-documented is a blocker. */
+  envBlockerPercent: number;
+  /** Where each threshold came from. */
+  provenance: Record<string, string>;
+}
+
+/** Declares which parameters are measured and which are still priors. */
+export interface CalibrationInfo {
+  calibrationSet: string;
+  calibrationSize: number;
+  /** Weights that are priors, with the experiment that will replace them. */
+  priors: { name: string; value: number; replacedBy: string }[];
+  /** Max score change when any single pillar weight moves by +/-20%. */
+  weightSensitivityPoints: number;
+}

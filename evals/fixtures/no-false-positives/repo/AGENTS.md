@@ -1,0 +1,29 @@
+# Fixture Agent Guide
+
+This document is full of values that look like paths but are not file
+references. None of them may be reported.
+
+- Every package has a README: `packages/*/README.md`
+- The HTTP surface lives under `/api/v1/users` and `/api/v1/users/:id`
+- The absolute path of the host file is `/etc/hosts`
+- The published package is `@acme/design-system`
+- The dynamic route is `app/[id]/page.tsx`
+- A new surface is created at `apps/<name>/index.ts`
+- The file type is `.js`
+- The shared file is `shared.ts`
+- The shared file is `shared.ts`
+- The source of truth is `src/index.ts`
+
+```json
+{ "command": "pnpm run definitely-not-a-script" }
+```
+
+```python
+def build():
+    subprocess.run(["make", "not-a-target"])
+```
+
+## Assumptions
+
+- The fixture repository is the whole system under test.
+- No external service is required for the checks in this suite.

@@ -1,0 +1,26 @@
+{
+  "expectedChecks": {
+    "entry-present": "pass",
+    "agent-entry-file": "pass",
+    "entry-size": "pass",
+    "link-integrity-always": "pass",
+    "link-anchor-always": "pass",
+    "path-missing-always": "pass",
+    "command-claim-always": "fail",
+    "env-documented": "n/a",
+    "setup-commands-resolve": "fail",
+    "build-test-targets": "pass",
+    "lint-command-declared": "pass",
+    "service-documented": "n/a",
+    "surface-documented": "n/a",
+    "assumption-register": "pass"
+  },
+  "expectedFindings": [
+    {
+      "check": "command-claim-always",
+      "file": "AGENTS.md",
+      "evidence": "pnpm run verify-all"
+    }
+  ],
+  "expectedScore": 78
+}

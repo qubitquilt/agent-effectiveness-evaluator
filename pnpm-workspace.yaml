@@ -1,0 +1,7 @@
+packages:
+  - "packages/*"
+  - "evals"
+
+# esbuild ships a prebuilt binary; its install script only links it.
+allowBuilds:
+  esbuild: true

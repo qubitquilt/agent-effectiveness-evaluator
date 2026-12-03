@@ -1,0 +1,38 @@
+{
+  "name": "agent-effectiveness-evaluator",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Measures how much of a repository an agent can correctly understand, how fast, and where it trips.",
+  "packageManager": "pnpm@12.5.1",
+  "engines": {
+    "node": ">=26"
+  },
+  "type": "module",
+  "scripts": {
+    "build": "tsc -b",
+    "clean": "tsc -b --clean && rm -rf packages/*/dist",
+    "typecheck": "tsc -b --pretty",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "eval": "vitest run evals",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write \"**/*.{ts,mts,md,json,yaml,yml}\"",
+    "format:check": "prettier --check \"**/*.{ts,mts,md,json,yaml,yml}\"",
+    "aee": "tsx packages/cli/src/index.ts",
+    "prepare": "husky",
+    "lint:commits": "commitlint --from ${PULL_BASE:-HEAD~1} --to HEAD --verbose"
+  },
+  "devDependencies": {
+    "@types/node": "^24.3.0",
+    "eslint": "^9.34.0",
+    "prettier": "^3.6.2",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.41.0",
+    "vitest": "^3.2.4",
+    "@commitlint/cli": "^19.8.1",
+    "@commitlint/config-conventional": "^19.8.1",
+    "husky": "^9.1.7"
+  }
+}
