@@ -204,6 +204,8 @@ Where the command was written decides how much it counts.
 
 A command in a shell block is something to run, so an unresolvable one is a degrade finding and fails the check. A command mentioned in prose is often an example quoted to make a point, so it is informational. A document that clones another repository is not making a false claim about this one.
 
+A manifest path claim is graded differently. A path that does not exist but whose file name exists somewhere else in the repository is cosmetic, because the reader can find the file. A path whose name exists nowhere is degrade.
+
 **What a failure means for an agent.** The agent copies the command out of the guide, runs it, and it fails. The agent cannot tell whether the repository is broken or the guide is wrong, and it reports the difference as a repository defect.
 
 ## `path-missing-rate`

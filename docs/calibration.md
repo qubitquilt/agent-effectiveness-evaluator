@@ -26,18 +26,18 @@ Two thresholds are not percentiles, because no distribution is the right source 
 
 These are the values in `evals/thresholds.json`, with the provenance string the file carries for each.
 
-| Threshold             | Value | Provenance                                                                             |
-| --------------------- | ----- | -------------------------------------------------------------------------------------- |
-| `pathMissingPer1k`    | 320   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-03)        |
-| `pathAmbiguousPer1k`  | 114   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-03)        |
-| `entryMinLines`       | 15    | measured root document sizes: median 107 lines, largest 300 across the calibration set |
-| `entryMaxLines`       | 300   | measured root document sizes: median 107 lines, largest 300 across the calibration set |
-| `entryDuplicateRatio` | 0.9   | SupaControl CLAUDE.md and GEMINI.md measured at 99.3 percent identical                 |
-| `envBlockerPercent`   | 50    | policy: an undocumented majority of configuration makes setup impossible               |
+| Threshold             | Value | Provenance                                                                                  |
+| --------------------- | ----- | ------------------------------------------------------------------------------------------- |
+| `pathMissingPer1k`    | 320   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-03)             |
+| `pathAmbiguousPer1k`  | 114   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-03)             |
+| `entryMinLines`       | 15    | measured root document sizes: median 107 lines, largest 300 across the calibration set      |
+| `entryMaxLines`       | 300   | measured root document sizes: median 107 lines, largest 300 across the calibration set      |
+| `entryDuplicateRatio` | 0.9   | overlap coefficient; SupaControl CLAUDE.md and GEMINI.md measured at 99.3 percent identical |
+| `envBlockerPercent`   | 50    | policy: an undocumented majority of configuration makes setup impossible                    |
 
 The two entry line bounds share one provenance key, `entryLines`, and the Markdown report prints them as one row.
 
-The CLI reads this file through `loadThresholds` in `packages/cli/src/thresholds.ts`, which merges the file over the built-in defaults from `defaultThresholds()` in `packages/core/src/score.ts`. The built-in defaults hold 320 and 114 for the two rate thresholds, and they apply only when `evals/thresholds.json` is missing. The shipped file wins in every normal run, which means the built-in numbers are a fallback, not a second calibration.
+The CLI reads this file through `loadThresholds` in `packages/cli/src/thresholds.ts`, which merges the file over the built-in defaults from `defaultThresholds()` in `packages/core/src/score.ts`. The built-in defaults hold 273 and 15 for the two rate thresholds, and they apply only when `evals/thresholds.json` is missing. The shipped file wins in every normal run, which means the built-in numbers are a fallback, not a second calibration.
 
 ## The measured scores
 
@@ -64,7 +64,7 @@ These are the scores the 18 calibration repositories scored on 2026-12-03, with 
 | nvr-backup               | 54    | L1    |
 | simple-scavenger-hunt    | 43    | L1    |
 
-Derived from the table above: the lowest score is 43, the highest is 78, and the median is 65. The spread matters more than the mean. A 35-point gap means the tool separates a well-documented repository from a poorly documented one, which is the behaviour it needs to rank work.
+Derived from the table above: the lowest score is 43, the highest is 78, the mean is 65.4, and the median is 67. The spread matters more than the mean. A 35-point gap means the tool separates a well-documented repository from a poorly documented one, which is the behaviour it needs to rank work.
 
 The score is a statement about the documentation, not about how an agent behaves on it. The agent behaviour tier has not run. See [pilot-protocol.md](pilot-protocol.md).
 

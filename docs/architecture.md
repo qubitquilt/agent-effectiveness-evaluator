@@ -29,13 +29,15 @@ repository path
   -> report text
 ```
 
-**Step 1, the model.** `buildModel` walks the repository once with `walkFiles`, which returns the files in sorted order and skips build output, dependency trees, VCS data, and nested checkouts. The walk collects documents (Markdown and MDX, skipping the vendored tool prefixes), package surfaces and their scripts, Makefile targets, justfile recipes, turbo tasks, compose services, Dockerfiles, environment example files, and the root agent entry files. A second pass reads the code files to find the configuration variables, skipping the ambient ones and the reads inside test files. The model ends with the inventories, a basename index for the path resolver, and the concatenated documentation text used by the cross-document checks.
+**Step 1, the model.** `buildModel` walks the repository once with `walkFiles`, which returns the files in sorted order and skips build output, dependency trees, VCS data, and nested checkouts. The walk collects documents (Markdown and MDX, skipping the vendored tool prefixes and the test data directories), package surfaces and their scripts, Makefile targets, justfile recipes, turbo tasks, compose services, Dockerfiles, environment example files, and the root agent entry files. A second pass reads the code files to find the configuration variables, skipping the ambient ones and the reads inside test files. The model ends with the inventories, a basename index for the path resolver, and the concatenated documentation text used by the cross-document checks.
 
-**Step 2, the analysis.** `runStaticAnalysis` walks the model's documents and extracts links, path claims, and command claims. It then evaluates the 18 checks in a fixed order: the link and anchor checks, the path checks, the command checks, the entry file checks, the configuration check, the actionability checks, and the coverage checks. Each check produces one `CheckResult` with its findings.
+The root path is resolved once, at the start of the model, and every comparison in the model and the analyzers uses that absolute path. A relative path in a report is computed from it at the end.
+
+**Step 2, the analysis.** `runStaticAnalysis` walks the model's documents and extracts links, path claims, and command claims. A compound command line is split into its segments, so `cd repo && pnpm run build` is two claims and each one is verified on its own. The analysis then evaluates the 18 checks in a fixed order: the link and anchor checks, the path checks, the command checks, the entry file checks, the configuration check, the actionability checks, and the coverage checks. Each check produces one `CheckResult` with its findings.
 
 **Step 3, the scorecard.** `buildScorecard` merges the static checks with any extra checks a later tier supplies, computes the pillar scores and the composite, computes the blockers, computes the gated level, builds the calibration block and overwrites its sensitivity figure with the measured one, counts the coverage, lists the pillars that were not measured, and computes the input digest.
 
-**Step 4, the rendering.** `renderMarkdown` prints the verdict, then the checks that block the next level, then the pillars, then the checks, then the findings, then the coverage, then what was not measured, then the calibration block, then the thresholds. The order is deliberate: the verdict, then what blocks it, then the evidence. Nothing that does not change a decision appears above the blocking list.
+**Step 4, the rendering.** `renderMarkdown` prints the verdict, then the checks that block the next level, then the pillars, then the checks, then the findings, then the coverage, then what was not measured, then the calibration block, then the thresholds. The findings section lists the failing checks only; the JSON scorecard carries every finding, including the ones on a passing check. The order is deliberate: the verdict, then what blocks it, then the evidence. Nothing that does not change a decision appears above the blocking list.
 
 ### The input digest
 
@@ -119,6 +121,14 @@ An unmeasured pillar is missing evidence, not a defect. `computeScore` excludes 
 The alternative is worse in a specific way. Counting an unmeasured pillar as zero makes the score a statement about the tool's coverage rather than about the repository. Every repository that has not run the agent tier would look worse than every repository that has, and improving the score would mean measuring more rather than fixing more. The exclusion keeps the number a statement about the evidence that exists.
 
 In practice the divisor is 0.90, because the comprehension pillar carries a weight of 0.10 and has no checks in Tier 0. The pillar still appears in the report with the note "no checks defined", so the reader can see the gap.
+
+### A gate that was never evaluated blocks its level
+
+`computeLevel` grants the highest level whose gates all cleared. A gate the tool did not measure is not a cleared gate, so a required check that is absent from the check list blocks the level it belongs to. A gate that is present but not applicable does not block, because a repository without services does not have a service documentation defect.
+
+The rule is what keeps a score honest across tiers. Tier 0 cannot reach level 5, because `probe-coverage`, `probe-success`, and `trip-rate` gate it and have no implementation. The report names them in the blocking list with the note "not evaluated in this tier", so a reader can see that the level was not granted because the tool did not measure it, not because the repository failed.
+
+The mirror of this rule is in the scoring: a pillar that was not measured is excluded from the composite, and the report names it under "Not measured".
 
 ### A decision model is planned for Tier 1, and is gated behind an evaluation against the deterministic baseline
 

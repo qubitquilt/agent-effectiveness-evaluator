@@ -453,7 +453,7 @@ export function buildModel(root: string): RepoModel {
       links: 0,
       anchors: 0,
       pathClaims: 0,
-      commands: 0,
+      commands: commands.length,
       configVars: new Set(
         configVars.filter((v) => !v.testOnly).map((v) => v.name),
       ).size,
