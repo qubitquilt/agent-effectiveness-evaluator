@@ -21,6 +21,15 @@
     },
     {
       "path": "../../evals"
+    },
+    {
+      "path": "../probe"
+    },
+    {
+      "path": "../driver-opencode"
+    },
+    {
+      "path": "../pilot"
     }
   ]
 }

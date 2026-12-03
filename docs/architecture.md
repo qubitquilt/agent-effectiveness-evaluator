@@ -1,19 +1,24 @@
 # Architecture
 
-The tool is a pipeline with one reading of the filesystem and one place where a score is computed. This file describes the package layout, the data flow, the report and baseline schemas, the command surface, and the design decisions behind them.
+The tool is a pipeline with one reading of the filesystem and one place where a score is computed. The static tier scans a repository and scores its documentation. The agent tier runs an agent against the same repository and measures what it did. This file describes the package layout, the data flow, the report and baseline schemas, the command surface, and the design decisions behind them.
 
 ## Package layout
 
-| Package             | Owns                                                                                                   | Depends on                   | Why it is separate                                                                                                                                                                                                                                                           |
-| ------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `packages/core`     | Types, score maths, the Tier 2 driver contract                                                         | nothing                      | The vocabulary every other package speaks, and the arithmetic that turns check results into a score and a level. It touches no filesystem and no Node API that a browser could not run, so the rules can be read, tested, and reused without pulling in a repository reader. |
-| `packages/discover` | The repository model: surfaces, services, commands, configuration variables, documents, the name index | `core`                       | Everything downstream reads the model rather than the filesystem. A check never walks a repository a second time with a different set of rules.                                                                                                                              |
-| `packages/static`   | The analyzers, and the path, command, and link grammars                                                | `core`, `discover`           | The grammars are the part that has to be corrected most often, and each correction is a false positive that was measured. Keeping them apart from the model means a grammar fix does not touch the walk.                                                                     |
-| `packages/report`   | Scorecard assembly and rendering                                                                       | `core`, `discover`, `static` | The report is a contract with a schema version of its own. It can change without changing the analysis, and the analysis can change without changing what a reader sees first.                                                                                               |
-| `packages/cli`      | The command line surface                                                                               | all of the above             | The only package that knows about argument parsing and files on disk.                                                                                                                                                                                                        |
-| `evals`             | The fixture suite and the thresholds                                                                   | all of the above             | The harness is a consumer of the same code path the CLI runs, so the number a human reads in a terminal and the number CI enforces are the same number.                                                                                                                      |
+| Package                    | Owns                                                                                                       | Depends on                         | Why it is separate                                                                                                                                                                                                                                                           |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/core`            | Types, score maths, the Tier 2 driver contract                                                             | nothing                            | The vocabulary every other package speaks, and the arithmetic that turns check results into a score and a level. It touches no filesystem and no Node API that a browser could not run, so the rules can be read, tested, and reused without pulling in a repository reader. |
+| `packages/discover`        | The repository model: surfaces, services, commands, configuration variables, documents, the name index     | `core`                             | Everything downstream reads the model rather than the filesystem. A check never walks a repository a second time with a different set of rules.                                                                                                                              |
+| `packages/static`          | The analyzers, and the path, command, and link grammars                                                    | `core`, `discover`                 | The grammars are the part that has to be corrected most often, and each correction is a false positive that was measured. Keeping them apart from the model means a grammar fix does not touch the walk.                                                                     |
+| `packages/report`          | Scorecard assembly and rendering                                                                           | `core`, `discover`, `static`       | The report is a contract with a schema version of its own. It can change without changing the analysis, and the analysis can change without changing what a reader sees first.                                                                                               |
+| `packages/probe`           | The probe schema, the derived probe generators, the suite metrics, and the suite runner                    | `core`, `discover`                 | A probe is a contract with a schema of its own, and the metrics are the numbers the score would eventually read. Keeping the package apart from the static tier means the tier that runs on every repository stays free of a model, an API key, and a network call.          |
+| `packages/driver-opencode` | The agent adapter: the OpenCode CLI as a source of trajectories                                            | `core`                             | The adapter is the package that gets swapped for another agent. It depends on `core` alone, so a second adapter does not drag the probe tier or the pilot along with it.                                                                                                     |
+| `packages/pilot`           | The experiment: the three documentation arms, the materialisation of each arm, and the contribution report | `core`, `probe`, `driver-opencode` | The pilot is an experiment over a repository rather than an analysis of it. It sits above the tier it drives, and it owns the arms, so the definition of an arm cannot drift from the way an arm is built.                                                                   |
+| `packages/cli`             | The command line surface                                                                                   | all of the above                   | The only package that knows about argument parsing and files on disk.                                                                                                                                                                                                        |
+| `evals`                    | The fixture suite and the thresholds                                                                       | all of the above                   | The harness is a consumer of the same code path the CLI runs, so the number a human reads in a terminal and the number CI enforces are the same number.                                                                                                                      |
 
-The dependency direction is one way: `core` knows nothing, `discover` knows `core`, `static` knows both, `report` knows the first three, and the CLI and the eval harness sit on top. Nothing in `core` imports a filesystem call, and nothing below `report` knows the report format.
+The dependency direction is one way. `core` knows nothing. `discover` knows `core`. `static` knows `core` and `discover`. `report` knows the first three. `probe` knows `core` and `discover`. `driver-opencode` knows `core` alone. `pilot` knows `core`, `probe` and `driver-opencode`. The CLI and the eval harness sit on top of all of them. Nothing in `core` imports a filesystem call, and nothing below `report` knows the report format.
+
+The three agent-tier packages sit beside the static tier rather than inside it. A scan runs without a model, an API key, a network call, or a running agent, so a repository is measured the same way whether or not the agent tier is used.
 
 ## Data flow
 
@@ -38,6 +43,40 @@ The root path is resolved once, at the start of the model, and every comparison 
 **Step 3, the scorecard.** `buildScorecard` merges the static checks with any extra checks a later tier supplies, computes the pillar scores and the composite, computes the blockers, computes the gated level, builds the calibration block and overwrites its sensitivity figure with the measured one, counts the coverage, lists the pillars that were not measured, and computes the input digest.
 
 **Step 4, the rendering.** `renderMarkdown` prints the verdict, then the checks that block the next level, then the pillars, then the checks, then the findings, then the coverage, then what was not measured, then the calibration block, then the thresholds. The findings section lists the failing checks only; the JSON scorecard carries every finding, including the ones on a passing check. The order is deliberate: the verdict, then what blocks it, then the evidence. Nothing that does not change a decision appears above the blocking list.
+
+### The agent tier flow
+
+The agent tier is a second pipeline over the same model. It reads the repository, it runs an agent, and it produces numbers rather than a scorecard.
+
+```text
+repository path
+  -> buildModel(root)                    packages/discover/src/model.ts
+  -> RepoModel
+  -> deriveProbes(repo)                  packages/probe/src/generate.ts
+  -> ProbeSuite
+  -> prepareArm(root, arm, workDir)      packages/pilot/src/arms.ts
+  -> arm working directory
+  -> OpenCodeDriver.run(probe, { cwd })  packages/driver-opencode/src/index.ts
+  -> raw OpenCode event stream
+  -> parseTrajectory(lines, options)     packages/driver-opencode/src/parse.ts
+  -> Trajectory
+  -> scoreTrajectory(probe, trajectory)  packages/probe/src/metrics.ts
+  -> ProbeOutcome
+  -> computeSuiteMetrics(outcomes)       packages/probe/src/metrics.ts
+  -> SuiteMetrics
+  -> runPilot(...)                       packages/pilot/src/run.ts
+  -> contribution report
+```
+
+**Step 1, the model and the probes.** `buildModel` produces the same `RepoModel` the static tier reads. `deriveProbes` turns it into probes whose gold answers come from the code and the configuration, never from the documentation.
+
+**Step 2, the arms.** `prepareArm` writes the repository into a directory of its own for each arm, using the committed tree so every arm is the same bytes. The `no-entry` arm drops the root agent entry files, and the `no-docs` arm drops every Markdown file.
+
+**Step 3, the run.** The driver starts a private OpenCode server rooted in the arm directory, checks that the agent is in that directory, and runs the probe. The event stream the CLI prints is parsed into a trajectory. The parser is pure, so it is tested against a recorded stream without spawning anything.
+
+**Step 4, the metrics.** Each trajectory is scored against its probe, and the outcomes are folded into the suite metrics. A run that cannot be shown to have measured the target repository is excluded from the metrics and counted, because a harness fault is not a finding about the repository.
+
+**Step 5, the contribution.** The pilot runs the whole suite once per arm and reports the difference between the arms. The difference is what the documentation bought.
 
 ### The input digest
 
@@ -75,13 +114,15 @@ The baseline is a smaller file, with the schema identifier `aee-baseline/v1`. It
 
 ## The command surface
 
-| Command    | Arguments                                        | Behaviour                                                                                                                                                                                    | Exit code                             |
-| ---------- | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| `scan`     | `<repo> [--json <file>] [--md <file>] [--quiet]` | Scans the repository, writes the scorecard and optionally the Markdown report, and prints the Markdown unless `--quiet` is set. With `--quiet` it prints the name, the score, and the level. | 0                                     |
-| `report`   | `<report.json> [--md <file>]`                    | Re-renders a stored scorecard as Markdown. Useful for re-rendering after a change to the report format.                                                                                      | 0                                     |
-| `diff`     | `<repo> [--baseline <file>]`                     | Scans and compares against the baseline. Prints the previous score, the current score, the delta, the level change, the pillar deltas, and the new blockers.                                 | 1 when the score dropped, otherwise 0 |
-| `baseline` | `<repo> [--out <file>]`                          | Writes the baseline file. The default path is `aee-baseline.json` in the repository root.                                                                                                    | 0                                     |
-| `eval`     | `[--fixtures <dir>]`                             | Runs the fixture suite. The default fixture directory is `evals/fixtures`.                                                                                                                   | 0 when the suite passes, otherwise 1  |
+| Command    | Arguments                                                                                                                                | Behaviour                                                                                                                                                                                    | Exit code                                     |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| `scan`     | `<repo> [--json <file>] [--md <file>] [--quiet]`                                                                                         | Scans the repository, writes the scorecard and optionally the Markdown report, and prints the Markdown unless `--quiet` is set. With `--quiet` it prints the name, the score, and the level. | 0                                             |
+| `report`   | `<report.json> [--md <file>]`                                                                                                            | Re-renders a stored scorecard as Markdown. Useful for re-rendering after a change to the report format.                                                                                      | 0                                             |
+| `diff`     | `<repo> [--baseline <file>]`                                                                                                             | Scans and compares against the baseline. Prints the previous score, the current score, the delta, the level change, the pillar deltas, and the new blockers.                                 | 1 when the score dropped, otherwise 0         |
+| `baseline` | `<repo> [--out <file>]`                                                                                                                  | Writes the baseline file. The default path is `aee-baseline.json` in the repository root.                                                                                                    | 0                                             |
+| `probe`    | `<repo> [--suite <file>] [--model <id>] [--json <file>] [--out <file>] [--record <dir>] [--limit <n>] [--timeout <ms>]`                  | Runs a probe suite once against the repository and writes the metrics, the outcome of every probe, and the suite it used. The default report path is `aee-probe-report.json`.                | 1 when the suite holds no probes, otherwise 0 |
+| `pilot`    | `<repo> [--suite <file>] [--model <id>] [--with-derived] [--json <file>] [--out <file>] [--record <dir>] [--limit <n>] [--timeout <ms>]` | Runs the suite once per documentation arm and reports what the documentation bought. The default report path is `aee-pilot-report.json`.                                                     | 1 when the suite holds no probes, otherwise 0 |
+| `eval`     | `[--fixtures <dir>]`                                                                                                                     | Runs the fixture suite. The default fixture directory is `evals/fixtures`.                                                                                                                   | 0 when the suite passes, otherwise 1          |
 
 `--help` prints the usage and exits 0. No arguments prints the usage and exits 1. An unknown command prints the usage on stderr and exits 1.
 
@@ -140,14 +181,46 @@ That model is gated. The gate is an evaluation against the deterministic baselin
 
 No code implements a decision model. The tier is described in the root README as Tier 1, designed but not built. The name Jev does not appear in the source tree, and the specific formulation is not pinned down; what is pinned down is the gate.
 
-### The AgentDriver interface ships unimplemented in v1
+### The driver contract ships with its first adapter
 
-`packages/core/src/driver.ts` defines the shape a trajectory has to have so the scoring code can read one: `ProbeTask`, `Trajectory`, `TrajectoryTurn`, `DriverOptions`, and `AgentDriver`, plus the curve maths, the trip detection, and the wasted-read attribution.
+`packages/core/src/driver.ts` defines the shape a trajectory has to have so the scoring code can read one: `ProbeTask`, `GoldRequirement`, `Trajectory`, `TrajectoryTurn`, `ToolCall`, `DriverOptions`, and `AgentDriver`, plus the curve maths, the trip detection, the wasted-read attribution, and the token accounting.
 
-The interface ships now for two reasons.
+The contract shipped before the adapter, and that order mattered. The maths that reads a trajectory already existed, and it reads a specific shape. Writing the contract first means an adapter is an adapter, not a refactor of the scoring code. Designing the shape when the first adapter was built would have let the adapter dictate a shape that the maths then had to be bent to fit.
 
-The first is that the consumer fixes the shape. The maths that reads a trajectory already exists, and it reads a specific shape. Writing the interface now means adding an agent adapter later is an adapter, not a refactor of the scoring code. Designing the shape when the first adapter is built would let the adapter dictate a shape that the maths then has to be bent to fit.
+The second reason was to keep the static tier clean. No network calls, no API keys, no rate limits, no nondeterminism in the tier that most runs use. The driver contract is a file of types and pure functions over them.
 
-The second is that the static tier stays clean. No network calls, no API keys, no rate limits, no nondeterminism in the tier that most runs use. The driver contract is a file of types and pure functions over them.
+The first adapter is `packages/driver-opencode`. It runs the OpenCode CLI and reads the event stream the CLI prints. AEE does not reimplement an agent loop, and it does not ask the model to describe what it did. The measurement is of the agent that actually ran.
 
 The driver options carry the API key as a field. It is an OpenRouter key, and the contract says it is never logged and never written to the repository.
+
+### The driver owns a private server per directory
+
+The OpenCode CLI has a background service that outlives a command. A run that attaches to that service works in the wrong directory while reporting success, because the service was rooted somewhere else. The failure is silent: the run exits 0 and the trajectory records another repository.
+
+`OpenCodeServer` in `packages/driver-opencode/src/server.ts` starts a private server per directory instead. It takes a port nothing is listening on, generates a password for that one server, and passes the password to the client through `OPENCODE_PASSWORD`. The driver keeps one server per directory for the life of the run, so each arm of a pilot gets its own server and starts it once.
+
+The server is checked before it is used. The driver asks the agent to print its working directory, and refuses the server when the answer is not the directory under test. The check is retried a few times, and a run that never passes it is refused rather than recorded against the wrong repository.
+
+### The session environment is stripped
+
+A session that runs inside another agent carries that agent's configuration and its project directory. A measurement run that inherits them runs the agent under measurement in the wrong directory and records the wrong repository.
+
+`measurementEnvironment` in `packages/driver-opencode/src/index.ts` removes the session bindings before the run: the `OPENCHAMBER_*` variables, `OPENCODE_CONFIG`, `OPENCODE_SESSION_ID`, `OPENCODE_CLIENT`, the server passwords, and the terminal flag. Unsetting `OPENCODE_CONFIG` restores the user's own OpenCode configuration, which is where the model defaults and the permissions live.
+
+### The directory is a positional argument
+
+`opencode run` takes the working directory after the message. Leaving it out makes the agent work in whatever directory the surrounding session happens to be in, and the run still succeeds.
+
+The driver therefore always passes the directory under test as the last argument. The cost of leaving it out is a wrong measurement that looks like a finding.
+
+### A run records the working directory of its first tool call
+
+The shell tool reports the directory it ran in. The first tool call that names a directory is the proof of which repository the run measured. An agent that wanders outside the target later is making a choice, and the choice is part of what is being measured, so only the first call counts.
+
+The result lands on the trajectory as `rootVerified` and `firstWorkdir`. A run that cannot be shown to have measured the target is excluded from the suite metrics and counted in `unverified`, because a harness fault is not a finding about the repository.
+
+### Surfaces are detected beyond package.json
+
+The repository model found surfaces through `package.json` alone. A repository that ships only Go, Rust, Python, Maven, Gradle, or Helm was invisible to it, and a probe that never reaches those directories reports coverage it does not have.
+
+`SURFACE_MANIFESTS` in `packages/discover/src/model.ts` now marks a directory as a surface when it holds a `go.mod`, a `Cargo.toml`, a `pyproject.toml`, a `setup.py`, a `pom.xml`, a `build.gradle`, or a `Chart.yaml`. The manifest decides that a directory is a surface of its own. The scripts, targets, and recipes still come from the files that declare them.
