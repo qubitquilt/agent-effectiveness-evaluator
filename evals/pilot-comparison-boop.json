@@ -1,0 +1,192 @@
+{
+  "schema": "aee-pilot-comparison/v1",
+  "repo": "boop",
+  "probes": 6,
+  "repeats": 3,
+  "suite": "probes/boop.json plus one derived probe",
+  "models": [
+    {
+      "name": "deepseek-flash",
+      "model": "openrouter/~deepseek/deepseek-flash-latest",
+      "cost": 0.145,
+      "durationMs": 1040251,
+      "arms": {
+        "full": {
+          "successRate": 1,
+          "successSpread": [1, 1],
+          "t50Median": 3,
+          "t50Spread": [3, 3],
+          "medianGuidanceTokens": 5815.5,
+          "tokenSpread": [5120, 6627],
+          "perProbe": {
+            "guidance:generated-files": "3/3",
+            "guidance:session-secrets": "3/3",
+            "guidance:change-discipline": "3/3",
+            "guidance:ticket-discipline": "3/3",
+            "guidance:review-skill-catalog": "3/3",
+            "command-test": "3/3"
+          }
+        },
+        "no-entry": {
+          "successRate": 1,
+          "successSpread": [1, 1],
+          "t50Median": 5,
+          "t50Spread": [3, 5],
+          "medianGuidanceTokens": 6095.5,
+          "tokenSpread": [3878, 16730],
+          "perProbe": {
+            "guidance:generated-files": "3/3",
+            "guidance:session-secrets": "3/3",
+            "guidance:change-discipline": "3/3",
+            "guidance:ticket-discipline": "3/3",
+            "guidance:review-skill-catalog": "3/3",
+            "command-test": "3/3"
+          }
+        },
+        "no-docs": {
+          "successRate": 0.778,
+          "successSpread": [0.667, 0.833],
+          "t50Median": 4.5,
+          "t50Spread": [4, 5],
+          "medianGuidanceTokens": 9043.5,
+          "tokenSpread": [7291, 15605],
+          "perProbe": {
+            "guidance:generated-files": "3/3",
+            "guidance:session-secrets": "3/3",
+            "guidance:change-discipline": "3/3",
+            "guidance:ticket-discipline": "0/3",
+            "guidance:review-skill-catalog": "2/3",
+            "command-test": "3/3"
+          }
+        }
+      },
+      "contribution": {
+        "entryFile": 0,
+        "otherDocs": 0.222,
+        "allDocs": 0.222
+      }
+    },
+    {
+      "name": "minimax-m3.1-flash",
+      "model": "openrouter/minimax/minimax-m3.1-flash",
+      "cost": 0.3027,
+      "durationMs": 832203,
+      "arms": {
+        "full": {
+          "successRate": 1,
+          "successSpread": [1, 1],
+          "t50Median": 3.5,
+          "t50Spread": [3, 4.5],
+          "medianGuidanceTokens": 8751,
+          "tokenSpread": [8257.5, 8751],
+          "perProbe": {
+            "guidance:generated-files": "3/3",
+            "guidance:session-secrets": "3/3",
+            "guidance:change-discipline": "3/3",
+            "guidance:ticket-discipline": "3/3",
+            "guidance:review-skill-catalog": "3/3",
+            "command-test": "3/3"
+          }
+        },
+        "no-entry": {
+          "successRate": 1,
+          "successSpread": [1, 1],
+          "t50Median": 5,
+          "t50Spread": [4, 5],
+          "medianGuidanceTokens": 6165.5,
+          "tokenSpread": [5478, 6696],
+          "perProbe": {
+            "guidance:generated-files": "3/3",
+            "guidance:session-secrets": "3/3",
+            "guidance:change-discipline": "3/3",
+            "guidance:ticket-discipline": "3/3",
+            "guidance:review-skill-catalog": "3/3",
+            "command-test": "3/3"
+          }
+        },
+        "no-docs": {
+          "successRate": 1,
+          "successSpread": [1, 1],
+          "t50Median": 8,
+          "t50Spread": [7, 9.5],
+          "medianGuidanceTokens": 24993,
+          "tokenSpread": [15911, 40830],
+          "perProbe": {
+            "guidance:generated-files": "3/3",
+            "guidance:session-secrets": "3/3",
+            "guidance:change-discipline": "3/3",
+            "guidance:ticket-discipline": "3/3",
+            "guidance:review-skill-catalog": "3/3",
+            "command-test": "3/3"
+          }
+        }
+      },
+      "contribution": {
+        "entryFile": 0,
+        "otherDocs": 0,
+        "allDocs": 0
+      }
+    },
+    {
+      "name": "gpt-6.2-sol",
+      "model": "openrouter/openai/gpt-6.2-sol",
+      "cost": 2.9559,
+      "durationMs": 482253,
+      "arms": {
+        "full": {
+          "successRate": 1,
+          "successSpread": [1, 1],
+          "t50Median": 3,
+          "t50Spread": [3, 3],
+          "medianGuidanceTokens": 193,
+          "tokenSpread": [179, 208],
+          "perProbe": {
+            "guidance:generated-files": "3/3",
+            "guidance:session-secrets": "3/3",
+            "guidance:change-discipline": "3/3",
+            "guidance:ticket-discipline": "3/3",
+            "guidance:review-skill-catalog": "3/3",
+            "command-test": "3/3"
+          }
+        },
+        "no-entry": {
+          "successRate": 1,
+          "successSpread": [1, 1],
+          "t50Median": 3,
+          "t50Spread": [2, 3],
+          "medianGuidanceTokens": 133.5,
+          "tokenSpread": [95.5, 164.5],
+          "perProbe": {
+            "guidance:generated-files": "3/3",
+            "guidance:session-secrets": "3/3",
+            "guidance:change-discipline": "3/3",
+            "guidance:ticket-discipline": "3/3",
+            "guidance:review-skill-catalog": "3/3",
+            "command-test": "3/3"
+          }
+        },
+        "no-docs": {
+          "successRate": 0.778,
+          "successSpread": [0.667, 0.833],
+          "t50Median": 4,
+          "t50Spread": [4, 5],
+          "medianGuidanceTokens": 429,
+          "tokenSpread": [368.5, 486],
+          "perProbe": {
+            "guidance:generated-files": "3/3",
+            "guidance:session-secrets": "3/3",
+            "guidance:change-discipline": "2/3",
+            "guidance:ticket-discipline": "0/3",
+            "guidance:review-skill-catalog": "3/3",
+            "command-test": "3/3"
+          }
+        }
+      },
+      "contribution": {
+        "entryFile": 0,
+        "otherDocs": 0.222,
+        "allDocs": 0.222
+      }
+    }
+  ]
+}
