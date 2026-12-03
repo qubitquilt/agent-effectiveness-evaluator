@@ -64,10 +64,17 @@ pnpm build
 node packages/cli/dist/index.js scan /path/to/repo --quiet
 node packages/cli/dist/index.js scan /path/to/repo --md report.md --json report.json
 node packages/cli/dist/index.js eval
+
+node packages/cli/dist/index.js probe /path/to/repo --with-derived
+node packages/cli/dist/index.js pilot /path/to/repo --with-derived
 ```
 
 `scan` writes a scorecard. `eval` runs the fixture suite and reports per
-fixture recall, precision, and determinism.
+fixture recall, precision, and determinism. `probe` runs a suite of tasks with
+known answers against a real agent and measures how many steps it took to
+reach correct understanding. `pilot` runs that suite three times, once with
+the documentation and twice without it, and reports what the documentation
+bought.
 
 ## What it found on real repositories
 
@@ -115,6 +122,7 @@ set grows.
 ## Documentation
 
 - [docs/methodology.md](docs/methodology.md) - how the measurement works
+- [docs/probe-tier.md](docs/probe-tier.md) - the probe tier: the probe format, the two curves, the arms, the driver
 - [docs/checks.md](docs/checks.md) - the contract of every check
 - [docs/calibration.md](docs/calibration.md) - the calibration set and thresholds
 - [docs/architecture.md](docs/architecture.md) - the package layout and the decisions behind it
@@ -123,7 +131,14 @@ set grows.
 
 ## Status
 
-Tier 0 ships and runs. Tier 1, the decision model tier, and Tier 2, the agent
-trajectory tier, are designed but not built. The score is therefore a statement
-about the documentation, not about how an agent behaves on it. The report says
-so in its calibration block.
+Tier 0 ships and runs: the score is a statement about the documentation.
+Tier 2 ships and runs: the OpenCode driver, the probe format, the derived and
+seeded probe generators, the suite metrics, and the three documentation arms
+that isolate what the documentation contributes. See
+[docs/probe-tier.md](docs/probe-tier.md).
+
+Tier 1, the decision model tier, is designed and its API is verified but has
+no client. See [docs/decision-api.md](docs/decision-api.md).
+
+The band weights in `packages/core/src/score.ts` are still priors. The pilot
+replaces them, and the report says so until it does.

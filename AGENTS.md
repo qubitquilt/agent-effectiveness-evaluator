@@ -21,18 +21,24 @@ This file holds the always-on rules for working in this repository.
    [discover](packages/discover/README.md),
    [static](packages/static/README.md),
    [report](packages/report/README.md),
+   [probe](packages/probe/README.md),
+   [driver-opencode](packages/driver-opencode/README.md),
+   [pilot](packages/pilot/README.md),
    [cli](packages/cli/README.md).
 
 ## Boundaries
 
-| Package             | Owns                                                                        | Depends on                   |
-| ------------------- | --------------------------------------------------------------------------- | ---------------------------- |
-| `packages/core`     | Types, score maths, the Tier 2 driver contract                              | nothing                      |
-| `packages/discover` | The repository model: surfaces, services, commands, configuration variables | `core`                       |
-| `packages/static`   | The analyzers and the path and command grammars                             | `core`, `discover`           |
-| `packages/report`   | Scorecard assembly and rendering                                            | `core`, `discover`, `static` |
-| `packages/cli`      | The command line surface                                                    | everything above             |
-| `evals`             | The fixture suite and the thresholds                                        | everything above             |
+| Package                    | Owns                                                                        | Depends on                   |
+| -------------------------- | --------------------------------------------------------------------------- | ---------------------------- |
+| `packages/core`            | Types, score maths, the Tier 2 driver contract                              | nothing                      |
+| `packages/discover`        | The repository model: surfaces, services, commands, configuration variables | `core`                       |
+| `packages/static`          | The analyzers and the path and command grammars                             | `core`, `discover`           |
+| `packages/report`          | Scorecard assembly and rendering                                            | `core`, `discover`, `static` |
+| `packages/probe`           | The probe format, the probe generators, the suite metrics                   | `core`, `discover`           |
+| `packages/driver-opencode` | The agent adapter: the OpenCode CLI as a trajectory source                  | `core`                       |
+| `packages/pilot`           | The documentation arms and the contribution report                          | `core`, `probe`, `driver`    |
+| `packages/cli`             | The command line surface                                                    | everything above             |
+| `evals`                    | The fixture suite and the thresholds                                        | everything above             |
 
 `core` depends on nothing. Do not put a Node API into it that a browser could
 not run.
@@ -51,6 +57,11 @@ not run.
   calibration set that produced it, and do not invent a threshold.
 - **Never measure anything twice by hand.** If a number appears in the report,
   the code computed it.
+- **A measurement that ran in the wrong repository is not a finding.** A probe
+  run that cannot be shown to have measured the target is excluded from the
+  metrics, and the count of excluded runs is reported.
+- **The gold answer of a probe comes from the code.** A probe whose answer
+  lives in the documentation would grade the documentation against itself.
 
 ## Correctness invariants
 

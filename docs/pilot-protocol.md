@@ -1,235 +1,153 @@
-# Tier 2 agent pilot protocol
+# The documentation pilot
 
-The pilot is the experiment that replaces the priors in the scoring model. Until it runs, the band weights are estimates, and the report says so. This file states the hypothesis, the design, the measurements, and the decision rule that turns the results into new weights.
+The pilot runs. `aee pilot <repo>` materialises three copies of a repository, runs the same probe suite against each copy, and reports what the documentation bought. This file describes the arms, how each one is materialised, the probes, the metrics, and the limits of what the result supports.
 
-## The hypothesis
+The static tier says whether the documentation is true. The pilot says what an agent does with it: how many steps it takes to reach correct understanding, what it believes that the code says is false, and how much of the result the repository's own documents produced.
 
-The band weights for `surface` and `active` approximate the probability that a task loads a document in that band.
+## The question the pilot answers
 
-```text
-H0: BAND_WEIGHTS.surface = 0.40 is a reasonable estimate of P(a task loads a surface README)
-H1: BAND_WEIGHTS.active  = 0.25 is a reasonable estimate of P(a task loads a current document)
+An agent's result on a repository mixes two causes. The model may be capable and the documentation may be good. The model may be capable and the documentation may be worth nothing. A single run cannot separate the two, because both are present in the same result.
+
+The pilot separates them by removing the documentation and running the same work again. The difference between the two runs is the documentation.
+
+## The three arms
+
+| Arm        | What is present                                                | What is removed                                                                |
+| ---------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `full`     | The repository as it is committed                              | Nothing                                                                        |
+| `no-entry` | The repository without the root documents an agent loads first | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules` and the root `README.md` |
+| `no-docs`  | The repository without a single documentation file             | Every `.md` and `.mdx` file in the tree                                        |
+
+The arms differ in one respect only: what documentation is present. The same model, the same prompts and the same probes run in all three. The arms are declared in `packages/pilot/src/arms.ts`, and the run is `packages/pilot/src/run.ts`.
+
+### Why one arm cannot answer the question
+
+An agent can read `package.json` and know that `pnpm test` runs the tests, with no documentation in sight. A score from one arm measures the model. The difference between arms measures the documentation.
+
+That is why the pilot runs three arms and not one. A repository that scores well on `full` and on `no-docs` has documentation that did not help. A repository that scores well on `full` and badly on `no-entry` has an entry document doing work the rest of the tree does not.
+
+## How an arm is materialised
+
+`prepareArm` writes each arm into its own directory.
+
+**The committed tree, not the working tree.** The tree is exported with `git archive HEAD` and untarred into the arm directory. Every arm of every repository is then the same bytes, and a rerun reproduces the measurement. A repository that is not under git falls back to a copy of the working tree, which skips `.git`, `node_modules`, `dist`, `build`, `.next` and `target`.
+
+**`no-docs` removes every document.** The rule is the file name: anything ending in `.md` or `.mdx` is deleted, at any depth.
+
+**`no-entry` removes the root documents an agent loads before it reads anything else.** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules` and the root `README.md`, at the root only. The root README belongs in this arm because the band model treats it as always loaded, and an arm that kept it would not have removed the always-loaded guidance it is meant to remove.
+
+Each arm gets its own directory, and the driver starts a private server per directory, rooted in the arm under test. The three arms of one pilot never share a server, and the server for an arm is started once.
+
+## The probe suite
+
+A suite is a JSON file with the schema `aee-probes/v1`. It holds a repository name and a list of probes. `aee pilot` writes the suite it used to `aee-probes.json`, so a run can be repeated exactly.
+
+Each probe carries:
+
+| Field               | What it holds                                                                |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `id`                | The probe identifier                                                         |
+| `kind`              | One of `navigation`, `entry-point`, `command`, `convention`, `cross-surface` |
+| `surface`           | The area of the repository the probe is about                                |
+| `prompt`            | The instruction handed to the agent                                          |
+| `gold`              | The requirements the answer has to meet                                      |
+| `forbiddenEntities` | Entities that mean the agent believed something false                        |
+| `requiredReads`     | The files the agent must read                                                |
+| `maxTurns`          | The turn budget                                                              |
+| `origin`            | `derived` or `seeded`                                                        |
+
+A gold requirement is satisfied when every entity in `all` appears, and at least one entity in `any` appears where `any` is set. The alternatives are part of the gold: the right answer to "how do you run the tests" is `pnpm test`, `pnpm run test` or `make test`, and a grader that accepts only one of them measures the wording of the answer rather than the understanding behind it.
+
+### Derived probes
+
+Derived probes come from the code and the configuration, never from the documentation. `deriveProbes` in `packages/probe/src/generate.ts` builds them.
+
+- A command probe asks how the tests, the build or the linter are run. The gold is the script name, Makefile target, just recipe or turbo task the repository declares, together with the accepted spellings of it.
+- An entry point probe asks which file is the entry point of a surface. The gold is the file, found by searching the surface for a known entry file name, shallowest match first.
+
+A derived probe exists because a probe whose answer lives in the documentation would grade the documentation against itself. A derived probe can be answered from the code, so it measures the agent's navigation, and it stays valid when the documentation is removed.
+
+### Seeded probes
+
+Seeded probes are written by a person. They ask things only the documentation answers: which document an agent must read before it changes anything, which files are generated, which two environment variables must stay separate.
+
+The gold entities of a seeded probe are still verified in the code. A seeded probe names `types.gen.ts` because a generator in the repository produces that file, not because a document claims it. When the documentation is wrong, the seeded probe fails, and the failure is the finding.
+
+## The suite metrics
+
+`computeSuiteMetrics` folds the outcomes of a suite into ten numbers.
+
+| Metric               | What it measures                                                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `successRate`        | The share of probes the agent answered correctly                                                                          |
+| `t50Median`          | The median step at which half the requirements were met                                                                   |
+| `t90Median`          | The median step at which ninety percent were met                                                                          |
+| `meanGuidanceTokens` | The tokens spent after the baseline context. The code takes the median of the per-probe figures; the field name says mean |
+| `coverage`           | The share of surfaces with at least one successful probe                                                                  |
+| `oracleGap`          | The steps taken divided by the steps the probe needs                                                                      |
+| `guidanceLeverage`   | The requirements met per documentation file read                                                                          |
+| `tripRate`           | Trips per probe                                                                                                           |
+| `sawButDidNotUse`    | The gap between the read curve and the stated curve: guidance the agent read and did not act on                           |
+| `unverified`         | Runs excluded because they could not be shown to have measured the target repository                                      |
+
+A run that measured the wrong repository is not a low score. It is not a measurement, so it is dropped from the metrics and counted in `unverified`. Counting it would turn a fault in the harness into a finding about the repository.
+
+The figure to watch is the requirements met per documentation file read. A value near zero means the agent read the documentation and got nothing from it.
+
+## The contribution report
+
+The pilot reports what the documentation bought as a difference between arms. Each measure is a difference in success rate.
+
+| Measure     | Definition                 | Reads as                                  |
+| ----------- | -------------------------- | ----------------------------------------- |
+| `entryFile` | `full` minus `no-entry`    | What the root entry document bought       |
+| `otherDocs` | `no-entry` minus `no-docs` | What the rest of the documentation bought |
+| `allDocs`   | `full` minus `no-docs`     | What all of the documentation bought      |
+
+A positive number means the documentation made the agent measurably better. A number near zero means the agent would have done as well with the documentation removed, whatever the score says.
+
+## Token accounting
+
+Two token figures are reported for every probe, and they are reported separately on purpose.
+
+| Figure           | What it is                                                                             | Who controls it                                                                             |
+| ---------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| `baselineTokens` | The context the agent starts with: the first step's input, output and reasoning tokens | Nobody in the repository. It carries the system prompt and the context the harness supplies |
+| `guidanceTokens` | The tokens spent after the baseline, which is the rest of the trajectory               | The repository, through the size of its documents and how many of them the agent reads      |
+
+A combined number hides the difference between a repository with a small baseline and a large guidance cost, and a repository with a large baseline and a small guidance cost. Those are different problems, and the second one is not the repository's fault.
+
+## Running it
+
+```sh
+aee probe <repo> [--suite <file>] [--model <id>] [--json <file>] [--out <file>] [--record <dir>] [--limit <n>] [--timeout <ms>]
+aee pilot <repo> [--suite <file>] [--model <id>] [--with-derived] [--json <file>] [--out <file>] [--record <dir>] [--limit <n>] [--timeout <ms>]
 ```
 
-The `always` and `repo` weights are not in question. `always` is 1.00 because a session loads the root documents without a decision. `repo` is 1.00 because the agent must consult the repository to find the configuration, the services, and the packages.
+`probe` runs one suite once. `pilot` runs it once per arm and reports the contribution. Both write the suite they used, so a run can be repeated exactly. The default model is `openrouter/~deepseek/deepseek-flash-latest`.
 
-The archive weight of 0.05 is a prior with a separate problem, described under [the archive estimate](#the-archive-estimate).
-
-## The design
-
-One fixed agent, one fixed model, five repositories, three probe tasks per repository, fifteen trajectories in total.
-
-| Parameter                  | Value      | Reason                                                                                                          |
-| -------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------- |
-| Repositories               | 5          | Enough to span the score range, few enough to author 15 probe tasks by hand with gold entities taken from code. |
-| Probe tasks per repository | 3          | One per band, so every band is reachable and the load rate for each is measurable.                              |
-| Trajectories               | 15         | 5 repositories x 3 tasks, one run each, no repeats.                                                             |
-| Agent                      | One, fixed | The pilot measures the repository, not the agent. Two agents mix two variables.                                 |
-| Model                      | One, fixed | Same reason. The model identifier is recorded with every trajectory.                                            |
-| Repeats                    | None       | A repeat per trajectory would triple the cost for a variance estimate that 15 points cannot support.            |
-
-### The repositories
-
-Chosen to span the measured score range from the calibration set, with a gap at each end so the middle of the range is not over-represented.
-
-| Repository            | Calibration score | Position in the range |
-| --------------------- | ----------------- | --------------------- |
-| simple-scavenger-hunt | 43                | Low end               |
-| runpacks              | 56                | Lower middle          |
-| career-canvas         | 65                | Middle                |
-| pr-viewer             | 69                | Upper middle          |
-| qubit-quillt-web      | 72                | High end              |
-
-### The probe tasks
-
-Each repository gets three tasks, one aimed at each band:
-
-| Task | Aimed at  | The agent has to find the answer in                                     |
-| ---- | --------- | ----------------------------------------------------------------------- |
-| 1    | `always`  | The root agent guide.                                                   |
-| 2    | `surface` | A package surface README.                                               |
-| 3    | `active`  | Another current document, such as a development guide or a design note. |
-
-A task is only useful if the agent has a reason to open the document the task aims at. The prompt is written so that the answer is not reachable without it, and the required reads are recorded so the pilot can tell a task that was never attempted from a task that was attempted and failed.
-
-### What a probe task carries
-
-The `ProbeTask` type in `packages/core/src/driver.ts` fixes the shape:
-
-```text
-id                task identifier
-surface           the area of the repository the task is about
-prompt            the instruction given to the agent
-goldEntities      entities that must appear for the agent to be correct
-forbiddenEntities entities that indicate the agent believed something false
-requiredReads     files the agent must read to answer
-maxTurns          the turn budget
-```
-
-The gold entities come from the code. A task author reads the implementation, picks the identifiers, the function names, the flags, and the values that a correct answer has to contain, and writes them into the gold set. Nothing in the gold set comes from the documentation, because the documentation is the thing under test. The forbidden entities come from the defects the static scan has already located in that repository, so a trip is attributable to a real defect rather than to an invented mistake.
-
-## What the pilot replaces besides the weights
-
-The pilot is not only a weight measurement. It is the tier that supplies the three checks that gate readiness level 5.
-
-| Check            | What it measures                                                       |
-| ---------------- | ---------------------------------------------------------------------- |
-| `probe-coverage` | The share of the repository the probes actually exercised.             |
-| `probe-success`  | The share of probes the agent answered correctly.                      |
-| `trip-rate`      | The rate at which the agent asserted something the code says is false. |
-
-A gate that was never evaluated blocks its level, so level 5 is unreachable until these three exist. The pilot also fills the comprehension pillar, which carries a weight of 0.10 and is excluded from the composite today. Both gaps close when the pilot lands, and the composite divisor moves from 0.90 to 1.00.
-
-That changes the score arithmetic, so the calibration set has to be re-measured and the thresholds re-derived when the pilot lands. The weight change alone already forces that. The pillar change forces it a second time.
-
-## What is recorded per trajectory
-
-The driver records the raw session. Everything else is derived from it.
-
-| Recorded               | Source                                  | Use                                                                   |
-| ---------------------- | --------------------------------------- | --------------------------------------------------------------------- |
-| Turn index, role, text | `Trajectory.turns`                      | The curves are computed over turns.                                   |
-| Files read per turn    | `TrajectoryTurn.filesRead`              | The band load rate and the wasted-read count.                         |
-| Final answer           | `Trajectory.finalAnswer`                | Inspected for entities the agent stated outside the turn log.         |
-| Duration               | `Trajectory.durationMs`                 | Wall-clock cost per trajectory.                                       |
-| Tokens                 | `Trajectory.tokens`                     | Cost per trajectory, when the adapter reports them.                   |
-| Agent name and model   | `AgentDriver.name`, `AgentDriver.model` | Held fixed and recorded, so a stray change is visible in the results. |
-
-Derived per trajectory:
-
-| Derived               | Function                                         | Use                                            |
-| --------------------- | ------------------------------------------------ | ---------------------------------------------- |
-| Read curve            | `understandingCurve(trajectory, gold, "read")`   | How much of the gold set the agent saw.        |
-| Stated curve          | `understandingCurve(trajectory, gold, "stated")` | How much of the gold set the agent used.       |
-| Time to understanding | `timeToUnderstanding(curve, threshold)`          | Turns to correctness, per curve.               |
-| Trips                 | `trips(trajectory, forbiddenEntities)`           | Wrong assertions, with the turn index of each. |
-| Wasted reads          | `wastedReads(trajectory, goldEntities)`          | Files that cost context and produced nothing.  |
-| Bands read            | `bandFor(file)` per file read                    | The load rate estimator.                       |
-
-### The read and stated curves
-
-Both curves are computed for every trajectory, and the gap between them is recorded per turn:
-
-```text
-G(t) = U_read(t) - U_stated(t)
-```
-
-A trajectory with a high read curve and a low stated curve is a guidance problem: the document was read and did not land. A trajectory with a low read curve is a navigation problem: the agent never found the document. The two need different fixes, and the pilot reports them separately.
-
-## How the load rate is measured
-
-The estimator for a band is the fraction of trajectories in which the agent read at least one document in that band.
-
-```text
-load_rate(band) = |{ trajectories that read at least one document in band }| / 15
-```
-
-Each file the agent read is mapped to its band with `bandFor`, the same function the static analysis uses, so the two halves of the tool agree on what a band is.
-
-The denominator is all 15 trajectories, not only the trajectories aimed at that band. A band aimed at by one task in three still contributes to the rate when the other two tasks happen to touch it, and that is the point: the weight is supposed to describe a task in general, not a task designed to reach that band.
-
-### The trip rate per finding class
-
-Every forbidden entity is bound, when the probe is authored, to one finding class and one band. The binding comes from the defect the static scan reported for that repository, so the class and the band are the same ones the score weights.
-
-```text
-trips(class)   = trajectories in which the agent asserted a forbidden entity of that class
-exposed(class) = trajectories that were given a probe task carrying that class
-trip_rate(class) = trips(class) / exposed(class)
-```
-
-The trip rate is compared against the weight of the band that holds the class:
-
-```text
-trip_rate(class)  >  BAND_WEIGHTS[band(class)]
-```
-
-means the defect fires more often than the band weight says it should, and the weight for that band is too low.
-
-The comparison is the second half of the hypothesis. The load rate says how often a document is opened. The trip rate says what happens when it is opened and it is wrong. A band can be loaded often without producing trips, which would mean the weight is right and the documents in it are right too.
-
-## How the pilot output replaces each prior
-
-| Prior                  | Current value | Replaced by                           | Estimator                                 |
-| ---------------------- | ------------- | ------------------------------------- | ----------------------------------------- |
-| `BAND_WEIGHTS.surface` | 0.40          | P(a task loads a surface README)      | `load_rate(surface)` over 15 trajectories |
-| `BAND_WEIGHTS.active`  | 0.25          | P(a task loads a current document)    | `load_rate(active)` over 15 trajectories  |
-| `BAND_WEIGHTS.archive` | 0.05          | P(a task loads a historical document) | Needs a larger run. See below.            |
-
-The replacement procedure, in order:
-
-1. Compute the load rate for the band over the 15 trajectories.
-2. Compare it with the current prior. If the difference is within the tolerance set before the run, the prior stays and the pilot is recorded as confirming it.
-3. If it is outside the tolerance, replace the value in `BAND_WEIGHTS` in `packages/core/src/score.ts`.
-4. Remove the entry from the `priors` array in `buildCalibration` in the same file. The `priors` array is what the report prints, so an entry that stays there keeps saying "(prior)".
-5. Re-derive the thresholds in `evals/thresholds.json`, because a band weight change moves the rates that the thresholds are derived from.
-6. Re-scan the calibration set and update the score table in [calibration.md](calibration.md).
-7. Re-run the fixture suite. The fixtures carry expected scores with a tolerance of 12 points, so a weight change that breaks a fixture has to be explained before it ships.
-
-### The archive estimate
-
-The archive prior of 0.05 cannot be replaced by a 15-trajectory run. At that rate, 15 trajectories are expected to produce about 0.75 archive reads in total. A rate estimated from zero or one observation is not an estimate.
-
-The archive weight stays at 0.05 until a larger run measures it, and the run has to be sized for the observation. Estimating a probability of 0.05 to within a factor of two needs on the order of a hundred trajectories with archive reads in scope, which means a different task mix: probes that deliberately route through a plan or an ADR, or a repository set with a heavier archive band.
-
-The archive weight is the one number in the model with the least evidence behind it. It is also the one with the smallest effect on the score, which is why it is a good candidate to leave as a prior.
-
-## The cost estimate
-
-The cost is small. The token counts below are planning assumptions, not measurements, and the first run replaces them with the real numbers because the driver records `durationMs` and `tokens`.
-
-Assumptions:
-
-| Quantity                             | Planning figure | Basis                                             |
-| ------------------------------------ | --------------- | ------------------------------------------------- |
-| Model calls per trajectory           | 11              | 10 working turns plus the final answer.           |
-| Files read per trajectory            | 6               | The required reads plus exploration.              |
-| Average file read                    | 2.5k tokens     | A 400-line document or a 200-line source file.    |
-| Average input context per model call | 18k tokens      | The growing transcript plus the last tool result. |
-| Output per model call                | 400 tokens      | One short reasoning step or one tool call.        |
-
-Per trajectory:
-
-```text
-input  = 11 calls x 18k        = 198k tokens
-output = 11 calls x 0.4k       =   4.4k tokens
-```
-
-For the full pilot:
-
-```text
-input  = 15 x 198k = 2.97M tokens
-output = 15 x 4.4k = 66k tokens
-```
-
-At two price points, read from the provider's list at run time:
-
-| Model tier | Input per million | Output per million | Pilot cost  |
-| ---------- | ----------------- | ------------------ | ----------- |
-| Budget     | $0.30             | $1.20              | about $1.00 |
-| Mid        | $3.00             | $15.00             | about $9.90 |
-
-The API key is an OpenRouter key. `DriverOptions` carries it, and it is never logged and never written to the repository.
-
-The token cost is not the real cost. Authoring 15 probe tasks means reading 5 repositories closely enough to pick gold entities from the code and to bind forbidden entities to real defects. That is hours of engineer time, and it is the part of the pilot that cannot be automated away.
-
-## Until the pilot runs, the weights are priors
-
-This is the statement the tool makes in every report, in the calibration block:
-
-```text
-BAND_WEIGHTS.surface = 0.4 (prior). Replaced by: agent pilot: P(surface README loaded per task)
-BAND_WEIGHTS.active = 0.25 (prior). Replaced by: agent pilot: P(active doc loaded per task)
-BAND_WEIGHTS.archive = 0.05 (prior). Replaced by: agent pilot: P(historical doc loaded per task)
-```
-
-The score that comes out of a Tier 0 scan is therefore a statement about the documentation, weighted by an estimate of exposure. It is not a measurement of how an agent behaves on that documentation. The report must not be read as the second.
+The pilot report holds the numbers, not the trajectories. A trajectory carries the contents of every file the agent read, which is the whole repository.
 
 ## What the pilot cannot answer
 
-Stated before the run, so the results are not over-read.
+- **One agent, one model.** The result is a property of this agent on this repository. A different agent reads different files.
+- **One repository per run.** The command takes a single repository path. A study over a set of repositories is a loop over the command, and the tool does not compute the aggregate.
+- **A hand-written suite.** There is no corpus of probes. Each repository's suite is written for that repository.
+- **No repetition.** One run per probe per arm. The observations carry the run-to-run variance of a single model, and that variance cannot be separated from a repository effect.
+- **Documentation as a whole.** The arms differ in what documentation is present, so the result says the documentation bought something. It cannot attribute the difference to a document.
 
-- **One agent, one model.** The load rate is a property of the agent's reading strategy as much as of the repository. A different agent reads different files. The pilot measures this agent on these repositories.
-- **Fifteen trajectories.** A load rate estimated from 15 observations has a wide interval. The protocol fixes the tolerance before the run and the result is reported with its count, not as a bare number.
-- **Synthetic tasks.** The probe tasks are written by the same people who wrote the repositories. The tasks are more pointed than real tickets, and the load rate is therefore an upper bound on what a real ticket would produce.
-- **No repetition.** The design measures the typical case, not the variance of the agent. A single run per task cannot separate a repository effect from a lucky turn.
+## The band weights are still priors
+
+The band weights in `packages/core/src/score.ts` have not changed:
+
+```text
+BAND_WEIGHTS.surface = 0.40  (prior)
+BAND_WEIGHTS.active  = 0.25  (prior)
+BAND_WEIGHTS.archive = 0.05  (prior)
+```
+
+Every report prints each one as a prior and names the experiment that will replace it. The pilot that runs today measures the contribution of the documentation as a whole. It does not yet measure the probability that a task loads a document in a given band, which is the estimator the band weights need. The weights stay priors until that estimator exists.
+
+The score from a scan is therefore a statement about the documentation, weighted by an estimate of exposure. It is not a measurement of how an agent behaves on that documentation.
+
+The same holds for the three checks that gate readiness level 5. `probe-coverage`, `probe-success` and `trip-rate` have identifiers and gate definitions, but the scorecard does not consume a probe result, so level 5 is still never granted and the report still names the three gates as not evaluated in this tier. The comprehension pillar stays excluded from the composite for the same reason.

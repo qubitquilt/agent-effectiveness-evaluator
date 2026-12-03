@@ -3,7 +3,16 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
+import { OpenCodeDriver } from "@aee/driver-opencode";
 import { buildModel } from "@aee/discover";
+import { runPilot } from "@aee/pilot";
+import {
+  deriveProbes,
+  loadSuite,
+  runProbeSuite,
+  saveSuite,
+  type ProbeSuite,
+} from "@aee/probe";
 import { buildScorecard, renderMarkdown } from "@aee/report";
 import { runStaticAnalysis } from "@aee/static";
 import { loadThresholds } from "./thresholds.js";
@@ -15,6 +24,8 @@ Usage:
   aee report <report.json> [--md <file>]           Re-render a scorecard as Markdown
   aee diff <repo> --baseline <file>                Compare a scan against a committed baseline
   aee baseline <repo> --out <file>                 Write a baseline for CI to diff against
+  aee probe <repo> [--suite <file>] [--model <id>]   Run a probe suite against an agent
+  aee pilot <repo> [--suite <file>] [--model <id>]   Run a probe suite once per documentation arm
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
 
 Options:
@@ -37,6 +48,12 @@ async function main(argv: string[]): Promise<number> {
       baseline: { type: "string" },
       out: { type: "string" },
       fixtures: { type: "string" },
+      suite: { type: "string" },
+      model: { type: "string" },
+      "with-derived": { type: "boolean" },
+      record: { type: "string" },
+      limit: { type: "string" },
+      timeout: { type: "string" },
       quiet: { type: "boolean" },
       help: { type: "boolean", short: "h" },
     },
@@ -62,6 +79,10 @@ async function main(argv: string[]): Promise<number> {
       return diff(positionals[1] as string, values, toolRoot);
     case "baseline":
       return baseline(positionals[1] as string, values, toolRoot);
+    case "probe":
+      return probe(positionals[1] as string, values);
+    case "pilot":
+      return pilot(positionals[1] as string, values);
     case "eval":
       return evalFixtureSuite(
         values.fixtures ?? path.join(toolRoot, "evals", "fixtures"),
@@ -215,6 +236,239 @@ async function evalFixtureSuite(fixturesDir: string): Promise<number> {
   process.stdout.write(`${result.summary}\n`);
   for (const line of result.lines) process.stdout.write(`${line}\n`);
   return result.passed ? 0 : 1;
+}
+
+/**
+ * Run a probe suite against an agent and report what it cost to understand
+ * the repository.
+ */
+async function probe(
+  root: string,
+  values: Record<string, unknown>,
+): Promise<number> {
+  if (!root) {
+    process.stderr.write("probe needs a repository path\n");
+    return 1;
+  }
+  const absolute = path.resolve(root);
+  const repo = buildModel(absolute);
+
+  const suite: ProbeSuite =
+    typeof values.suite === "string"
+      ? loadSuite(values.suite)
+      : {
+          schema: "aee-probes/v1",
+          repo: repo.name,
+          probes: deriveProbes(repo),
+        };
+
+  if (suite.probes.length === 0) {
+    process.stderr.write("the suite holds no probes\n");
+    return 1;
+  }
+
+  const model =
+    typeof values.model === "string"
+      ? values.model
+      : "openrouter/~deepseek/deepseek-flash-latest";
+  const driver = new OpenCodeDriver({
+    model,
+    timeoutMs:
+      typeof values.timeout === "string" ? Number(values.timeout) : 300_000,
+    ...(typeof values.record === "string" ? { recordDir: values.record } : {}),
+  });
+
+  const limit = values.limit !== undefined ? Number(values.limit) : undefined;
+  const run = await runProbeSuite(suite, driver, {
+    cwd: absolute,
+    ...(limit ? { limit } : {}),
+    onStart: (p, index) => {
+      if (values.quiet === true) return;
+      process.stderr.write(`[${index + 1}/${suite.probes.length}] ${p.id}\n`);
+    },
+  });
+
+  const report = {
+    schema: "aee-probe-report/v1" as const,
+    repo: repo.name,
+    model,
+    suite: {
+      probes: suite.probes.length,
+      source: typeof values.suite === "string" ? values.suite : "derived",
+    },
+    metrics: run.metrics,
+    outcomes: run.outcomes.map((o) => ({
+      probeId: o.probeId,
+      kind: o.kind,
+      surface: o.surface,
+      success: o.success,
+      curve: o.curve,
+      readCurve: o.readCurve,
+      t50: o.t50,
+      t90: o.t90,
+      trips: o.trips,
+      docFilesRead: o.docFilesRead,
+      wastedReads: o.wastedReads,
+      cost: o.cost,
+      tokens: o.tokens,
+      baselineTokens: o.baselineTokens,
+      guidanceTokens: o.guidanceTokens,
+      durationMs: o.durationMs,
+      finalAnswer: o.trajectory.finalAnswer,
+      ...(o.error ? { error: o.error } : {}),
+    })),
+  };
+
+  const out =
+    typeof values.json === "string" ? values.json : "aee-probe-report.json";
+  fs.writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
+  const suiteOut =
+    typeof values.out === "string" ? values.out : "aee-probes.json";
+  saveSuite(suite, suiteOut);
+
+  process.stdout.write(`${JSON.stringify(run.metrics, null, 2)}\n`);
+  process.stdout.write(`suite: ${suiteOut}\nreport: ${out}\n`);
+  return 0;
+}
+
+/**
+ * Run the probe suite once per documentation arm and report what the
+ * documentation bought.
+ */
+async function pilot(
+  root: string,
+  values: Record<string, unknown>,
+): Promise<number> {
+  if (!root) {
+    process.stderr.write("pilot needs a repository path\n");
+    return 1;
+  }
+  const absolute = path.resolve(root);
+  const repo = buildModel(absolute);
+
+  const suite: ProbeSuite =
+    typeof values.suite === "string"
+      ? loadSuite(values.suite)
+      : {
+          schema: "aee-probes/v1",
+          repo: repo.name,
+          probes: deriveProbes(repo),
+        };
+  if (values["with-derived"] === true) {
+    const derived = deriveProbes(repo);
+    const known = new Set(suite.probes.map((p) => p.id));
+    suite.probes = [
+      ...suite.probes,
+      ...derived.filter((p) => !known.has(p.id)),
+    ];
+  }
+  if (suite.probes.length === 0) {
+    process.stderr.write("the suite holds no probes\n");
+    return 1;
+  }
+
+  const model =
+    typeof values.model === "string"
+      ? values.model
+      : "openrouter/~deepseek/deepseek-flash-latest";
+  const limit = values.limit !== undefined ? Number(values.limit) : undefined;
+  const timeoutMs =
+    typeof values.timeout === "string" ? Number(values.timeout) : 300_000;
+
+  // One driver for the whole pilot. It keeps a private server per directory,
+  // so each arm gets its own, and the server for an arm is started once.
+  const driver = new OpenCodeDriver({
+    model,
+    timeoutMs,
+    ...(typeof values.record === "string"
+      ? { recordDir: path.join(values.record, "runs") }
+      : {}),
+  });
+
+  let result;
+  try {
+    result = await runPilot(absolute, suite, driver, {
+      ...(limit ? { limit } : {}),
+      onArmStart: (arm) => {
+        if (values.quiet === true) return;
+        process.stderr.write(`arm ${arm.name}: ${arm.description}\n`);
+      },
+    });
+  } finally {
+    driver.stop();
+  }
+
+  // The report holds the numbers, not the trajectories. A trajectory carries
+  // the contents of every file the agent read, which is the whole repository.
+  const trimmed = {
+    schema: "aee-pilot-report/v1" as const,
+    repo: result.repo,
+    model: result.model,
+    probes: result.probes,
+    arms: result.arms.map((arm) => ({
+      arm: arm.arm,
+      description: arm.description,
+      metrics: arm.metrics,
+      outcomes: arm.outcomes.map((o) => ({
+        probeId: o.probeId,
+        kind: o.kind,
+        surface: o.surface,
+        success: o.success,
+        curve: o.curve,
+        readCurve: o.readCurve,
+        t50: o.t50,
+        t90: o.t90,
+        trips: o.trips,
+        docFilesRead: o.docFilesRead,
+        wastedReads: o.wastedReads,
+        cost: o.cost,
+        tokens: o.tokens,
+        baselineTokens: o.baselineTokens,
+        guidanceTokens: o.guidanceTokens,
+        durationMs: o.durationMs,
+        finalAnswer: o.trajectory.finalAnswer,
+        ...(o.error ? { error: o.error } : {}),
+      })),
+    })),
+    contribution: result.contribution,
+    cost: result.cost,
+    durationMs: result.durationMs,
+  };
+
+  const out =
+    typeof values.json === "string" ? values.json : "aee-pilot-report.json";
+  fs.writeFileSync(out, `${JSON.stringify(trimmed, null, 2)}\n`);
+  const suiteOut =
+    typeof values.out === "string" ? values.out : "aee-probes.json";
+  saveSuite(suite, suiteOut);
+
+  process.stdout.write(
+    `${JSON.stringify(
+      {
+        repo: result.repo,
+        model: result.model,
+        probes: result.probes,
+        arms: result.arms.map((a) => ({
+          arm: a.arm,
+          successRate: a.metrics.successRate,
+          t50Median: a.metrics.t50Median,
+          guidanceTokens: a.metrics.medianGuidanceTokens,
+          docFilesRead: a.outcomes.reduce(
+            (sum, o) => sum + o.docFilesRead.length,
+            0,
+          ),
+          cost: a.metrics.totalCost,
+        })),
+        contribution: result.contribution,
+        cost: result.cost,
+        durationMs: result.durationMs,
+      },
+      null,
+      2,
+    )}\n`,
+  );
+  process.stdout.write(`suite: ${suiteOut}\nreport: ${out}\n`);
+  return 0;
 }
 
 main(process.argv.slice(2))
