@@ -68,6 +68,53 @@ Derived from the table above: the lowest score is 43, the highest is 78, the mea
 
 The score is a statement about the documentation, not about how an agent behaves on it. The agent behaviour tier has not run. See [pilot-protocol.md](pilot-protocol.md).
 
+## The probe pilot on boop
+
+Six probes, three arms, eighteen runs, one model
+(`openrouter/~deepseek/deepseek-flash-latest`), 285 seconds, $0.045. The
+probes are the five seeded probes in `probes/boop.json` and one derived
+probe.
+
+| Arm        | Success | T50, median steps | Guidance tokens, median |
+| ---------- | ------- | ----------------- | ----------------------- |
+| `full`     | 1.000   | 3                 | 6,844                   |
+| `no-entry` | 1.000   | 4.5               | 6,296                   |
+| `no-docs`  | 0.667   | 7.5               | 13,890                  |
+
+Contribution: the entry document bought 0.000 of success rate, the rest of
+the documentation bought 0.333.
+
+### What the arms say
+
+**The two probes that failed without the documentation are the two whose
+answers live only in the documentation.** `guidance:change-discipline` and
+`guidance:ticket-discipline` ask which document an agent must read before
+it edits. Without the documentation the answer does not exist. Every other
+probe passed in every arm, because the code and the configuration answer
+them.
+
+**The documentation changed the cost, not the correctness.** The agent
+reached the answer in three steps with the documentation and in seven and a
+half without it, and spent twice the tokens: 13,890 against 6,844 after the
+baseline context. Removing the root documents cost one and a half steps on
+the median probe and nothing at all in correctness.
+
+**The stale skill files did not cause a trip.** The static tier reports that
+`apps/k8s/base/runner-config/README.md` names seven review skill files that
+do not exist. Asked which agent files the catalog really contains, the agent
+listed the three that exist, in every arm, and named none of the seven
+stale ones. It checked the directory rather than repeating the README. The
+static finding is still worth fixing, because the agent spent steps finding
+out, but it is not the trap a score would suggest.
+
+### What this does not show
+
+One model, one repository, six probes, eighteen runs. The run to run
+variance of a single model on a single repository is not characterised, and
+every number above is a point estimate without an interval. The suite is
+small enough that one lucky run moves the success rate by 0.167. Nothing
+here is a threshold and nothing here should be used as one.
+
 ## What the calibration run found
 
 The calibration run produced the concrete findings that the thresholds were derived against, and several of them are the reason the tool exists.
