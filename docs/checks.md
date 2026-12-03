@@ -1,0 +1,424 @@
+# Check contracts
+
+This file is the contract of every check AEE evaluates. Each section states the pillar, the band, the exact pass condition, the denominator when the check is a rate, and what a failure means for an agent working in the repository.
+
+Two rules apply to every check.
+
+**A finding is a root cause, not an instance.** Where a defect class has many instances in one repository, the check result names the class and the detail carries the count or the list. Forty undocumented configuration variables are one `env-documented` finding with forty names behind it, not forty findings. An agent trips once, on the missing document.
+
+**A check that cannot run is not a failure.** When the repository has no services, no configuration variables, or no command claims, the check reports `applicable: false` and is excluded from its pillar. It never contributes a zero. A check can still be a blocker when it is not applicable, and the one case is documented below under `setup-commands-resolve`.
+
+## Summary
+
+| Check                    | Pillar        | Band   | Level gate | Applies when                                         |
+| ------------------------ | ------------- | ------ | ---------- | ---------------------------------------------------- |
+| `entry-present`          | orientation   | repo   | 1          | Always                                               |
+| `agent-entry-file`       | orientation   | repo   | none       | Always                                               |
+| `entry-size`             | orientation   | always | none       | At least one agent entry file exists                 |
+| `entry-duplication`      | orientation   | always | none       | More than one agent entry file exists                |
+| `entry-reachability`     | orientation   | always | 4          | At least one root entry exists                       |
+| `link-integrity-always`  | accuracy      | always | 2          | At least one root entry exists                       |
+| `link-anchor-always`     | accuracy      | always | 5          | At least one root entry exists                       |
+| `path-missing-always`    | accuracy      | always | 2          | At least one root entry exists                       |
+| `command-claim-always`   | accuracy      | always | 3          | At least one root entry exists                       |
+| `path-missing-rate`      | accuracy      | active | none       | At least one path claim in the repository            |
+| `path-ambiguous-rate`    | accuracy      | active | none       | At least one path claim in the repository            |
+| `env-documented`         | accuracy      | repo   | 5          | At least one configuration variable in non-test code |
+| `setup-commands-resolve` | actionability | active | 3          | At least one command claim extracted                 |
+| `build-test-targets`     | actionability | repo   | 3          | Always                                               |
+| `lint-command-declared`  | actionability | repo   | none       | Always                                               |
+| `service-documented`     | coverage      | repo   | 4          | At least one service                                 |
+| `surface-documented`     | coverage      | repo   | 4          | At least one package surface                         |
+| `assumption-register`    | coverage      | repo   | none       | Always                                               |
+
+The band column is the exposure weight the score applies. It is the weight of the class of defect, not of the document the instance happened to sit in.
+
+---
+
+## `entry-present`
+
+|                     |                                                      |
+| ------------------- | ---------------------------------------------------- |
+| Pillar              | orientation                                          |
+| Band                | repo                                                 |
+| Level gate          | 1, Oriented                                          |
+| Applies when        | Always                                               |
+| Denominator         | Not a rate check. A boolean over the root entry set. |
+| Severity on failure | blocker                                              |
+
+**Pass condition.** The repository root contains at least one of `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `README.md`, `CONTRIBUTING.md`, `.cursorrules`.
+
+**What a failure means for an agent.** There is nothing at the root to load. The agent starts by listing directories and guessing which convention document applies, and everything it infers from the tree is a guess it presents as a fact. This check is a registered blocker: a repository without a root document is unfit for agentic work as it stands.
+
+## `agent-entry-file`
+
+|                     |                                                       |
+| ------------------- | ----------------------------------------------------- |
+| Pillar              | orientation                                           |
+| Band                | repo                                                  |
+| Level gate          | none                                                  |
+| Applies when        | Always                                                |
+| Denominator         | Not a rate check. A boolean over the agent entry set. |
+| Severity on failure | none recorded                                         |
+
+**Pass condition.** The repository root contains at least one of `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules`.
+
+Note that `README.md` and `CONTRIBUTING.md` satisfy `entry-present` but not this check. A human README explains what the product is. An agent guide states the operating contract: the commands that work, the conventions that hold, and where to look. An agent that only has the README has to derive the contract from the code.
+
+**What a failure means for an agent.** The agent loads a document written for a reader who already knows the project, and it infers the conventions from whatever it finds first.
+
+## `entry-size`
+
+|                     |                                                                        |
+| ------------------- | ---------------------------------------------------------------------- |
+| Pillar              | orientation                                                            |
+| Band                | always                                                                 |
+| Level gate          | none                                                                   |
+| Applies when        | At least one agent entry file exists                                   |
+| Denominator         | Not a rate check. Evaluated per root entry file.                       |
+| Severity on failure | degrade when the file is too long, cosmetic when the file is too short |
+
+**Pass condition.** No root entry file exceeds `entryMaxLines`, which is 300.
+
+Two details of the implementation change what this check actually enforces.
+
+A file shorter than `entryMinLines`, which is 15, produces a cosmetic finding. A check fails only on findings of severity `degrade` or `blocker`, so a file that is too short is recorded and reported but does not fail the check. The enforced half of the contract is the upper bound.
+
+A pointer file is skipped entirely. A file of at most three lines that contains a line matching `@<something>` is a stub that delegates elsewhere, and it is not measured for size.
+
+**What a failure means for an agent.** An entry document longer than the budget competes with the agent's own context and with the code it has to read. The agent reads the first part of the document and misses the part that names the conventions.
+
+## `entry-duplication`
+
+|                     |                                                                   |
+| ------------------- | ----------------------------------------------------------------- |
+| Pillar              | orientation                                                       |
+| Band                | always                                                            |
+| Level gate          | none                                                              |
+| Applies when        | More than one agent entry file exists                             |
+| Denominator         | Not a rate check. Evaluated over every pair of agent entry files. |
+| Severity on failure | degrade                                                           |
+
+**Pass condition.** For every pair of agent entry files, the Jaccard ratio between their line sets is at most `entryDuplicateRatio`, which is 0.9.
+
+The line sets hold the distinct trimmed lines of more than 20 characters. The ratio is intersection over union. A pair above the threshold fails the check, and the detail names both files and the measured percentage.
+
+**What a failure means for an agent.** The same guidance lives under two names. A fix applied to one file silently misses the other, and the agent loads whichever copy it happened to open first. On the calibration set, one repository carries `CLAUDE.md` and `GEMINI.md` at 99.3 percent identical, which is the case this threshold was derived from.
+
+## `entry-reachability`
+
+|                     |                                                                     |
+| ------------------- | ------------------------------------------------------------------- |
+| Pillar              | orientation                                                         |
+| Band                | always                                                              |
+| Level gate          | 4, Complete                                                         |
+| Applies when        | At least one root entry exists                                      |
+| Denominator         | Not a rate check. A boolean over the set of load-bearing documents. |
+| Severity on failure | degrade                                                             |
+
+**Pass condition.** Every load-bearing document is reachable from the root entries by following markdown links.
+
+Reachability starts at the root entries and follows links to other documents in the repository. A document is load-bearing when it is not reached and it is either the `README.md` of a package surface or its path matches `architecture`, `development`, or `contributing` (case-insensitive).
+
+**What a failure means for an agent.** The agent starts at the root, follows what the root points at, and never arrives at the document that explains how the pieces fit together. It then edits code it does not understand, and the design document never enters the context at all.
+
+## `link-integrity-always`
+
+|                     |                                                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Pillar              | accuracy                                                                                                                     |
+| Band                | always                                                                                                                       |
+| Level gate          | 2, Navigable                                                                                                                 |
+| Applies when        | At least one root entry exists                                                                                               |
+| Denominator         | Not a rate check. A boolean over the always-band link set. The repository-wide link count is reported in the coverage block. |
+| Severity on failure | cosmetic, recorded in the findings                                                                                           |
+
+**Pass condition.** Every relative markdown link in an always-band document resolves to a file that exists inside the repository.
+
+Links are excluded from the check when they carry the scheme `http`, `https`, `mailto`, `tel`, or `data`, when the target is only a fragment, when the target starts with `@/`, or when the target contains `...`.
+
+**What a failure means for an agent.** The agent follows a link from the document it was told to trust, gets nothing, and either stops or invents the target. The link is in the root document, so the failure happens on every task.
+
+## `link-anchor-always`
+
+|                     |                                                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Pillar              | accuracy                                                                                                                         |
+| Band                | always                                                                                                                           |
+| Level gate          | 5, Trustworthy                                                                                                                   |
+| Applies when        | At least one root entry exists                                                                                                   |
+| Denominator         | Not a rate check. A boolean over the always-band anchor set. The repository-wide anchor count is reported in the coverage block. |
+| Severity on failure | cosmetic, recorded in the findings                                                                                               |
+
+**Pass condition.** Every anchor fragment in an always-band document matches a heading in the target file.
+
+A heading is slugged the way GitHub slugs it: lowercased, the characters `` ` ``, `*`, `_`, `~` removed, other punctuation removed, and whitespace turned into hyphens. Fenced code blocks are stripped before the headings are read, so a `#` inside a code block is not a heading.
+
+**What a failure means for an agent.** The agent lands on the right file but at the wrong place, or on a page that no longer holds the section it was sent to. A renamed heading breaks every anchor that pointed at the old one, silently, and the agent cannot tell that it missed the instruction.
+
+## `path-missing-always`
+
+|                     |                                                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Pillar              | accuracy                                                                                                                       |
+| Band                | always                                                                                                                         |
+| Level gate          | 2, Navigable                                                                                                                   |
+| Applies when        | At least one root entry exists                                                                                                 |
+| Denominator         | Not a rate check. A boolean over the always-band claim set. The repository-wide claim count is reported in the coverage block. |
+| Severity on failure | degrade                                                                                                                        |
+
+**Pass condition.** Every path-shaped value in a backtick span in an always-band document resolves to an existing file.
+
+Path-shaped means the value passes the grammar described under [the exclusion rules](#the-path-exclusion-rules). The resolution order is described under [the resolution cascade](#the-path-resolution-cascade).
+
+**What a failure means for an agent.** The agent is told, in the document it loaded first, to read a file that does not exist. It searches for a near match, finds one with a different name, and edits that instead.
+
+## `command-claim-always`
+
+|                     |                                                                                                                                    |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Pillar              | accuracy                                                                                                                           |
+| Band                | always                                                                                                                             |
+| Level gate          | 3, Actionable                                                                                                                      |
+| Applies when        | At least one root entry exists                                                                                                     |
+| Denominator         | Not a rate check. A boolean over the always-band command set. The repository-wide command count is reported in the coverage block. |
+| Severity on failure | degrade                                                                                                                            |
+
+**Pass condition.** Every command claim in an always-band document resolves, and every manifest path claim exists.
+
+A command resolves when its target is a package.json script, a Makefile target, a justfile recipe, a turbo task, a compose service, or a dependency binary. A manifest path claim resolves when the file exists at the repository root or relative to the document that holds it.
+
+A command in a document that contains `git clone` is recorded as cosmetic and does not fail the check. Such a document operates on another repository, so it is not making a false claim about this one.
+
+**What a failure means for an agent.** The agent copies the command out of the guide, runs it, and it fails. The agent cannot tell whether the repository is broken or the guide is wrong, and it reports the difference as a repository defect.
+
+## `path-missing-rate`
+
+|                     |                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Pillar              | accuracy                                                                                                       |
+| Band                | active                                                                                                         |
+| Level gate          | none                                                                                                           |
+| Applies when        | At least one path claim in the repository                                                                      |
+| Denominator         | The total number of path claims in the whole repository, including the always and archive bands, floored at 1. |
+| Severity on failure | degrade                                                                                                        |
+
+**Pass condition.** The repository has no path claims, or the missing-path rate is at most `pathMissingPer1k`.
+
+```text
+missing_rate = round( 1000 * missing_claims_in_surface_and_active
+                        / max(1, total_path_claims_in_repository) )
+```
+
+The numerator counts missing claims in `surface` and `active` band documents. The denominator counts every claim in the repository. The two sets differ, and the consequence is deliberate: a repository with a large always-band document gets a lower rate for the same number of on-demand failures, because the always-band document already has its own all-or-nothing check.
+
+**What a failure means for an agent.** The on-demand documentation drifts away from the tree faster than the calibration set does. The agent reads a surface README, follows a path that moved, and works from a stale picture of the package.
+
+## `path-ambiguous-rate`
+
+|                     |                                                                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Pillar              | accuracy                                                                                                       |
+| Band                | active                                                                                                         |
+| Level gate          | none                                                                                                           |
+| Applies when        | At least one path claim in the repository                                                                      |
+| Denominator         | The total number of path claims in the whole repository, including the always and archive bands, floored at 1. |
+| Severity on failure | cosmetic, recorded in the findings                                                                             |
+
+**Pass condition.** The repository has no path claims, or the ambiguous-path rate is at most `pathAmbiguousPer1k`.
+
+```text
+ambiguous_rate = round( 1000 * ambiguous_claims_in_surface_and_active
+                          / max(1, total_path_claims_in_repository) )
+```
+
+A claim is ambiguous when it resolves at none of the cascade roots but a file with the same name exists elsewhere in the repository. The file exists, but the path as written does not resolve, so an agent following it has to guess the root.
+
+**What a failure means for an agent.** The agent finds a file with the right name and edits the wrong copy, usually because the guess felt right and the file was close enough to look plausible.
+
+## `env-documented`
+
+|                     |                                                                                                                   |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Pillar              | accuracy                                                                                                          |
+| Band                | repo                                                                                                              |
+| Level gate          | 5, Trustworthy                                                                                                    |
+| Applies when        | At least one configuration variable is read in non-test code                                                      |
+| Denominator         | The unique set of configuration variables read in non-test code. The detail reports the count and the percentage. |
+| Severity on failure | no finding is emitted; the detail carries the count                                                               |
+
+**Pass condition.** Every unique configuration variable is either declared in an `.env.example`, `.env.sample`, or `.env.template` file, or mentioned by name in the concatenated documentation text.
+
+Variables that belong to the machine rather than to the application are excluded, among them `HOME`, `PATH`, `NODE_ENV`, `CI`, `TMPDIR`, and `JAVA_HOME`. Variables whose name starts with `npm_` are excluded. A read inside a test file is not a configuration requirement.
+
+The check fails when any variable is undocumented. The detail reports the undocumented count, the total, and the percentage. At 50 percent undocumented the check becomes a blocker, because setup cannot be completed.
+
+**What a failure means for an agent.** The agent cannot start the service, so it cannot run the tests, so it cannot check its own change. It either reports the task as blocked or guesses a value.
+
+## `setup-commands-resolve`
+
+|                     |                                                                                                                  |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Pillar              | actionability                                                                                                    |
+| Band                | active                                                                                                           |
+| Level gate          | 3, Actionable                                                                                                    |
+| Applies when        | At least one command claim was extracted from the documentation                                                  |
+| Denominator         | Not a rate check. The detail reports the count of unresolvable commands across all documentation, at every band. |
+| Severity on failure | degrade                                                                                                          |
+
+**Pass condition.** No command finding of severity `degrade` or `blocker` exists anywhere in the documentation, at any band.
+
+This is the broad version of `command-claim-always`. That check covers the always band only, where a wrong command fires on every task. This check covers the whole documentation set, so a repository with one stale command in a plan still fails here.
+
+This check is a registered blocker. One implementation detail matters when reading the blocker list: `computeBlockers` skips a check only when it is both applicable and passing. A `setup-commands-resolve` check that is not applicable, because the repository documents no commands at all, is still listed as a blocker. Read a `setup-commands-resolve` entry in the blocker list as "the repository documents no commands, or documents commands that do not resolve".
+
+**What a failure means for an agent.** The agent runs a command the documentation promised, and it fails. This is the check that decides whether the documentation is executable.
+
+## `build-test-targets`
+
+|                     |                                                                |
+| ------------------- | -------------------------------------------------------------- |
+| Pillar              | actionability                                                  |
+| Band                | repo                                                           |
+| Level gate          | 3, Actionable                                                  |
+| Applies when        | Always                                                         |
+| Denominator         | Not a rate check. A boolean over the declared target names.    |
+| Severity on failure | no finding is emitted; the detail reports `build=` and `test=` |
+
+**Pass condition.** The repository declares a build target and a test target.
+
+Target names come from package.json scripts, Makefile targets, and justfile recipes. A target named `build` and a target named `test` are both required. Turbo tasks are not consulted for this check.
+
+**What a failure means for an agent.** The agent edits code and cannot verify it. It hands back a diff it never ran, and the first thing the human does is run the tests, which is the cost the agent was supposed to absorb.
+
+## `lint-command-declared`
+
+|                     |                                                             |
+| ------------------- | ----------------------------------------------------------- |
+| Pillar              | actionability                                               |
+| Band                | repo                                                        |
+| Level gate          | none                                                        |
+| Applies when        | Always                                                      |
+| Denominator         | Not a rate check. A boolean over the declared target names. |
+| Severity on failure | no finding is emitted; the detail reports `lint=`           |
+
+**Pass condition.** The repository declares a lint or a format target.
+
+A package.json script named `lint` or `format` counts, as does a Makefile target or a justfile recipe named `lint`. A justfile recipe named `format` does not count, and turbo tasks are not consulted.
+
+**What a failure means for an agent.** The agent has no cheap way to check its own work beyond the tests, so style and lint errors accumulate in the diff it returns.
+
+## `service-documented`
+
+|                     |                                                                                   |
+| ------------------- | --------------------------------------------------------------------------------- |
+| Pillar              | coverage                                                                          |
+| Band                | repo                                                                              |
+| Level gate          | 4, Complete                                                                       |
+| Applies when        | The repository has at least one service: a Dockerfile or a docker-compose service |
+| Denominator         | Not a rate check. The detail reports how many of the services are undocumented.   |
+| Severity on failure | degrade                                                                           |
+
+**Pass condition.** Every service is described in the documentation.
+
+The match is a case-insensitive search over the concatenated text of every document. For a compose service the matched name is the service name. For a Dockerfile the matched name is the name of the directory that holds it.
+
+**What a failure means for an agent.** The agent does not know the service exists. It cannot reason about what depends on it, cannot find its configuration, and does not know to start it when a task needs it running.
+
+## `surface-documented`
+
+|                     |                                                                                |
+| ------------------- | ------------------------------------------------------------------------------ |
+| Pillar              | coverage                                                                       |
+| Band                | repo                                                                           |
+| Level gate          | 4, Complete                                                                    |
+| Applies when        | The repository has at least one package surface                                |
+| Denominator         | Not a rate check. The detail reports how many of the packages are undescribed. |
+| Severity on failure | degrade                                                                        |
+
+**Pass condition.** Every package surface is described somewhere.
+
+A surface is a directory that holds a `package.json`, excluding the repository root. A surface passes when it has a `README.md`, or when the documentation text contains the surface path, or when it contains the surface directory name followed by a slash.
+
+**What a failure means for an agent.** The agent does not know the package exists, so it does not find the code it was asked to change, and it does not know which package owns a symbol.
+
+## `assumption-register`
+
+|                     |                                                                               |
+| ------------------- | ----------------------------------------------------------------------------- |
+| Pillar              | coverage                                                                      |
+| Band                | repo                                                                          |
+| Level gate          | none                                                                          |
+| Applies when        | Always                                                                        |
+| Denominator         | Not a rate check. A boolean over the document set.                            |
+| Severity on failure | no finding is emitted; the detail names the document that carries the section |
+
+**Pass condition.** At least one document contains a heading of level 1 to 6 whose text matches `assumption`, `known gap`, `known unknown`, `open question`, `not documented`, or `deferred`. The match is case-insensitive and the heading must start a line.
+
+**What a failure means for an agent.** The agent cannot tell what the repository assumes, so it fills the gap with a guess and presents the guess as fact.
+
+---
+
+## The path resolution cascade
+
+A documented path is resolved against these roots, in order. The order is fixed by how likely each root is to be the one the author meant.
+
+| Order | Root                                                                                    |
+| ----- | --------------------------------------------------------------------------------------- |
+| 1     | The repository root                                                                     |
+| 2     | The document's own directory                                                            |
+| 3     | Every ancestor directory of the document's directory, walking up to the repository root |
+| 4     | Every package surface root                                                              |
+| 5     | A name search: the file name alone, across the whole repository                         |
+
+When no root resolves the claim, the first path segment decides between missing and ambiguous:
+
+- A claim with a directory component whose top-level directory does not exist is **missing**. No root can resolve it.
+- Otherwise the name search runs. A basename that exists nowhere is **missing**. A basename that exists somewhere is **ambiguous**: the file exists, but the path as written does not resolve.
+
+The link cascade is different, and the difference is deliberate. A markdown link is relative to the document that holds it, so a link resolves against the document's own directory first, then every ancestor directory, then the repository root. A link only resolves to a path inside the repository.
+
+## The path exclusion rules
+
+A backticked value is only treated as a path claim when it passes this grammar. Each exclusion was added after a measured false positive on the calibration set, and the `no-false-positives` fixture holds all of them at once so a change to the grammar that lets one through fails the evaluation suite.
+
+| Excluded                               | Example                                                                                                           | Rule                                                                       |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Glob patterns                          | `packages/*/README.md`                                                                                            | The value contains `*`, `?`, `~`, `<`, `>`, `{`, or `}`.                   |
+| URL routes                             | `/api/v1/users`                                                                                                   | The value starts with `/`, or contains `://`.                              |
+| Absolute paths                         | `/etc/hosts`                                                                                                      | The value starts with `/`.                                                 |
+| Package names                          | `@acme/design-system`                                                                                             | The value starts with `@`.                                                 |
+| Bracketed routes                       | `app/[id]/page.tsx`                                                                                               | The value contains `[`.                                                    |
+| Placeholder values                     | `apps/<name>/index.ts`                                                                                            | The value contains `<` or `>`.                                             |
+| Bare extensions                        | `.js`                                                                                                             | The value has no stem before the dot.                                      |
+| A name repeated inside one document    | `shared.ts` written twice                                                                                         | The basename appears in more than one backtick span in that document.      |
+| Shell variables and parent paths       | `$HOME`, `../shared`                                                                                              | The value contains `$` or `..`.                                            |
+| Values with spaces                     | `the quick brown.ts`                                                                                              | The value contains a space.                                                |
+| Unknown extensions                     | `notes.xyz`                                                                                                       | The extension is not in the known extension list.                          |
+| Documents belonging to a vendored tool | `.bmad-core/`, `.kilocode/`, `.claude/`, `.cursor/`, `.windsurf/`, `.openhands/`, `.opencode/cache/`, `.specify/` | The document is not read at all. Its links point at the tool's own layout. |
+
+Two more rules govern what is read as a document in the first place. A nested checkout inside the repository is a different repository, and its files are skipped. A document under `audits/`, `docs/plans/`, `docs/adrs/`, `docs/retros/`, `docs/references/`, or a `docs/bench-eval-` or `docs/competitive-landscape.md` file describes history, and it lands in the archive band.
+
+## The command grammar
+
+Only a command that names a project script is checked against the project. The grammar exists because "the script does not exist" is only meaningful for the commands that actually name one.
+
+| Form                    | Example                         | Treatment                                                                                  |
+| ----------------------- | ------------------------------- | ------------------------------------------------------------------------------------------ |
+| Package manager builtin | `npm ci`, `pnpm install`        | Not a project script. Not checked.                                                         |
+| Dependency run          | `bun run nx`                    | The target is a dependency binary. Resolves against the dependency list.                   |
+| Binary runner           | `bun x tsc`, `npx eslint`       | Runs a binary. Not checked against the project.                                            |
+| Script                  | `pnpm run build`                | Checked against scripts, make targets, just recipes, turbo tasks, and dependency binaries. |
+| Make target             | `make test`                     | Checked against Makefile targets.                                                          |
+| Just recipe             | `just build`                    | Checked against justfile recipes.                                                          |
+| Turbo task              | `turbo run build`               | Checked against turbo tasks.                                                               |
+| Compose service         | `docker compose run api`        | Checked against compose service names.                                                     |
+| Manifest path           | `kubectl apply -f k8s/api.yaml` | Checked against the repository root and the document directory.                            |
+
+Commands are collected from shell-like fenced blocks and from inline backtick spans that start with a known runner. A fenced block whose language is not a shell dialect, such as `json` or `python`, is not a command block. A document that contains `git clone` is treated as operating on another repository, and its unresolvable commands are recorded as cosmetic.
+
+## Files excluded from the walk
+
+The repository walk skips build output, dependency trees, VCS data, and nested checkouts. The skip list is fixed: `node_modules`, `.git`, `.worktrees`, `worktrees`, `dist`, `build`, `.next`, `.turbo`, `target`, `vendor`, `.venv`, `venv`, `__pycache__`, `coverage`, `.output`, `.cache`, `.yarn`, `.pnpm-store`, `.svelte-kit`, `out`, `.gradle`, `.terraform`, `bower_components`.
+
+The walk returns files in sorted order, so the same repository state always produces the same model and the same digest.

@@ -1,0 +1,25 @@
+{
+  "expectedChecks": {
+    "entry-present": "fail",
+    "agent-entry-file": "fail",
+    "link-integrity-always": "n/a",
+    "link-anchor-always": "n/a",
+    "path-missing-always": "n/a",
+    "command-claim-always": "n/a",
+    "env-documented": "n/a",
+    "setup-commands-resolve": "pass",
+    "build-test-targets": "pass",
+    "lint-command-declared": "pass",
+    "service-documented": "n/a",
+    "surface-documented": "n/a",
+    "assumption-register": "fail"
+  },
+  "expectedFindings": [
+    {
+      "check": "entry-present",
+      "file": null,
+      "evidence": null
+    }
+  ],
+  "expectedScore": 45
+}

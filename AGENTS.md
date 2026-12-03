@@ -1,0 +1,92 @@
+# AEE Agent Guide
+
+## Purpose
+
+AEE measures how much of a repository an AI agent can correctly understand,
+how fast, and where it trips. It scans the documentation, the code, and the
+configuration of a repository, then reports a readiness score, a gated
+readiness level, and the specific lines of guidance that cause an agent to
+fail.
+
+This file holds the always-on rules for working in this repository.
+
+## Read before editing
+
+1. This file.
+2. [docs/methodology.md](docs/methodology.md) for what the tool measures and
+   why the measurement is shaped the way it is.
+3. [docs/checks.md](docs/checks.md) for the contract of every check.
+4. The README of the package you are changing:
+   [core](packages/core/README.md),
+   [discover](packages/discover/README.md),
+   [static](packages/static/README.md),
+   [report](packages/report/README.md),
+   [cli](packages/cli/README.md).
+
+## Boundaries
+
+| Package             | Owns                                                                        | Depends on                   |
+| ------------------- | --------------------------------------------------------------------------- | ---------------------------- |
+| `packages/core`     | Types, score maths, the Tier 2 driver contract                              | nothing                      |
+| `packages/discover` | The repository model: surfaces, services, commands, configuration variables | `core`                       |
+| `packages/static`   | The analyzers and the path and command grammars                             | `core`, `discover`           |
+| `packages/report`   | Scorecard assembly and rendering                                            | `core`, `discover`, `static` |
+| `packages/cli`      | The command line surface                                                    | everything above             |
+| `evals`             | The fixture suite and the thresholds                                        | everything above             |
+
+`core` depends on nothing. Do not put a Node API into it that a browser could
+not run.
+
+## Rules
+
+- **Zero runtime dependencies.** The published tool uses only the Node standard
+  library. Everything else is a development dependency.
+- **A finding is a root cause, not an instance.** Forty undocumented
+  environment variables are one finding with forty names in it, not forty
+  findings. An agent trips once, on the missing document.
+- **A check that cannot run is not a failure.** Mark it not applicable and say
+  so in the report. Do not score a missing capability as a defect.
+- **Thresholds are calibration outputs.** They live in `evals/thresholds.json`
+  with a provenance string. Do not change a number without changing the
+  calibration set that produced it, and do not invent a threshold.
+- **Never measure anything twice by hand.** If a number appears in the report,
+  the code computed it.
+
+## Correctness invariants
+
+- The same repository state produces the same score. The report carries an
+  input digest; the evaluation suite scans every fixture three times and fails
+  on any spread.
+- A pillar that was not measured is excluded from the composite and named in
+  the report. It is never scored as zero.
+- A gated level is only granted when it and every level below it clear. A gate
+  that was never evaluated blocks the level it belongs to.
+- The path grammar never reports a glob, a URL route, an absolute path, a
+  package name, a bracketed route, a placeholder, or a name repeated inside
+  one document. Those exclusions are covered by the `no-false-positives`
+  fixture.
+
+## Validation
+
+Run these before opening a pull request:
+
+```sh
+pnpm install
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm eval
+pnpm format:check
+```
+
+`pnpm eval` is the gate that matters most. It runs the fixture suite, reports
+per-fixture recall and precision, and fails when a fixture drifts.
+
+## Working on the tool
+
+- The calibration set is 18 repositories in the `qubitquilt` organisation.
+  When you add one, re-derive the thresholds and update
+  `evals/thresholds.json`.
+- The Tier 2 agent pilot has not run yet. The band weights in
+  `packages/core/src/score.ts` are priors until it does, and the report says
+  so. See [docs/pilot-protocol.md](docs/pilot-protocol.md).

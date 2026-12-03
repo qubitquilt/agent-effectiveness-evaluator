@@ -1,0 +1,22 @@
+{
+  "expectedChecks": {
+    "entry-present": "pass",
+    "agent-entry-file": "pass",
+    "entry-size": "pass",
+    "entry-duplication": "n/a",
+    "entry-reachability": "pass",
+    "link-integrity-always": "pass",
+    "link-anchor-always": "pass",
+    "path-missing-always": "pass",
+    "command-claim-always": "pass",
+    "env-documented": "n/a",
+    "setup-commands-resolve": "pass",
+    "build-test-targets": "pass",
+    "lint-command-declared": "pass",
+    "service-documented": "n/a",
+    "surface-documented": "n/a",
+    "assumption-register": "pass"
+  },
+  "expectedFindings": [],
+  "expectedScore": 100
+}
