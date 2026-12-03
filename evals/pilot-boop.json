@@ -29,34 +29,8 @@
           "kind": "convention",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0.6,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+          "readCurve": [0.6, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
           "t50": 11,
           "t90": 11,
           "trips": [],
@@ -127,27 +101,13 @@
           "kind": "convention",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 1],
+          "readCurve": [0, 1, 1, 1],
           "t50": 3,
           "t90": 3,
           "trips": [],
-          "docFilesRead": [
-            "docs/agents/change-discipline.md"
-          ],
-          "wastedReads": [
-            "docs/agents/change-discipline.md"
-          ],
+          "docFilesRead": ["docs/agents/change-discipline.md"],
+          "wastedReads": ["docs/agents/change-discipline.md"],
           "cost": 0.0006939998999999999,
           "tokens": 4273,
           "baselineTokens": 357,
@@ -160,28 +120,13 @@
           "kind": "navigation",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 1],
+          "readCurve": [0, 1, 1, 1],
           "t50": 3,
           "t90": 3,
           "trips": [],
-          "docFilesRead": [
-            "AGENTS.md",
-            "docs/agents/change-discipline.md"
-          ],
-          "wastedReads": [
-            "docs/agents/change-discipline.md"
-          ],
+          "docFilesRead": ["AGENTS.md", "docs/agents/change-discipline.md"],
+          "wastedReads": ["docs/agents/change-discipline.md"],
           "cost": 0.00117794358,
           "tokens": 4953,
           "baselineTokens": 237,
@@ -194,16 +139,8 @@
           "kind": "navigation",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 1],
+          "readCurve": [1, 1, 1],
           "t50": 2,
           "t90": 2,
           "trips": [],
@@ -230,28 +167,12 @@
           "kind": "navigation",
           "surface": "apps/k8s/base/runner-config",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            0.3333333333333333,
-            1,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 0, 0, 1],
+          "readCurve": [0, 0.3333333333333333, 1, 1, 1, 1],
           "t50": 5,
           "t90": 5,
           "trips": [],
-          "docFilesRead": [
-            "apps/k8s/base/runner-config/skills/boop/SKILL.md"
-          ],
+          "docFilesRead": ["apps/k8s/base/runner-config/skills/boop/SKILL.md"],
           "wastedReads": [
             "apps/k8s/base/runner-config",
             "apps/k8s/base/runner-config/skills/boop/review/_catalog-pin.json",
@@ -274,28 +195,13 @@
           "kind": "command",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 1],
+          "readCurve": [0, 1, 1, 1],
           "t50": 3,
           "t90": 3,
           "trips": [],
-          "docFilesRead": [
-            "docs/development.md"
-          ],
-          "wastedReads": [
-            "AGENTS.md;",
-            "docs/development.md"
-          ],
+          "docFilesRead": ["docs/development.md"],
+          "wastedReads": ["AGENTS.md;", "docs/development.md"],
           "cost": 0.000615994632,
           "tokens": 3640,
           "baselineTokens": 276,
@@ -330,30 +236,8 @@
           "kind": "convention",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+          "readCurve": [0, 1, 1, 1, 1, 1, 1, 1, 1, 1],
           "t50": 9,
           "t90": 9,
           "trips": [],
@@ -510,24 +394,12 @@
           "kind": "convention",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            1,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 1],
+          "readCurve": [1, 1, 1, 1],
           "t50": 3,
           "t90": 3,
           "trips": [],
-          "docFilesRead": [
-            "docs/probe-tier.md"
-          ],
+          "docFilesRead": ["docs/probe-tier.md"],
           "wastedReads": [
             "probes/boop.json",
             "docs/probe-tier.md",
@@ -546,28 +418,8 @@
           "kind": "navigation",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            0,
-            0,
-            0,
-            1,
-            1,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 0, 0, 0, 0, 0, 1],
+          "readCurve": [0, 0, 0, 0, 1, 1, 1, 1, 1],
           "t50": 8,
           "t90": 8,
           "trips": [],
@@ -599,20 +451,8 @@
           "kind": "navigation",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            1,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 0, 1],
+          "readCurve": [0, 1, 1, 1, 1],
           "t50": 4,
           "t90": 4,
           "trips": [],
@@ -644,22 +484,8 @@
           "kind": "navigation",
           "surface": "apps/k8s/base/runner-config",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            0,
-            0,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 0, 0, 1],
+          "readCurve": [0, 0, 0, 1, 1, 1],
           "t50": 5,
           "t90": 5,
           "trips": [],
@@ -681,21 +507,13 @@
           "kind": "command",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            0
-          ],
+          "curve": [0, 1],
+          "readCurve": [0, 0],
           "t50": 1,
           "t90": 1,
           "trips": [],
           "docFilesRead": [],
-          "wastedReads": [
-            "package.json"
-          ],
+          "wastedReads": ["package.json"],
           "cost": 0.00023033894399999998,
           "tokens": 890,
           "baselineTokens": 215,
@@ -730,38 +548,8 @@
           "kind": "convention",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            0,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+          "readCurve": [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
           "t50": 13,
           "t90": 13,
           "trips": [],
@@ -830,26 +618,8 @@
           "kind": "convention",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            0,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 0, 0, 0, 0, 1],
+          "readCurve": [0, 0, 1, 1, 1, 1, 1, 1],
           "t50": 7,
           "t90": 7,
           "trips": [],
@@ -877,29 +647,12 @@
           "kind": "navigation",
           "surface": ".",
           "success": false,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          "readCurve": [
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
+          "curve": [0, 0, 0, 0, 0],
+          "readCurve": [0, 0, 0, 0, 0],
           "t50": null,
           "t90": null,
           "trips": [],
-          "docFilesRead": [
-            "*.md",
-            "AGENTS.md",
-            "CLAUDE.md",
-            "GEMINI.md"
-          ],
+          "docFilesRead": ["*.md", "AGENTS.md", "CLAUDE.md", "GEMINI.md"],
           "wastedReads": [
             "2>/dev/null",
             "*.md",
@@ -924,30 +677,12 @@
           "kind": "navigation",
           "surface": ".",
           "success": false,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
-          "readCurve": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-          ],
+          "curve": [0, 0, 0, 0, 0, 0, 0],
+          "readCurve": [0, 0, 0, 0, 0, 0, 0],
           "t50": null,
           "t90": null,
           "trips": [],
-          "docFilesRead": [
-            "*.md"
-          ],
+          "docFilesRead": ["*.md"],
           "wastedReads": [
             "apps/receiver/skills/skill_seed.json:",
             "skip/gate:\\n\\n-",
@@ -1005,34 +740,12 @@
           "kind": "navigation",
           "surface": "apps/k8s/base/runner-config",
           "success": true,
-          "curve": [
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            0,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1,
-            1
-          ],
+          "curve": [0, 0, 0, 0, 0, 0, 0, 0, 1],
+          "readCurve": [0, 0, 1, 1, 1, 1, 1, 1, 1],
           "t50": 8,
           "t90": 8,
           "trips": [],
-          "docFilesRead": [
-            "auto-fixer.md\\|retro.md\\|ste-polisher.md"
-          ],
+          "docFilesRead": ["auto-fixer.md\\|retro.md\\|ste-polisher.md"],
           "wastedReads": [
             "*/node_modules/*",
             "2>/dev/null",
@@ -1060,23 +773,13 @@
           "kind": "command",
           "surface": ".",
           "success": true,
-          "curve": [
-            0,
-            0,
-            1
-          ],
-          "readCurve": [
-            0,
-            0,
-            0
-          ],
+          "curve": [0, 0, 1],
+          "readCurve": [0, 0, 0],
           "t50": 2,
           "t90": 2,
           "trips": [],
           "docFilesRead": [],
-          "wastedReads": [
-            "package.json"
-          ],
+          "wastedReads": ["package.json"],
           "cost": 0.00087081192,
           "tokens": 2418,
           "baselineTokens": 390,
