@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   SESSION_ENVIRONMENT,
@@ -46,10 +49,28 @@ describe("safeFileName", () => {
 
 describe("sameDirectory", () => {
   it("treats a symlinked path and its target as the same directory", () => {
-    expect(sameDirectory("/tmp", "/private/tmp")).toBe(true);
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), "aee-symlink-"));
+    const target = path.join(base, "target");
+    const link = path.join(base, "link");
+    fs.mkdirSync(target);
+    fs.symlinkSync(target, link);
+    try {
+      expect(sameDirectory(link, target)).toBe(true);
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
   });
 
   it("separates two different directories", () => {
-    expect(sameDirectory("/tmp", "/var")).toBe(false);
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), "aee-paths-"));
+    const first = path.join(base, "first");
+    const second = path.join(base, "second");
+    fs.mkdirSync(first);
+    fs.mkdirSync(second);
+    try {
+      expect(sameDirectory(first, second)).toBe(false);
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
   });
 });
