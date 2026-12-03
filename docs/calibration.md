@@ -70,50 +70,66 @@ The score is a statement about the documentation, not about how an agent behaves
 
 ## The probe pilot on boop
 
-Six probes, three arms, eighteen runs, one model
-(`openrouter/~deepseek/deepseek-flash-latest`), 285 seconds, $0.045. The
-probes are the five seeded probes in `probes/boop.json` and one derived
-probe.
+Six probes, three arms, three repeats, eighteen runs per arm, one model
+(`openrouter/~deepseek/deepseek-flash-latest`), 821 seconds, $0.161. The run
+is committed as `evals/pilot-boop.json`.
 
-| Arm        | Success | T50, median steps | Guidance tokens, median |
-| ---------- | ------- | ----------------- | ----------------------- |
-| `full`     | 1.000   | 3                 | 6,844                   |
-| `no-entry` | 1.000   | 4.5               | 6,296                   |
-| `no-docs`  | 0.667   | 7.5               | 13,890                  |
+| Arm        | Success, pooled | Success, per repeat | T50, per repeat | Guidance tokens, per repeat |
+| ---------- | --------------- | ------------------- | --------------- | --------------------------- |
+| `full`     | 1.000           | 1.000 to 1.000      | 3 to 4          | 7,307 to 10,729             |
+| `no-entry` | 1.000           | 1.000 to 1.000      | 4 to 5          | 5,302 to 12,470             |
+| `no-docs`  | 0.833           | 0.667 to 1.000      | 6 to 7          | 6,993 to 14,607             |
 
 Contribution: the entry document bought 0.000 of success rate, the rest of
-the documentation bought 0.333.
+the documentation bought 0.167.
 
-### What the arms say
+### The speed result holds
 
-**The two probes that failed without the documentation are the two whose
-answers live only in the documentation.** `guidance:change-discipline` and
-`guidance:ticket-discipline` ask which document an agent must read before
-it edits. Without the documentation the answer does not exist. Every other
-probe passed in every arm, because the code and the configuration answer
-them.
+The median steps to half the requirements do not overlap between the arms.
+The `full` arm reaches the answer in three to four steps, the arm without
+the root documents in four to five, and the arm without any documentation
+in six to seven. Three runs per arm, and the ranges stay apart.
 
-**The documentation changed the cost, not the correctness.** The agent
-reached the answer in three steps with the documentation and in seven and a
-half without it, and spent twice the tokens: 13,890 against 6,844 after the
-baseline context. Removing the root documents cost one and a half steps on
-the median probe and nothing at all in correctness.
+### The correctness result is smaller than one run suggested
 
-**The stale skill files did not cause a trip.** The static tier reports that
-`apps/k8s/base/runner-config/README.md` names seven review skill files that
-do not exist. Asked which agent files the catalog really contains, the agent
-listed the three that exist, in every arm, and named none of the seven
-stale ones. It checked the directory rather than repeating the README. The
-static finding is still worth fixing, because the agent spent steps finding
-out, but it is not the trap a score would suggest.
+The first pilot ran the suite once and reported that the documentation
+changed what the agent got right. Repeating it says something narrower.
+Per probe, across the three runs of the arm without documentation:
+
+| Probe                        | Success across three runs |
+| ---------------------------- | ------------------------- |
+| `guidance:change-discipline` | 0.33                      |
+| `guidance:ticket-discipline` | 0.67                      |
+| The other four probes        | 1.00                      |
+
+Two failures in eighteen probe runs, both on the probes whose answers live
+only in the documentation. The arm without documentation scored 1.000 on
+one of its three runs, the same as the full arm. One run of that arm
+scored 0.667, which is the number the first pilot reported, and it is the
+worst of the three.
+
+The claim that survived the repeats is the narrow one: without the
+documentation the agent sometimes does not know which document to read.
+The claim that did not survive is that the documentation makes the agent
+more often correct.
+
+### The token result did not survive
+
+The first pilot reported that the agent spent twice the tokens without the
+documentation: 13,890 against 6,844. With three runs the three ranges
+overlap almost completely. The arm without the root documents spent
+between 5,302 and 12,470 tokens, and the arm without any documentation
+between 6,993 and 14,607. The token counts of a single agent run vary by
+more than a factor of two, and the difference between the arms is smaller
+than that variation. There is no token effect here to report.
 
 ### What this does not show
 
-One model, one repository, six probes, eighteen runs. The run to run
-variance of a single model on a single repository is not characterised, and
-every number above is a point estimate without an interval. The suite is
-small enough that one lucky run moves the success rate by 0.167. Nothing
-here is a threshold and nothing here should be used as one.
+One model, one repository, six probes, fifty-four runs. The run to run
+variance is characterised for this model on this repository and nothing
+else. A different model, a different repository, or a different suite
+would give different spreads. The T50 ranges do not overlap, which is
+the strongest statement these numbers support.
 
 ## What the calibration run found
 
