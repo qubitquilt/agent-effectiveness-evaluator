@@ -1,0 +1,12 @@
+changelog:
+  categories:
+    - title: Added
+      labels: [enhancement]
+    - title: Fixed
+      labels: [bug]
+    - title: Changed
+      labels: [documentation]
+    - title: Maintenance
+      labels: [chore]
+  exclude:
+    labels: [duplicate, invalid, question, wontfix]
