@@ -160,8 +160,7 @@ The comprehension pillar has no checks in Tier 0, so it is excluded and the comp
 A score is a number on a line. A level is a set of gates. The level answers "what is the next thing to fix", which a score band cannot.
 
 ```text
-level(repo) = the highest L such that every check in requires(L)
-              is absent, not applicable, or passing
+level(repo) = the highest L such that every check in requires(L) clears
 ```
 
 The requires lists are cumulative, so clearing a level clears everything below it.
@@ -176,19 +175,23 @@ The requires lists are cumulative, so clearing a level clears everything below i
 
 The report also names the checks that stand between the repository and the next level.
 
-Two details of the implementation are worth stating plainly.
+Three rules decide whether a gate blocks its level.
 
-First, a gate that is absent from the check list or reported as not applicable does not block its level. `probe-coverage`, `probe-success`, and `trip-rate` have no implementation, so they never appear in a check list, and level 5 is granted on the remaining gates alone. The repository's agent guide and the `@aee/core` README state the stricter rule, that a gate the tool did not measure is not a cleared gate. The two disagree today. The behaviour above is what the code does.
+| State of the gate            | Blocks the level                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| Present, applicable, failing | Yes                                                                                         |
+| Present, not applicable      | No. The repository does not have that capability, and a missing capability is not a defect. |
+| Absent from the check list   | Yes. A gate the tool did not measure is not a cleared gate.                                 |
 
-Second, when no level clears, the level number is still 1 and the name is "Not oriented", because level 1 is the floor. A repository with no root document reports "Level 1 (Not oriented)" and names `entry-present` in the blocking list.
+The consequence is that Tier 0 never reaches level 5. `probe-coverage`, `probe-success`, and `trip-rate` gate level 5 and have no implementation, so they never appear in a check list and level 5 is never granted. The report names them in the blocking list with the note "not evaluated in this tier".
+
+When no level clears, the level number is still 1 and the name is "Not oriented", because level 1 is the floor. A repository with no root document reports "Level 1 (Not oriented)" and names `entry-present` in the blocking list.
 
 ### Blockers
 
 Two checks are registered blockers: `entry-present` and `setup-commands-resolve`. A repository that fails either is unfit for agentic work as it stands.
 
 `env-documented` becomes a blocker when the share of undocumented configuration variables reaches `envBlockerPercent`, which is 50. At that point setup cannot be completed and the failure is a blocker rather than a degrade.
-
-Note one implementation detail: `computeBlockers` skips a check only when it is both applicable and passing. A `setup-commands-resolve` check that is not applicable, because the repository documents no commands at all, is still listed as a blocker. Treat a blocker list entry of `setup-commands-resolve` as "the repository documents no commands, or documents commands that do not resolve".
 
 ## Confidence and calibration
 
