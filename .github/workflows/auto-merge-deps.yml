@@ -1,5 +1,9 @@
 # Auto-merge dependency updates from Dependabot and Renovate.
 #
+# The workflow uses no third party action. The runner ships the gh client, and
+# the organisation's allowed actions list does not carry the hardening action
+# this workflow would otherwise use.
+#
 # The repository has no required approving review, because a single maintainer
 # cannot approve their own pull request. That makes an explicit approval step
 # necessary before the merge queue will take a bot pull request.
@@ -28,11 +32,6 @@ jobs:
       contents: write
       pull-requests: write
     steps:
-      - name: Harden the runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
-        with:
-          egress-policy: audit
-
       - name: Approve the pull request
         run: gh pr review --approve "$PR_URL"
         env:
