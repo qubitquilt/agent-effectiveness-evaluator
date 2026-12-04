@@ -28,17 +28,18 @@ This file holds the always-on rules for working in this repository.
 
 ## Boundaries
 
-| Package                    | Owns                                                                        | Depends on                   |
-| -------------------------- | --------------------------------------------------------------------------- | ---------------------------- |
-| `packages/core`            | Types, score maths, the Tier 2 driver contract                              | nothing                      |
-| `packages/discover`        | The repository model: surfaces, services, commands, configuration variables | `core`                       |
-| `packages/static`          | The analyzers and the path and command grammars                             | `core`, `discover`           |
-| `packages/report`          | Scorecard assembly and rendering                                            | `core`, `discover`, `static` |
-| `packages/probe`           | The probe format, the probe generators, the suite metrics                   | `core`, `discover`           |
-| `packages/driver-opencode` | The agent adapter: the OpenCode CLI as a trajectory source                  | `core`                       |
-| `packages/pilot`           | The documentation arms and the contribution report                          | `core`, `probe`, `driver`    |
-| `packages/cli`             | The command line surface                                                    | everything above             |
-| `evals`                    | The fixture suite and the thresholds                                        | everything above             |
+| Package                    | Owns                                                                         | Depends on                   |
+| -------------------------- | ---------------------------------------------------------------------------- | ---------------------------- |
+| `packages/core`            | Types, score maths, the Tier 2 driver contract                               | nothing                      |
+| `packages/discover`        | The repository model: surfaces, services, commands, configuration variables  | `core`                       |
+| `packages/static`          | The analyzers and the path and command grammars                              | `core`, `discover`           |
+| `packages/report`          | Scorecard assembly and rendering                                             | `core`, `discover`, `static` |
+| `packages/probe`           | The probe format, the probe generators, the suite metrics                    | `core`, `discover`           |
+| `packages/driver-opencode` | The agent adapter: the OpenCode CLI as a trajectory source                   | `core`                       |
+| `packages/pilot`           | The documentation arms and the contribution report                           | `core`, `probe`, `driver`    |
+| `packages/decisions`       | The decision client, the deterministic baseline, the measurement, the router | `core`, `discover`           |
+| `packages/cli`             | The command line surface                                                     | everything above             |
+| `evals`                    | The fixture suite and the thresholds                                         | everything above             |
 
 `core` depends on nothing. Do not put a Node API into it that a browser could
 not run.
@@ -60,6 +61,9 @@ not run.
 - **A measurement that ran in the wrong repository is not a finding.** A probe
   run that cannot be shown to have measured the target is excluded from the
   metrics, and the count of excluded runs is reported.
+- **A decision model earns its seat or loses it.** The decision tier answers
+  only when it beats the deterministic baseline on a labelled set, and the
+  report says which one answered.
 - **The gold answer of a probe comes from the code.** A probe whose answer
   lives in the documentation would grade the documentation against itself.
 - **A probe question has exactly one defensible answer.** A question with two

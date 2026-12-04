@@ -27,6 +27,9 @@
     },
     {
       "path": "./packages/pilot"
+    },
+    {
+      "path": "./packages/decisions"
     }
   ]
 }
