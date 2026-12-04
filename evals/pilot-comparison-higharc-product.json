@@ -1,0 +1,228 @@
+{
+  "schema": "aee-pilot-comparison/v1",
+  "repo": "higharc/product",
+  "probes": 10,
+  "repeats": 3,
+  "suite": "probes/higharc-product.json plus one derived probe",
+  "models": [
+    {
+      "name": "deepseek-flash",
+      "model": "openrouter/~deepseek/deepseek-flash-latest",
+      "cost": 0.2611,
+      "durationMs": 1880453,
+      "arms": {
+        "full": {
+          "successRate": 1,
+          "successSpread": [1, 1],
+          "t50Median": 3,
+          "t50Spread": [3, 3.5],
+          "medianGuidanceTokens": 6848,
+          "tokenSpread": [5710, 9028],
+          "perProbe": {
+            "guidance:local-development": "3/3",
+            "guidance:feature-flags": "3/3",
+            "guidance:pr-best-practices": "3/3",
+            "guidance:pr-environments": "3/3",
+            "guidance:local-telemetry": "3/3",
+            "guidance:wasm-geometry": "3/3",
+            "command:higharc-test-all": "3/3",
+            "command:higharc-build-app": "3/3",
+            "command:higharc-lint-check": "3/3",
+            "entry-point:apps/enterprise/agent-worker": "3/3"
+          }
+        },
+        "no-entry": {
+          "successRate": 0.931,
+          "successSpread": [0.9, 1],
+          "t50Median": 3,
+          "t50Spread": [3, 4],
+          "medianGuidanceTokens": 6820,
+          "tokenSpread": [4765, 9678],
+          "perProbe": {
+            "guidance:local-development": "3/3",
+            "guidance:feature-flags": "3/3",
+            "guidance:pr-best-practices": "2/3",
+            "guidance:pr-environments": "3/3",
+            "guidance:local-telemetry": "3/3",
+            "guidance:wasm-geometry": "3/3",
+            "command:higharc-test-all": "3/3",
+            "command:higharc-build-app": "3/3",
+            "command:higharc-lint-check": "3/3",
+            "entry-point:apps/enterprise/agent-worker": "2/3"
+          }
+        },
+        "no-docs": {
+          "successRate": 0.733,
+          "successSpread": [0.7, 0.8],
+          "t50Median": 9.5,
+          "t50Spread": [6.5, 12],
+          "medianGuidanceTokens": 12126,
+          "tokenSpread": [11283.5, 13829.5],
+          "perProbe": {
+            "guidance:local-development": "1/3",
+            "guidance:feature-flags": "1/3",
+            "guidance:pr-best-practices": "2/3",
+            "guidance:pr-environments": "2/3",
+            "guidance:local-telemetry": "1/3",
+            "guidance:wasm-geometry": "3/3",
+            "command:higharc-test-all": "3/3",
+            "command:higharc-build-app": "3/3",
+            "command:higharc-lint-check": "3/3",
+            "entry-point:apps/enterprise/agent-worker": "3/3"
+          }
+        }
+      },
+      "contribution": {
+        "entryFile": 0.069,
+        "otherDocs": 0.198,
+        "allDocs": 0.267
+      }
+    },
+    {
+      "name": "minimax-m3.1-flash",
+      "model": "openrouter/minimax/minimax-m3.1-flash",
+      "cost": 0.5333,
+      "durationMs": 1620043,
+      "arms": {
+        "full": {
+          "successRate": 0.967,
+          "successSpread": [0.9, 1],
+          "t50Median": 4,
+          "t50Spread": [3, 4],
+          "medianGuidanceTokens": 13488,
+          "tokenSpread": [13187, 14316.5],
+          "perProbe": {
+            "guidance:local-development": "3/3",
+            "guidance:feature-flags": "3/3",
+            "guidance:pr-best-practices": "3/3",
+            "guidance:pr-environments": "3/3",
+            "guidance:local-telemetry": "3/3",
+            "guidance:wasm-geometry": "3/3",
+            "command:higharc-test-all": "2/3",
+            "command:higharc-build-app": "3/3",
+            "command:higharc-lint-check": "3/3",
+            "entry-point:apps/enterprise/agent-worker": "3/3"
+          }
+        },
+        "no-entry": {
+          "successRate": 0.63,
+          "successSpread": [0.5, 0.8],
+          "t50Median": 6,
+          "t50Spread": [5, 6],
+          "medianGuidanceTokens": 10871,
+          "tokenSpread": [7152.5, 12546],
+          "perProbe": {
+            "guidance:local-development": "3/3",
+            "guidance:feature-flags": "3/3",
+            "guidance:pr-best-practices": "1/3",
+            "guidance:pr-environments": "3/3",
+            "guidance:local-telemetry": "3/3",
+            "guidance:wasm-geometry": "3/3",
+            "command:higharc-test-all": "0/3",
+            "command:higharc-build-app": "0/3",
+            "command:higharc-lint-check": "1/3",
+            "entry-point:apps/enterprise/agent-worker": "3/3"
+          }
+        },
+        "no-docs": {
+          "successRate": 0.933,
+          "successSpread": [0.8, 1],
+          "t50Median": 9.5,
+          "t50Spread": [9.5, 10],
+          "medianGuidanceTokens": 25294,
+          "tokenSpread": [17347, 30794],
+          "perProbe": {
+            "guidance:local-development": "3/3",
+            "guidance:feature-flags": "3/3",
+            "guidance:pr-best-practices": "2/3",
+            "guidance:pr-environments": "3/3",
+            "guidance:local-telemetry": "3/3",
+            "guidance:wasm-geometry": "3/3",
+            "command:higharc-test-all": "2/3",
+            "command:higharc-build-app": "3/3",
+            "command:higharc-lint-check": "3/3",
+            "entry-point:apps/enterprise/agent-worker": "3/3"
+          }
+        }
+      },
+      "contribution": {
+        "entryFile": 0.337,
+        "otherDocs": -0.303,
+        "allDocs": 0.034
+      }
+    },
+    {
+      "name": "gpt-6.2-sol",
+      "model": "openrouter/openai/gpt-6.2-sol",
+      "cost": 5.0831,
+      "durationMs": 943800,
+      "arms": {
+        "full": {
+          "successRate": 0.933,
+          "successSpread": [0.9, 1],
+          "t50Median": 2,
+          "t50Spread": [2, 3],
+          "medianGuidanceTokens": 102,
+          "tokenSpread": [92.5, 196],
+          "perProbe": {
+            "guidance:local-development": "1/3",
+            "guidance:feature-flags": "3/3",
+            "guidance:pr-best-practices": "3/3",
+            "guidance:pr-environments": "3/3",
+            "guidance:local-telemetry": "3/3",
+            "guidance:wasm-geometry": "3/3",
+            "command:higharc-test-all": "3/3",
+            "command:higharc-build-app": "3/3",
+            "command:higharc-lint-check": "3/3",
+            "entry-point:apps/enterprise/agent-worker": "3/3"
+          }
+        },
+        "no-entry": {
+          "successRate": 1,
+          "successSpread": [1, 1],
+          "t50Median": 3,
+          "t50Spread": [2.5, 3],
+          "medianGuidanceTokens": 160,
+          "tokenSpread": [157, 165],
+          "perProbe": {
+            "guidance:local-development": "3/3",
+            "guidance:feature-flags": "3/3",
+            "guidance:pr-best-practices": "3/3",
+            "guidance:pr-environments": "3/3",
+            "guidance:local-telemetry": "3/3",
+            "guidance:wasm-geometry": "3/3",
+            "command:higharc-test-all": "3/3",
+            "command:higharc-build-app": "3/3",
+            "command:higharc-lint-check": "3/3",
+            "entry-point:apps/enterprise/agent-worker": "3/3"
+          }
+        },
+        "no-docs": {
+          "successRate": 0.6,
+          "successSpread": [0.6, 0.6],
+          "t50Median": 3.5,
+          "t50Spread": [2.5, 4],
+          "medianGuidanceTokens": 376.5,
+          "tokenSpread": [346, 404.5],
+          "perProbe": {
+            "guidance:local-development": "0/3",
+            "guidance:feature-flags": "0/3",
+            "guidance:pr-best-practices": "0/3",
+            "guidance:pr-environments": "0/3",
+            "guidance:local-telemetry": "3/3",
+            "guidance:wasm-geometry": "3/3",
+            "command:higharc-test-all": "3/3",
+            "command:higharc-build-app": "3/3",
+            "command:higharc-lint-check": "3/3",
+            "entry-point:apps/enterprise/agent-worker": "3/3"
+          }
+        }
+      },
+      "contribution": {
+        "entryFile": -0.067,
+        "otherDocs": 0.4,
+        "allDocs": 0.333
+      }
+    }
+  ]
+}
