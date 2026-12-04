@@ -131,6 +131,14 @@ set grows.
 - [docs/pilot-protocol.md](docs/pilot-protocol.md) - the Tier 2 experiment that replaces the priors
 - [AGENTS.md](AGENTS.md) - the rules for working in this repository
 
+## Configuration
+
+The decision tier reads one environment variable:
+
+| Variable             | What it is                                                                                                                                                                                                                                               |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OPENROUTER_API_KEY` | The credential for the decisions endpoint. The decision tier is the only part of the tool that needs one, and only the `aee decide` and `aee decide-eval` commands read it. The static tier, the probe tier and the evaluation suite all run without it. |
+
 ## Status
 
 Tier 0 ships and runs: the score is a statement about the documentation.
@@ -139,8 +147,11 @@ seeded probe generators, the suite metrics, and the three documentation arms
 that isolate what the documentation contributes. See
 [docs/probe-tier.md](docs/probe-tier.md).
 
-Tier 1, the decision model tier, is designed and its API is verified but has
-no client. See [docs/decision-api.md](docs/decision-api.md).
+Tier 1, the decision model tier, ships: the client, the deterministic
+baseline it has to beat, the measurement, and the router that picks between
+them. On thirty-five labelled cases across five repositories it was wrong on
+none of the twenty-five held-out cases, and the baseline was wrong on
+nineteen. See [docs/decision-tier.md](docs/decision-tier.md).
 
 The band weights in `packages/core/src/score.ts` are still priors. The pilot
 replaces them, and the report says so until it does.

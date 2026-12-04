@@ -7,6 +7,12 @@ import { OpenCodeDriver } from "@aee/driver-opencode";
 import { buildModel } from "@aee/discover";
 import { runPilot } from "@aee/pilot";
 import {
+  decideRepository,
+  evaluateDecisions,
+  parseRepoMappings,
+  renderEvaluation,
+} from "./decide.js";
+import {
   deriveProbes,
   loadSuite,
   runProbeSuite,
@@ -34,6 +40,8 @@ Usage:
   aee probe <repo> [--suite <file>] [--model <id>]  Run a probe suite against an agent
   aee pilot <repo> [--suite <file>] [--model <id>]  Run a probe suite once per documentation arm
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
+  aee decide <repo>                              Decide which configuration variables are required
+  aee decide-eval --labels <file> --repo <name=path> Measure the decision model against the baseline
 
 Options:
   --json <file>      Where to write the JSON report
@@ -83,6 +91,10 @@ async function main(argv: string[]): Promise<number> {
       return probe(positionals[1] as string, values);
     case "pilot":
       return pilot(positionals[1] as string, values);
+    case "decide":
+      return decideCommand(positionals[1] as string, values);
+    case "decide-eval":
+      return decideEval(values);
     case "eval":
       return evalFixtureSuite(
         values.fixtures ?? path.join(toolRoot, "evals", "fixtures"),
@@ -506,6 +518,129 @@ async function pilot(
     )}\n`,
   );
   process.stdout.write(`suite: ${suiteOut}\nreport: ${out}\n`);
+  return 0;
+}
+
+/**
+ * Measure the decision model against the deterministic baseline.
+ *
+ * The result decides whether the decision model answers or the baseline does.
+ */
+async function decideEval(values: Record<string, unknown>): Promise<number> {
+  const labelsFile = typeof values.labels === "string" ? values.labels : "";
+  if (!labelsFile || !fs.existsSync(labelsFile)) {
+    process.stderr.write("decide-eval needs a labels file\n");
+    return 1;
+  }
+  const repos = parseRepoMappings(
+    Array.isArray(values.repo) ? (values.repo as string[]) : [],
+  );
+  if (repos.size === 0) {
+    process.stderr.write(
+      "decide-eval needs at least one --repo <name>=<path>\n",
+    );
+    return 1;
+  }
+  const apiKey = process.env.OPENROUTER_API_KEY ?? "";
+  if (!apiKey) {
+    process.stderr.write(
+      "decide-eval needs OPENROUTER_API_KEY in the environment\n",
+    );
+    return 1;
+  }
+  const model =
+    typeof values.model === "string" ? values.model : "typesafe/jev-1.14";
+  const margin =
+    typeof values.margin === "string" ? Number(values.margin) : 0.02;
+  const split =
+    values.split === "dev" ||
+    values.split === "holdout" ||
+    values.split === "all"
+      ? values.split
+      : undefined;
+
+  const result = await evaluateDecisions({
+    labelsFile,
+    repos,
+    apiKey,
+    model,
+    margin,
+    ...(split ? { split } : {}),
+  });
+  const labels = JSON.parse(fs.readFileSync(labelsFile, "utf8")) as {
+    cases: unknown[];
+  };
+  const markdown = renderEvaluation(result, {
+    schema: "",
+    decision: "config-requirement",
+    cases: labels.cases as never,
+  });
+  const out =
+    typeof values.out === "string" ? values.out : "aee-decision-report.md";
+  fs.writeFileSync(out, markdown);
+  process.stdout.write(`${markdown}\n`);
+  process.stdout.write(`report: ${out}\n`);
+  return 0;
+}
+
+/**
+ * Decide which of a repository's configuration variables the application
+ * cannot start without.
+ */
+async function decideCommand(
+  root: string,
+  values: Record<string, unknown>,
+): Promise<number> {
+  if (!root) {
+    process.stderr.write("decide needs a repository path\n");
+    return 1;
+  }
+  const apiKey = process.env.OPENROUTER_API_KEY ?? "";
+  if (!apiKey) {
+    process.stderr.write(
+      "decide needs OPENROUTER_API_KEY in the environment\n",
+    );
+    return 1;
+  }
+  const model =
+    typeof values.model === "string" ? values.model : "typesafe/jev-1.14";
+  const limit = values.limit !== undefined ? Number(values.limit) : undefined;
+  const result = await decideRepository({
+    repoPath: root,
+    apiKey,
+    model,
+    ...(limit ? { limit } : {}),
+  });
+
+  const required = result.verdicts.filter((verdict) => verdict.required);
+  const lines: string[] = [];
+  lines.push(
+    `# ${result.repo}: configuration the application cannot start without\n`,
+  );
+  lines.push(
+    `${result.cases} variables decided with ${result.model}, $${result.cost.toFixed(4)}.\n`,
+  );
+  lines.push(`## Required (${required.length})\n`);
+  lines.push("| Variable | Probability | Files | The baseline said |");
+  lines.push("| --- | --- | --- | --- |");
+  for (const verdict of required) {
+    lines.push(
+      `| \`${verdict.name}\` | ${verdict.probability.toFixed(2)} | ${verdict.files.join(", ")} | ${verdict.baselineProbability.toFixed(2)}, ${verdict.baselineReason} |`,
+    );
+  }
+  lines.push("\n## Optional\n");
+  lines.push("| Variable | Probability | The baseline said |");
+  lines.push("| --- | --- | --- |");
+  for (const entry of result.verdicts.filter((verdict) => !verdict.required)) {
+    lines.push(
+      `| \`${entry.name}\` | ${entry.probability.toFixed(2)} | ${entry.baselineProbability.toFixed(2)}, ${entry.baselineReason} |`,
+    );
+  }
+  lines.push("");
+  const out =
+    typeof values.out === "string" ? values.out : "aee-decision-report.md";
+  fs.writeFileSync(out, lines.join("\n"));
+  process.stdout.write(`${lines.join("\n")}\nreport: ${out}\n`);
   return 0;
 }
 

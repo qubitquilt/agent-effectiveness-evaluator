@@ -25,6 +25,7 @@
     "@aee/evals": "workspace:*",
     "@aee/probe": "workspace:*",
     "@aee/driver-opencode": "workspace:*",
-    "@aee/pilot": "workspace:*"
+    "@aee/pilot": "workspace:*",
+    "@aee/decisions": "workspace:*"
   }
 }
