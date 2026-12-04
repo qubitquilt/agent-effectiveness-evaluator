@@ -138,6 +138,58 @@ correctness effect is real for two models and absent for the third, and this
 report does not say which of the three is right. A repository with more
 surfaces, or a suite with more probes, would move every figure here.
 
+## The probe pilot on higharc/product
+
+Ten probes, three arms, three repeats, three models, 270 runs, $5.88. The
+runs are committed under `evals/pilots/`, and the comparison is
+`evals/pilot-comparison-higharc-product.json`. The repository and its
+findings are in [higharc-product.md](higharc-product.md).
+
+| Model                | Full arm         | No-entry arm       | No-docs arm        | Documentation contribution | T50, full | T50, no-docs |
+| -------------------- | ---------------- | ------------------ | ------------------ | -------------------------- | --------- | ------------ |
+| `deepseek-flash`     | 1.000 (1 to 1)   | 0.931 (0.9 to 1)   | 0.733 (0.7 to 0.8) | +0.267                     | 3         | 9.5          |
+| `minimax-m3.1-flash` | 0.967 (0.9 to 1) | 0.630 (0.5 to 0.8) | 0.933 (0.8 to 1)   | +0.034                     | 4         | 9.5          |
+| `gpt-6.2-sol`        | 0.933 (0.9 to 1) | 1.000 (1 to 1)     | 0.600 (0.6 to 0.6) | +0.333                     | 2         | 3.5          |
+
+### What every model agrees on
+
+**The documentation buys speed.** Every model is fastest in the full arm, and
+for two of the three the arm without documentation is between two and three
+times slower. The ranges do not overlap for `deepseek-flash` or
+`minimax-m3.1-flash`.
+
+**The documentation buys correctness.** The contribution is positive in all
+three models. It ranges from nothing to a third, and the two models that
+disagree most are the two whose spreads are widest.
+
+### Which document matters depends on the model
+
+Two models lean on the `docs/` directory and gain nothing from the root
+entry documents. One leans the other way: without `AGENTS.md` and the
+`README.md`, `minimax-m3.1-flash` fails the three probes about the
+repository's own command line tool, because the convention
+`yarn higharc test all` is written down in the entry documents and nowhere
+else. That arm's spread is the widest of the three, from 0.5 to 0.8, so the
+size of that effect is uncertain even though its direction is not.
+
+### The agent found a fault in the probe
+
+The derived command probes assumed a generic convention, `pnpm test` and
+`yarn test`. This repository runs its tasks through a plugin command line
+tool, and the agent answered `yarn higharc test all`, which the probe marked
+wrong. The agent was right, and the probe was grading the convention rather
+than the repository. The derived command probes now come from the root
+package's scripts, and this repository's suite carries three seeded probes
+for its real commands.
+
+### What this does not show
+
+Three models, two repositories, six probes on one and ten on the other, 432
+runs in total. The correctness effect is positive in every model on both
+repositories, and its size varies from nothing to a third. The spread is
+characterised for these models on these repositories and nothing else. The
+size of the effect is not something this report claims to know.
+
 ## What the calibration run found
 
 The calibration run produced the concrete findings that the thresholds were derived against, and several of them are the reason the tool exists.
