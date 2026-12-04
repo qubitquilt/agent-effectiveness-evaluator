@@ -63,13 +63,15 @@ pnpm build
 
 node packages/cli/dist/index.js scan /path/to/repo --quiet
 node packages/cli/dist/index.js scan /path/to/repo --md report.md --json report.json
+node packages/cli/dist/index.js scan /path/to/repo --probe aee-pilot-report.json
 node packages/cli/dist/index.js eval
 
 node packages/cli/dist/index.js probe /path/to/repo --with-derived
 node packages/cli/dist/index.js pilot /path/to/repo --with-derived
 ```
 
-`scan` writes a scorecard. `eval` runs the fixture suite and reports per
+`scan` writes a scorecard. With `--probe` it merges a pilot report into it,
+which fills the comprehension pillar with what an agent actually did. `eval` runs the fixture suite and reports per
 fixture recall, precision, and determinism. `probe` runs a suite of tasks with
 known answers against a real agent and measures how many steps it took to
 reach correct understanding. `pilot` runs that suite three times, once with

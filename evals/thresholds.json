@@ -10,6 +10,12 @@
     "pathAmbiguousPer1k": "p75 of the measured distribution across 18 qubitquilt repositories (2026-12-03)",
     "entryLines": "measured root document sizes: median 107 lines, largest 300 across the calibration set",
     "entryDuplicateRatio": "overlap coefficient; SupaControl CLAUDE.md and GEMINI.md measured at 99.3 percent identical",
-    "envBlockerPercent": "policy: an undocumented majority of configuration makes setup impossible"
-  }
+    "envBlockerPercent": "policy: an undocumented majority of configuration makes setup impossible",
+    "probeCoverageMin": "p75 of the measured surface coverage across the six pilot runs on two repositories (2026-12-04)",
+    "probeSuccessMin": "p75 of the measured full arm success rate across the six pilot runs on two repositories (2026-12-04); with six observations the percentile is one value, so it moves as the set grows",
+    "probeTripMax": "the maximum trip rate observed across the six pilot runs on two repositories (2026-12-04)"
+  },
+  "probeCoverageMin": 1,
+  "probeSuccessMin": 1,
+  "probeTripMax": 0
 }

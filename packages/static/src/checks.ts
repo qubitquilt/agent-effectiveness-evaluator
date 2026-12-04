@@ -59,8 +59,13 @@ function makeCheck(
   findings: Finding[],
   detail: string,
 ): CheckResult {
+  // An archived document is a historical record. A command in a snapshot of
+  // a run from last month is not something an agent will hit, so it is
+  // reported and it never fails a check.
   const failing = findings.filter(
-    (f) => f.severity === "degrade" || f.severity === "blocker",
+    (f) =>
+      (f.severity === "degrade" || f.severity === "blocker") &&
+      f.band !== "archive",
   );
   return {
     id,
@@ -619,6 +624,9 @@ export function runStaticAnalysis(
   const actionable = allCommandClaims.filter(
     (f) => f.severity === "degrade" || f.severity === "blocker",
   );
+  // A command in an archived document is reported and never fails the check.
+  const actionableCurrent = actionable.filter((f) => f.band !== "archive");
+  const archivedCount = actionable.length - actionableCurrent.length;
   checks.push(
     makeCheck(
       "setup-commands-resolve",
@@ -627,9 +635,11 @@ export function runStaticAnalysis(
       "active",
       true,
       actionable,
-      actionable.length === 0
-        ? "every documented command resolves"
-        : `${actionable.length} unresolvable command(s) across all documentation`,
+      actionableCurrent.length === 0
+        ? archivedCount > 0
+          ? `every documented command resolves (${archivedCount} in archived documents, reported and not counted)`
+          : "every documented command resolves"
+        : `${actionableCurrent.length} unresolvable command(s) across all documentation${archivedCount > 0 ? ` (${archivedCount} more in archived documents, reported and not counted)` : ""}`,
     ),
   );
 

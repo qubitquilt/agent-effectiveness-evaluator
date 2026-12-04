@@ -18,6 +18,7 @@ export const CLI_OPTIONS = {
   record: { type: "string" },
   limit: { type: "string" },
   repeat: { type: "string" },
+  probe: { type: "string" },
   timeout: { type: "string" },
   quiet: { type: "boolean" },
   help: { type: "boolean", short: "h" },

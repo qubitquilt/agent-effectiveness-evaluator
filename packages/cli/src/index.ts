@@ -13,7 +13,13 @@ import {
   saveSuite,
   type ProbeSuite,
 } from "@aee/probe";
-import { buildScorecard, renderMarkdown } from "@aee/report";
+import {
+  buildScorecard,
+  probeChecksFromReport,
+  renderMarkdown,
+  type ProbeEvidence,
+  type ProbeReportLike,
+} from "@aee/report";
 import { runStaticAnalysis } from "@aee/static";
 import { CLI_OPTIONS } from "./options.js";
 import { loadThresholds } from "./thresholds.js";
@@ -87,18 +93,33 @@ async function main(argv: string[]): Promise<number> {
   }
 }
 
-function scanRepository(root: string, toolRoot: string) {
+function scanRepository(
+  root: string,
+  toolRoot: string,
+  probeEvidence?: ProbeEvidence | null,
+) {
   const absolute = path.resolve(root);
   const repo = buildModel(absolute);
   const thresholds = loadThresholds(toolRoot);
   const analysis = runStaticAnalysis(repo, thresholds);
-  return buildScorecard({
+  const scorecard = buildScorecard({
     repo,
     analysis,
     thresholds,
     calibrationSet: "qubitquilt-18",
     calibrationSize: 18,
+    ...(probeEvidence ? { extraChecks: probeEvidence.checks } : {}),
   });
+  if (probeEvidence) {
+    scorecard.calibration.probeEvidence = {
+      models: probeEvidence.models,
+      repeats: probeEvidence.repeats,
+      successRate: probeEvidence.successRate,
+      surfaceCoverage: probeEvidence.surfaceCoverage,
+      documentationContribution: probeEvidence.contribution,
+    };
+  }
+  return scorecard;
 }
 
 function scan(
@@ -110,7 +131,14 @@ function scan(
     process.stderr.write("scan needs a repository path\n");
     return 1;
   }
-  const scorecard = scanRepository(root, toolRoot);
+  const probeEvidence =
+    typeof values.probe === "string" && fs.existsSync(values.probe)
+      ? probeChecksFromReport(
+          JSON.parse(fs.readFileSync(values.probe, "utf8")) as ProbeReportLike,
+          loadThresholds(toolRoot),
+        )
+      : null;
+  const scorecard = scanRepository(root, toolRoot, probeEvidence);
   if (typeof values.json === "string") {
     fs.writeFileSync(values.json, `${JSON.stringify(scorecard, null, 2)}\n`);
   }
@@ -152,7 +180,14 @@ function baseline(
     process.stderr.write("baseline needs a repository path\n");
     return 1;
   }
-  const scorecard = scanRepository(root, toolRoot);
+  const probeEvidence =
+    typeof values.probe === "string" && fs.existsSync(values.probe)
+      ? probeChecksFromReport(
+          JSON.parse(fs.readFileSync(values.probe, "utf8")) as ProbeReportLike,
+          loadThresholds(toolRoot),
+        )
+      : null;
+  const scorecard = scanRepository(root, toolRoot, probeEvidence);
   const target =
     typeof values.out === "string"
       ? values.out

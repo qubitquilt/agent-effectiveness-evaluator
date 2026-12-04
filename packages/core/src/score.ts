@@ -337,6 +337,9 @@ export function defaultThresholds(
     entryMaxLines: 300,
     entryDuplicateRatio: 0.9,
     envBlockerPercent: 50,
+    probeCoverageMin: 1,
+    probeSuccessMin: 1,
+    probeTripMax: 0,
     provenance,
   };
 }
