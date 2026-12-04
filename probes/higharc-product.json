@@ -1,0 +1,72 @@
+{
+  "schema": "aee-probes/v1",
+  "repo": "higharc/product",
+  "probes": [
+    {
+      "id": "guidance:local-development",
+      "kind": "navigation",
+      "surface": "docs",
+      "prompt": "In this repository, which document describes how to set up local development? Name the file path.",
+      "gold": [{ "any": ["LOCAL_DEVELOPMENT"] }],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:feature-flags",
+      "kind": "navigation",
+      "surface": "docs",
+      "prompt": "In this repository, which document describes how feature flags work? Name the file path.",
+      "gold": [{ "any": ["FEATURE_FLAGS"] }],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:pr-best-practices",
+      "kind": "navigation",
+      "surface": "docs",
+      "prompt": "In this repository, which document describes the best practices for a pull request? Name the file path.",
+      "gold": [{ "any": ["PULL_REQUEST_BEST_PRACTICES"] }],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:pr-environments",
+      "kind": "navigation",
+      "surface": "docs",
+      "prompt": "In this repository, which document describes the pull request environments? Name the file path.",
+      "gold": [{ "any": ["PR_ENVIRONMENTS"] }],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:local-telemetry",
+      "kind": "navigation",
+      "surface": "docs",
+      "prompt": "In this repository, which document describes how to run telemetry locally? Name the file path.",
+      "gold": [{ "any": ["LOCAL_TELEMETRY"] }],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:wasm-geometry",
+      "kind": "navigation",
+      "surface": "platform/bdg",
+      "prompt": "In this repository, which directory holds the Rust and WebAssembly code for performance critical geometry? Name the directory.",
+      "gold": [{ "any": ["platform/bdg/wasm"] }],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    }
+  ]
+}
