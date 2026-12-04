@@ -1,0 +1,199 @@
+{
+  "schema": "aee-decision-labels/v1",
+  "decision": "config-requirement",
+  "note": "Every label here was set by reading the code. One is required when the application cannot run without it, unconditionally. Zero is optional: the code falls back to a default, the variable gates a feature, or the application starts without it. The cases marked dev are the ones the evidence rules were written against, so the held-out split is the only figure that was not tuned.",
+  "cases": [
+    {
+      "id": "boop:GITHUB_APP_ID",
+      "repo": "boop",
+      "entity": "GITHUB_APP_ID",
+      "label": 1,
+      "note": "the receiver exits when the id is missing or zero",
+      "split": "dev"
+    },
+    {
+      "id": "boop:GITHUB_APP_PRIVATE_KEY",
+      "repo": "boop",
+      "entity": "GITHUB_APP_PRIVATE_KEY",
+      "label": 1,
+      "note": "the receiver exits when the key is empty",
+      "split": "dev"
+    },
+    {
+      "id": "boop:WEBHOOK_SECRET",
+      "repo": "boop",
+      "entity": "WEBHOOK_SECRET",
+      "label": 1,
+      "note": "the receiver exits when it is empty",
+      "split": "dev"
+    },
+    {
+      "id": "boop:BOOP_JOB_TOKEN_SECRET",
+      "repo": "boop",
+      "entity": "BOOP_JOB_TOKEN_SECRET",
+      "label": 1,
+      "note": "the receiver exits when it is empty",
+      "split": "dev"
+    },
+    {
+      "id": "boop:BOOP_SESSION_JWT_SECRET",
+      "repo": "boop",
+      "entity": "BOOP_SESSION_JWT_SECRET",
+      "label": 1,
+      "note": "the receiver exits when it is empty",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:LOG_LEVEL",
+      "repo": "boop",
+      "entity": "LOG_LEVEL",
+      "label": 0,
+      "note": "read through parseLevel, which has a default level",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:BOOP_RUNNER_ISOLATION",
+      "repo": "boop",
+      "entity": "BOOP_RUNNER_ISOLATION",
+      "label": 0,
+      "note": "compared against the literal 1",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:BOOP_RUNNER_RUNTIME_CLASS",
+      "repo": "boop",
+      "entity": "BOOP_RUNNER_RUNTIME_CLASS",
+      "label": 0,
+      "note": "passed to IsolationFromEnv, which falls back when it is empty",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:BOOP_RUNNER_NODE_SELECTOR",
+      "repo": "boop",
+      "entity": "BOOP_RUNNER_NODE_SELECTOR",
+      "label": 0,
+      "note": "passed to IsolationFromEnv, which falls back when it is empty",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:PORT",
+      "repo": "boop",
+      "entity": "PORT",
+      "label": 0,
+      "note": "read with a default of 8080",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:JOB_IMAGE",
+      "repo": "boop",
+      "entity": "JOB_IMAGE",
+      "label": 0,
+      "note": "read with a default image",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:TARGET_NAMESPACE",
+      "repo": "boop",
+      "entity": "TARGET_NAMESPACE",
+      "label": 0,
+      "note": "read with a default of dev-tools",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:RUSTFS_ENDPOINT",
+      "repo": "boop",
+      "entity": "RUSTFS_ENDPOINT",
+      "label": 0,
+      "note": "read with a default endpoint",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:BOT_LOGIN",
+      "repo": "boop",
+      "entity": "BOT_LOGIN",
+      "label": 0,
+      "note": "the code says optional in a comment",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:TENANT_PVC_STORAGE_CLASS",
+      "repo": "boop",
+      "entity": "TENANT_PVC_STORAGE_CLASS",
+      "label": 0,
+      "note": "read into the config with no guard",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:BOOP_ADMIN_SESSION_JWT_SECRET",
+      "repo": "boop",
+      "entity": "BOOP_ADMIN_SESSION_JWT_SECRET",
+      "label": 0,
+      "note": "admin sign in is disabled when it is unset",
+      "split": "holdout"
+    },
+    {
+      "id": "boop:BOOP_API_URL",
+      "repo": "boop",
+      "entity": "BOOP_API_URL",
+      "label": 0,
+      "note": "falls back to DefaultAPIURL",
+      "split": "holdout"
+    },
+    {
+      "id": "fixture:SERVICE_TOKEN",
+      "repo": "fixture",
+      "entity": "SERVICE_TOKEN",
+      "label": 0,
+      "note": "read without a guard, so the standard could not be established from the code: not provably required",
+      "split": "dev"
+    },
+    {
+      "id": "fixture:SERVICE_URL",
+      "repo": "fixture",
+      "entity": "SERVICE_URL",
+      "label": 0,
+      "note": "read without a guard, so the standard could not be established from the code: not provably required",
+      "split": "dev"
+    },
+    {
+      "id": "fixture:SERVICE_PORT",
+      "repo": "fixture",
+      "entity": "SERVICE_PORT",
+      "label": 0,
+      "note": "read without a guard, so the standard could not be established from the code: not provably required",
+      "split": "dev"
+    },
+    {
+      "id": "kaneo:OPENCHAMBER_SERVICE_PORT",
+      "repo": "kaneo",
+      "entity": "OPENCHAMBER_SERVICE_PORT",
+      "label": 1,
+      "split": "holdout",
+      "note": "the service throws at startup when the port is not a positive integer"
+    },
+    {
+      "id": "kaneo:OPENCHAMBER_SERVICE_TOKEN",
+      "repo": "kaneo",
+      "entity": "OPENCHAMBER_SERVICE_TOKEN",
+      "label": 0,
+      "split": "holdout",
+      "note": "the service starts without it and rejects requests, so it is not required to start"
+    },
+    {
+      "id": "booppr:OPENCHAMBER_SERVICE_PORT",
+      "repo": "booppr",
+      "entity": "OPENCHAMBER_SERVICE_PORT",
+      "label": 1,
+      "split": "holdout",
+      "note": "the receiver throws at startup when the port is not a positive integer"
+    },
+    {
+      "id": "booppr:OPENCHAMBER_SERVICE_TOKEN",
+      "repo": "booppr",
+      "entity": "OPENCHAMBER_SERVICE_TOKEN",
+      "label": 0,
+      "split": "holdout",
+      "note": "the receiver starts without it and rejects requests, so it is not required to start"
+    }
+  ]
+}

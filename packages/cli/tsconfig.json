@@ -30,6 +30,9 @@
     },
     {
       "path": "../pilot"
+    },
+    {
+      "path": "../decisions"
     }
   ]
 }

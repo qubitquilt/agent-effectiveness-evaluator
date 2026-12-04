@@ -258,6 +258,9 @@ importers:
       "@aee/core":
         specifier: workspace:*
         version: link:../core
+      "@aee/decisions":
+        specifier: workspace:*
+        version: link:../decisions
       "@aee/discover":
         specifier: workspace:*
         version: link:../discover
@@ -281,6 +284,15 @@ importers:
         version: link:../static
 
   packages/core: {}
+
+  packages/decisions:
+    dependencies:
+      "@aee/core":
+        specifier: workspace:*
+        version: link:../core
+      "@aee/discover":
+        specifier: workspace:*
+        version: link:../discover
 
   packages/discover:
     dependencies:

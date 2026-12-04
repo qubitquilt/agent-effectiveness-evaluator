@@ -41,12 +41,30 @@ export interface CommandTarget {
   source: string;
 }
 
+/** One place the code reads a configuration variable. */
+export interface ConfigVarSite {
+  /** Repository-relative file. */
+  file: string;
+  /** The line the read is on, counted from one. */
+  line: number;
+  /** The expression the variable appears in. */
+  expression: string;
+  /** The lines around the read, for evidence. */
+  context: string;
+  /** True when the read happens in test code. */
+  testOnly: boolean;
+  /** True when this line is the read itself rather than a mention of it. */
+  isRead: boolean;
+}
+
 export interface ConfigVar {
   name: string;
   /** Repository-relative file that reads it. */
   source: string;
   /** True when the read happens in test code. */
   testOnly: boolean;
+  /** Every place the code reads it. */
+  sites: ConfigVarSite[];
 }
 
 export interface RepoModel {
@@ -176,7 +194,11 @@ const ENV_READ_PATTERNS: RegExp[] = [
   /os\.environ\.get\(["']([A-Z][A-Z0-9_]*)["']\)/g,
   /ENV\[['"]([A-Z][A-Z0-9_]*)['"]\]/g,
   /ENV\.fetch\(["']([A-Z][A-Z0-9_]*)['"]\)/g,
-  /getenv\(["']([A-Z][A-Z0-9_]*)["']\)/g,
+  // A project-local helper that reads an environment variable with a default,
+  // which is the common Go idiom: `getenv("PORT", "8080")`. The argument has to
+  // look like an environment variable name, and the lookbehind keeps the
+  // `os.Getenv` form from being counted twice.
+  /(?<![.\w])getenv\(["']([A-Z][A-Z0-9_]*)["']/g,
   /System\.getenv\(["']([A-Z][A-Z0-9_]*)['"]\)/g,
 ];
 
@@ -205,6 +227,25 @@ const FIXTURE_PATH =
 
 const TEST_PATH_PATTERN =
   /(^|[\\/])(__tests__|tests?|spec|e2e|fixtures?)([\\/]|$)|[._-](test|spec)\.[a-z]+$|[._-]test_[a-z0-9]+$|^test_[a-z0-9]+\.go$|_test\.go$/;
+
+/** Whether a line is a comment rather than code. */
+function isCommentLine(expression: string): boolean {
+  const trimmed = expression.trimStart();
+  return (
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("#") ||
+    trimmed.startsWith("*") ||
+    trimmed.startsWith("/*") ||
+    trimmed.startsWith("<!--")
+  );
+}
+
+/** The lines around a line, for evidence. */
+function contextAround(lines: string[], line: number): string {
+  const from = Math.max(0, line - 3);
+  const to = Math.min(lines.length, line + 2);
+  return lines.slice(from, to).join("\n");
+}
 
 const AGENT_ENTRY_NAMES = [
   "AGENTS.md",
@@ -462,6 +503,7 @@ export function buildModel(root: string): RepoModel {
     if (!text) continue;
     const rel = relative(file);
     const testOnly = isTestPath(rel);
+    const lines = text.split("\n");
     for (const pattern of ENV_READ_PATTERNS) {
       pattern.lastIndex = 0;
       let match: RegExpExecArray | null;
@@ -469,9 +511,84 @@ export function buildModel(root: string): RepoModel {
         const name = match[1] as string;
         if (AMBIENT_ENV_VARS.has(name)) continue;
         if (/^npm_/.test(name)) continue;
-        configVars.push({ name, source: rel, testOnly });
+        const line = text.slice(0, match.index).split("\n").length;
+        const expression = (lines[line - 1] ?? "").trim();
+        // A comment that shows the idiom is not a read. The tool found this on
+        // its own source, where a comment carried `getenv("PORT", "8080")`.
+        if (isCommentLine(expression)) continue;
+        configVars.push({
+          name,
+          source: rel,
+          testOnly,
+          sites: [
+            {
+              file: rel,
+              line,
+              expression,
+              context: contextAround(lines, line),
+              testOnly,
+              isRead: true,
+            },
+          ],
+        });
       }
     }
+  }
+
+  // The guard against a missing variable often lives in a different file from
+  // the read, and it reads a struct field rather than the variable. Every
+  // line that mentions the variable is evidence too, and without it the
+  // decision sees a read with no refusal and cannot tell a required variable
+  // from an optional one.
+  //
+  // The index is built in one pass over the repository, because a variable
+  // may be mentioned anywhere.
+  const names = new Set(configVars.map((variable) => variable.name));
+  const byName = new Map<string, ConfigVar[]>();
+  for (const variable of configVars) {
+    const group = byName.get(variable.name);
+    if (group) group.push(variable);
+    else byName.set(variable.name, [variable]);
+  }
+  const identifier = /\b[A-Z][A-Z0-9_]{2,}\b/g;
+  for (const file of files) {
+    if (!CODE_EXTENSIONS.has(path.extname(file))) continue;
+    const text = readText(file);
+    if (!text) continue;
+    const rel = relative(file);
+    const lines = text.split("\n");
+    for (let index = 0; index < lines.length; index++) {
+      identifier.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      const line = index + 1;
+      const content = lines[index] ?? "";
+      while ((match = identifier.exec(content)) !== null) {
+        const name = match[0];
+        if (!names.has(name)) continue;
+        for (const variable of byName.get(name) ?? []) {
+          if (
+            variable.sites.some(
+              (site) => site.file === rel && site.line === line,
+            )
+          ) {
+            continue;
+          }
+          variable.sites.push({
+            file: rel,
+            line,
+            expression: content.trim(),
+            context: contextAround(lines, line),
+            testOnly: isTestPath(rel),
+            isRead: false,
+          });
+        }
+      }
+    }
+  }
+  for (const variable of configVars) {
+    const live = variable.sites.filter((site) => !site.testOnly);
+    const tests = variable.sites.filter((site) => site.testOnly);
+    variable.sites = [...live, ...tests].slice(0, 12);
   }
 
   const docText = docs.map((d) => d.text).join("\n");

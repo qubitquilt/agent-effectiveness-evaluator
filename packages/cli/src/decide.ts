@@ -1,0 +1,295 @@
+import fs from "node:fs";
+import path from "node:path";
+import { buildModel, type RepoModel } from "@aee/discover";
+import {
+  baselineConfigVerdicts,
+  decideConfigRequirements,
+  measure,
+  route,
+  OpenRouterDecisionClient,
+  type ConfigVariable,
+  type LabelledCase,
+  type Measurement,
+} from "@aee/decisions";
+
+export interface DecisionLabels {
+  schema: string;
+  decision: string;
+  note?: string;
+  cases: {
+    id: string;
+    repo: string;
+    entity: string;
+    label: number;
+    note?: string;
+    /** Which split the case belongs to. The held-out split was not tuned on. */
+    split?: "dev" | "holdout";
+  }[];
+}
+
+/** The configuration variables of a repository, with every read site. */
+export function configVariables(repo: RepoModel): ConfigVariable[] {
+  const byName = new Map<string, ConfigVariable>();
+  for (const variable of repo.configVars) {
+    if (variable.testOnly) continue;
+    const entry = byName.get(variable.name);
+    if (entry) entry.sites.push(...variable.sites);
+    else
+      byName.set(variable.name, {
+        name: variable.name,
+        sites: [...variable.sites],
+      });
+  }
+  return [...byName.values()];
+}
+
+/** Parse the `name=path` pairs that say which repository is which. */
+export function parseRepoMappings(values: string[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const value of values) {
+    const index = value.indexOf("=");
+    if (index < 0) continue;
+    map.set(value.slice(0, index), value.slice(index + 1));
+  }
+  return map;
+}
+
+/**
+ * Measure the decision model against the deterministic baseline.
+ *
+ * The gate is the one this project has used everywhere else: the decision
+ * model is used only when it is measurably better than the baseline and never
+ * worse. When it loses, the baseline answers and the report says so.
+ */
+export async function evaluateDecisions(options: {
+  labelsFile: string;
+  repos: Map<string, string>;
+  apiKey: string;
+  model: string;
+  margin: number;
+  split?: "dev" | "holdout" | "all";
+}): Promise<{
+  model: Measurement;
+  baseline: Measurement;
+  use: "model" | "baseline";
+  reason: string;
+  cases: LabelledCase[];
+  modelProbabilities: number[];
+  baselineProbabilities: number[];
+}> {
+  const labels = JSON.parse(
+    fs.readFileSync(options.labelsFile, "utf8"),
+  ) as DecisionLabels;
+  const models = new Map<string, RepoModel>();
+  for (const [name, repoPath] of options.repos) {
+    models.set(name, buildModel(path.resolve(repoPath)));
+  }
+
+  const cases: LabelledCase[] = [];
+  const evidenceByCase = new Map<string, { evidence: string; name: string }>();
+  const variablesByCase = new Map<string, ConfigVariable>();
+
+  for (const entry of labels.cases) {
+    if (options.split && entry.split !== options.split) continue;
+    const repo = models.get(entry.repo);
+    if (!repo)
+      throw new Error(
+        `the labelled case ${entry.id} names an unknown repository ${entry.repo}`,
+      );
+    const variables = configVariables(repo);
+    const variable = variables.find(
+      (candidate) => candidate.name === entry.entity,
+    );
+    if (!variable)
+      throw new Error(
+        `the labelled case ${entry.id} names a variable the repository does not read`,
+      );
+    const evidence = variable.sites
+      .slice(0, 4)
+      .map((site) => `File ${site.file}, line ${site.line}:\n${site.context}`)
+      .join("\n\n");
+    cases.push({
+      id: entry.id,
+      decision: labels.decision,
+      entity: entry.entity,
+      evidence,
+      label: entry.label,
+    });
+    evidenceByCase.set(entry.id, { evidence, name: entry.entity });
+    variablesByCase.set(entry.id, variable);
+  }
+
+  const baselineProbabilities = baselineConfigVerdicts(
+    cases.map((entry) => variablesByCase.get(entry.id) as ConfigVariable),
+  ).map((verdict) => verdict.probability);
+
+  const client = new OpenRouterDecisionClient({
+    model: options.model,
+    apiKey: options.apiKey,
+  });
+  const { verdicts, cost: modelCost } = await decideConfigRequirements(
+    client,
+    cases.map((entry) => variablesByCase.get(entry.id) as ConfigVariable),
+  );
+  const byName = new Map(
+    verdicts.map((verdict) => [verdict.name, verdict.probability]),
+  );
+  const modelProbabilities = cases.map(
+    (entry) => byName.get(entry.entity) ?? 0.5,
+  );
+
+  const baseline = measure(cases, baselineProbabilities);
+  const model = measure(cases, modelProbabilities, modelCost);
+  const decision = route(labels.decision, model, baseline, options.margin);
+  return {
+    model,
+    baseline,
+    use: decision.use,
+    reason: decision.reason,
+    cases,
+    modelProbabilities,
+    baselineProbabilities,
+  };
+}
+
+/** Write the evaluation result as a report a person can read. */
+export function renderEvaluation(
+  result: Awaited<ReturnType<typeof evaluateDecisions>>,
+  labels: DecisionLabels,
+): string {
+  const lines: string[] = [];
+  lines.push("# The decision tier against the deterministic baseline\n");
+  lines.push(`${labels.cases.length} labelled cases.\n`);
+  lines.push("| | Decision model | Baseline |");
+  lines.push("| --- | --- | --- |");
+  lines.push(
+    `| Accuracy | ${result.model.accuracy} | ${result.baseline.accuracy} |`,
+  );
+  lines.push(
+    `| Balanced accuracy | ${result.model.balancedAccuracy} | ${result.baseline.balancedAccuracy} |`,
+  );
+  lines.push(
+    `| Brier score | ${result.model.brier} | ${result.baseline.brier} |`,
+  );
+  lines.push(
+    `| Calibration error | ${result.model.calibrationError} | ${result.baseline.calibrationError} |`,
+  );
+  lines.push(`| Cost | $${result.model.cost} | $0 |`);
+  lines.push(`| Cost per case | $${result.model.costPerCase} | $0 |`);
+  lines.push(
+    `\nPositive rate of the labelled set: ${result.model.positiveRate}.\n`,
+  );
+  lines.push(
+    `**${result.use === "model" ? "The decision model answers" : "The baseline answers"}**.\n`,
+  );
+  lines.push(`${result.reason}\n`);
+  const modelWrong = result.cases.filter(
+    (entry, index) =>
+      ((result.modelProbabilities[index] ?? 0.5) >= 0.5 ? 1 : 0) !==
+      entry.label,
+  );
+  const baselineWrong = result.cases.filter(
+    (entry, index) =>
+      ((result.baselineProbabilities[index] ?? 0.5) >= 0.5 ? 1 : 0) !==
+      entry.label,
+  );
+  lines.push(
+    `\nThe decision model was wrong on ${modelWrong.length} of ${result.cases.length} cases, the baseline on ${baselineWrong.length}.\n`,
+  );
+  if (modelWrong.length > 0) {
+    lines.push("### The cases the decision model got wrong\n");
+    for (const entry of modelWrong) {
+      const index = result.cases.indexOf(entry);
+      lines.push(
+        `- \`${entry.id}\`, labelled ${entry.label}, answered ${result.modelProbabilities[index]?.toFixed(2)}`,
+      );
+    }
+    lines.push("");
+  }
+  lines.push("\n## Every case\n");
+  lines.push("| Case | Label | Model | Baseline |");
+  lines.push("| --- | --- | --- | --- |");
+  result.cases.forEach((entry, index) => {
+    lines.push(
+      `| ${entry.id} | ${entry.label} | ${result.modelProbabilities[index]?.toFixed(2)} | ${result.baselineProbabilities[index]?.toFixed(2)} |`,
+    );
+  });
+  lines.push("");
+  return lines.join("\n");
+}
+
+/** The decision tier applied to one repository. */
+export interface RepositoryDecision {
+  repo: string;
+  model: string;
+  /** The variables the static tier could not resolve, with the verdict. */
+  verdicts: {
+    name: string;
+    probability: number;
+    required: boolean;
+    reason: string;
+    files: string[];
+    /** The static tier's own answer, for comparison. */
+    baselineProbability: number;
+    baselineReason: string;
+  }[];
+  cost: number;
+  cases: number;
+}
+
+/**
+ * Decide which of a repository's configuration variables are required.
+ *
+ * The variables that matter are the ones the static tier could not resolve:
+ * the ones that are read by the code and named in no document. Each one gets a
+ * probability from the decision model, and the deterministic baseline's answer
+ * beside it, so the two can be compared on the real repository and not only on
+ * a labelled set.
+ */
+export async function decideRepository(options: {
+  repoPath: string;
+  apiKey: string;
+  model: string;
+  limit?: number;
+}): Promise<RepositoryDecision> {
+  const repo = buildModel(path.resolve(options.repoPath));
+  const variables = configVariables(repo);
+  const baselines = baselineConfigVerdicts(variables);
+  const baselineByName = new Map(
+    variables.map((variable, index) => [
+      variable.name,
+      baselines[index] as { probability: number; reason: string },
+    ]),
+  );
+
+  const client = new OpenRouterDecisionClient({
+    model: options.model,
+    apiKey: options.apiKey,
+  });
+  const subset = options.limit ? variables.slice(0, options.limit) : variables;
+  const { verdicts, cost } = await decideConfigRequirements(client, subset);
+
+  return {
+    repo: repo.name,
+    model: options.model,
+    cost,
+    cases: subset.length,
+    verdicts: verdicts
+      .map((verdict) => {
+        const baseline = baselineByName.get(verdict.name);
+        return {
+          name: verdict.name,
+          probability: verdict.probability,
+          required: verdict.probability >= 0.5,
+          reason:
+            verdict.probability >= 0.5
+              ? "the application cannot start without it"
+              : "the application starts without it",
+          files: verdict.files,
+          baselineProbability: baseline?.probability ?? 0.5,
+          baselineReason: baseline?.reason ?? "",
+        };
+      })
+      .sort((a, b) => b.probability - a.probability),
+  };
+}
