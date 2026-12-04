@@ -28,9 +28,12 @@ export async function runProbeSuite(
   driver: AgentDriver,
   options: RunSuiteOptions,
 ): Promise<SuiteRun> {
-  const probes = options.limit
-    ? suite.probes.slice(0, options.limit)
-    : suite.probes;
+  // A limit of zero is a limit. Treating it as absent would run the whole
+  // suite, which is the opposite of what the flag says.
+  const probes =
+    options.limit !== undefined
+      ? suite.probes.slice(0, options.limit)
+      : suite.probes;
   const outcomes: ProbeOutcome[] = [];
 
   for (const [index, probe] of probes.entries()) {

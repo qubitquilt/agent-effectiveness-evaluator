@@ -137,7 +137,7 @@ export async function runPilot(
     for (let index = 0; index < repeats; index++) {
       const run = await runProbeSuite(suite, driver, {
         cwd: workDir,
-        ...(options.limit ? { limit: options.limit } : {}),
+        ...(options.limit !== undefined ? { limit: options.limit } : {}),
       });
       outcomes.push(...run.outcomes);
       summaries.push({

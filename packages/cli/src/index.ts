@@ -275,7 +275,7 @@ async function probe(
   const limit = values.limit !== undefined ? Number(values.limit) : undefined;
   const run = await runProbeSuite(suite, driver, {
     cwd: absolute,
-    ...(limit ? { limit } : {}),
+    ...(limit !== undefined ? { limit } : {}),
     onStart: (p, index) => {
       if (values.quiet === true) return;
       process.stderr.write(`[${index + 1}/${suite.probes.length}] ${p.id}\n`);
@@ -384,7 +384,7 @@ async function pilot(
   let result;
   try {
     result = await runPilot(absolute, suite, driver, {
-      ...(limit ? { limit } : {}),
+      ...(limit !== undefined ? { limit } : {}),
       ...(repeats ? { repeats } : {}),
       onArmStart: (arm) => {
         if (values.quiet === true) return;

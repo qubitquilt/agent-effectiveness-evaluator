@@ -3,6 +3,9 @@ import fs from "node:fs";
 import type { RepoModel } from "@aee/discover";
 import type { Probe, ProbeKind, ProbeSuite } from "./types.js";
 
+/** How many entry point probes a derived suite holds. */
+export const ENTRY_POINT_PROBE_LIMIT = 3;
+
 /** The file names that make a package an entry point, by language. */
 const ENTRY_NAMES = [
   "index.ts",
@@ -193,7 +196,25 @@ export function deriveProbes(repo: RepoModel): Probe[] {
     });
   }
 
-  for (const surface of repo.surfaces) {
+  // A repository with a hundred surfaces would produce a hundred entry point
+  // probes, and a suite that long stops being a measurement. The largest
+  // surfaces are the ones an agent meets first, so those are the ones asked
+  // about.
+  // The file counts come from the model, which already walked the tree. A
+  // second walk per surface turns a large repository into a long wait.
+  const counts = new Map<string, number>();
+  for (const file of repo.files) {
+    for (const surface of repo.surfaces) {
+      if (!file.startsWith(`${surface.relative}/`)) continue;
+      counts.set(surface.relative, (counts.get(surface.relative) ?? 0) + 1);
+    }
+  }
+  const ranked = repo.surfaces
+    .map((surface) => ({ surface, files: counts.get(surface.relative) ?? 0 }))
+    .sort((a, b) => b.files - a.files)
+    .slice(0, ENTRY_POINT_PROBE_LIMIT);
+
+  for (const { surface } of ranked) {
     const entry = entryPointOf(repo, surface);
     if (!entry) continue;
     probes.push({

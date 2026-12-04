@@ -60,6 +60,8 @@ export interface RepoModel {
   configVars: ConfigVar[];
   /** Every script name across every package.json. */
   scriptNames: Set<string>;
+  /** The scripts each package declares, keyed by the package name. */
+  packageScripts: Map<string, Set<string>>;
   makeTargets: Set<string>;
   justTargets: Set<string>;
   turboTasks: Set<string>;
@@ -197,7 +199,7 @@ const SURFACE_MANIFESTS = new Set([
  * Directories that hold test data rather than shipped code.
  */
 const FIXTURE_PATH =
-  /(^|\/)(fixtures?|testdata|__fixtures__|__snapshots__|examples?|samples?)(\/|$)/;
+  /(^|\/)(fixtures?|testdata|__fixtures__|__snapshots__|examples?|samples?|site-packages|dist-packages|vendor|vendored|third_party|3rdparty)(\/|$)/;
 
 const TEST_PATH_PATTERN =
   /(^|[\\/])(__tests__|tests?|spec|e2e|fixtures?)([\\/]|$)|[._-](test|spec)\.[a-z]+$|[._-]test_[a-z0-9]+$|^test_[a-z0-9]+\.go$|_test\.go$/;
@@ -251,6 +253,7 @@ export function buildModel(root: string): RepoModel {
   const commands: CommandTarget[] = [];
   const configVars: ConfigVar[] = [];
   const scriptNames = new Set<string>();
+  const packageScripts = new Map<string, Set<string>>();
   const makeTargets = new Set<string>();
   const justTargets = new Set<string>();
   const turboTasks = new Set<string>();
@@ -292,10 +295,17 @@ export function buildModel(root: string): RepoModel {
             devDependencies?: Record<string, string>;
             peerDependencies?: Record<string, string>;
           };
+          const packageName =
+            typeof (pkg as { name?: unknown }).name === "string"
+              ? (pkg as { name: string }).name
+              : null;
+          const scripts = new Set<string>();
           for (const name of Object.keys(pkg.scripts ?? {})) {
             scriptNames.add(name);
+            scripts.add(name);
             commands.push({ kind: "script", name, source: rel });
           }
+          if (packageName) packageScripts.set(packageName, scripts);
           for (const group of [
             pkg.dependencies,
             pkg.devDependencies,
@@ -472,6 +482,7 @@ export function buildModel(root: string): RepoModel {
     commands,
     configVars,
     scriptNames,
+    packageScripts,
     makeTargets,
     justTargets,
     turboTasks,
