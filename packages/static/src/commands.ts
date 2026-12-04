@@ -3,6 +3,7 @@ import type { RepoModel } from "@aee/discover";
 export type CommandKind =
   | "make"
   | "script"
+  | "workspace"
   | "turbo"
   | "just"
   | "compose-service"
@@ -16,6 +17,8 @@ export interface CommandClaim {
   raw: string;
   head: string;
   kind: CommandKind;
+  /** The workspace package a command names, when it names one. */
+  package: string | null;
   /**
    * Where the command was written.
    *
@@ -180,11 +183,13 @@ export function classifyCommand(
     kind: CommandKind,
     target: string | null = null,
     path: string | null = null,
+    packageName: string | null = null,
   ) => ({
     raw: command,
     head,
     kind,
     source,
+    package: packageName,
     target,
     path,
   });
@@ -195,9 +200,28 @@ export function classifyCommand(
     return claim("make", target);
   }
 
+  if (head === "yarn" && parts[1] === "workspace") {
+    // `yarn workspace <package> <command>`. The command names a script of
+    // that package, not of the repository, so the package has to be resolved.
+    const packageName = parts[2];
+    if (!packageName) return null;
+    const command = parts[3];
+    if (!command) return null;
+    if (command === "run") {
+      const script = parts[4];
+      if (!script) return null;
+      return claim("workspace", script, null, packageName);
+    }
+    if (command === "exec") return claim("workspace", null, null, packageName);
+    return claim("workspace", command, null, packageName);
+  }
+
   if (PACKAGE_MANAGERS.has(head)) {
     let name = parts[1];
     if (!name) return null;
+    if (head === "yarn" && (name === "workspaces" || name === "constraints")) {
+      return claim("builtin", name);
+    }
     if (name === "x" || (name === "run" && parts[2] === "x"))
       return claim("binary");
     if (name === "exec" || name === "dlx") return claim("binary");
@@ -267,6 +291,15 @@ export function targetExists(repo: RepoModel, claim: CommandClaim): boolean {
       );
     case "compose-service":
       return repo.composeServices.has(claim.target ?? "");
+    case "workspace": {
+      if (!claim.package) return true;
+      const scripts = repo.packageScripts.get(claim.package);
+      // The package is unknown to the model, so the command is not a claim
+      // about a script this repository declares.
+      if (!scripts) return true;
+      if (!claim.target) return true;
+      return scripts.has(claim.target);
+    }
     default:
       return true;
   }
