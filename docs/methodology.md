@@ -119,6 +119,31 @@ Near zero, not exactly zero. An archive document sometimes holds the only surviv
 
 The values 0.40, 0.25, and 0.05 are priors. See [pilot-protocol.md](pilot-protocol.md).
 
+## How the two tiers join
+
+The static tier measures whether the documentation is true. The probe tier
+measures what an agent does with it. The score is the join.
+
+```sh
+aee scan <repo> --probe <pilot-report.json>
+```
+
+The pilot report contributes three checks to the comprehension pillar:
+
+| Check            | What it measures                                               | The threshold      |
+| ---------------- | -------------------------------------------------------------- | ------------------ |
+| `probe-coverage` | The share of the probed areas the agent answered at least once | `probeCoverageMin` |
+| `probe-success`  | The share of probes the agent answered correctly               | `probeSuccessMin`  |
+| `trip-rate`      | The trips per probe the agent made                             | `probeTripMax`     |
+
+All three thresholds come from the measured distribution across the pilot
+runs, the same rule as the rest, and the pilot report is named in the
+scorecard's calibration block together with the model that produced it.
+
+A repository that scores well on its documentation and badly under an agent
+now scores badly. Before the join, the score said what the documentation
+looked like, and the agent behaviour was a separate file.
+
 ## The score
 
 Let `w(c)` be the band weight of check `c`. For each pillar `p`:

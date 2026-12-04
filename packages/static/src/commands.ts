@@ -174,7 +174,12 @@ export function classifyCommand(
   source: "fenced" | "inline" = "fenced",
 ): CommandClaim | null {
   let command = raw.replace(/^[A-Za-z_][A-Za-z0-9_]*=\S*\s+/, "");
+  // A subshell is still a command. `(source .env && make local-run)` runs make
+  // with the target `local-run`, not with the target `local-run)`.
+  const grouped = command.startsWith("(");
+  if (grouped) command = command.replace(/^\(+/, "");
   command = command.split(/&&|\|\||;|\|/)[0]?.trim() ?? "";
+  if (grouped) command = command.replace(/\)+$/, "").trim();
   if (!command || command.includes("<") || command.includes("$(")) return null;
 
   const parts = command.split(/\s+/);
@@ -252,6 +257,8 @@ export function classifyCommand(
     if (index < 0 || !parts[index + 1]) return null;
     const value = parts[index + 1] as string;
     if (value.startsWith("http")) return null;
+    // A single dash is standard input, not a file.
+    if (value === "-") return null;
     return claim("manifest-path", null, value);
   }
 

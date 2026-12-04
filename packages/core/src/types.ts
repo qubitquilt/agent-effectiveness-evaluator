@@ -160,6 +160,12 @@ export interface ThresholdSet {
   entryDuplicateRatio: number;
   /** Percentage of config vars undocumented above which env-documented is a blocker. */
   envBlockerPercent: number;
+  /** The share of the probed areas the agent must handle at least once. */
+  probeCoverageMin: number;
+  /** The share of probes the agent must answer correctly. */
+  probeSuccessMin: number;
+  /** The trips per probe the agent may make. */
+  probeTripMax: number;
   /** Where each threshold came from. */
   provenance: Record<string, string>;
 }
@@ -172,4 +178,12 @@ export interface CalibrationInfo {
   priors: { name: string; value: number; replacedBy: string }[];
   /** Max score change when any single pillar weight moves by +/-20%. */
   weightSensitivityPoints: number;
+  /** What the probe tier measured, when it was merged into the score. */
+  probeEvidence?: {
+    models: string[];
+    repeats: number;
+    successRate: number;
+    surfaceCoverage: number;
+    documentationContribution: number | null;
+  };
 }
