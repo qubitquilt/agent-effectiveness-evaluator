@@ -65,16 +65,6 @@ const COMMAND_ALTERNATIVES: Record<string, string[]> = {
   ],
 };
 
-/** Whether the repository declares a task under this name. */
-function declaresTask(repo: RepoModel, name: string): boolean {
-  return (
-    repo.scriptNames.has(name) ||
-    repo.makeTargets.has(name) ||
-    repo.justTargets.has(name) ||
-    repo.turboTasks.has(name)
-  );
-}
-
 /**
  * The entry point of a surface, when the repository has an obvious one.
  *
@@ -181,7 +171,12 @@ export function deriveProbes(repo: RepoModel): Probe[] {
   ];
 
   for (const task of tasks) {
-    if (!declaresTask(repo, task.name)) continue;
+    // The question is how to run the task in this repository, so the answer is
+    // the root package's script. A repository that runs its tasks through its
+    // own command line tool does not answer to `yarn test`, and a probe that
+    // assumed a generic convention would be grading the convention rather
+    // than the repository.
+    if (!repo.rootScripts.has(task.name)) continue;
     const alternatives = COMMAND_ALTERNATIVES[task.name] ?? [];
     probes.push({
       id: `command-${task.name}`,
