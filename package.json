@@ -24,15 +24,15 @@
     "lint:commits": "commitlint --from ${PULL_BASE:-HEAD~1} --to HEAD --verbose"
   },
   "devDependencies": {
-    "@types/node": "^24.3.0",
-    "eslint": "^9.34.0",
+    "@types/node": "^26.6.11",
+    "eslint": "^10.16.0",
     "prettier": "^3.6.2",
     "tsx": "^4.20.5",
-    "typescript": "^5.9.2",
+    "typescript": "^7.0.2",
     "typescript-eslint": "^8.41.0",
-    "vitest": "^3.2.4",
-    "@commitlint/cli": "^19.8.1",
-    "@commitlint/config-conventional": "^19.8.1",
+    "vitest": "^5.1.2",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
     "husky": "^9.1.7"
   }
 }
