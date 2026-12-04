@@ -68,6 +68,9 @@ export const FIXTURE_THRESHOLDS: ThresholdSet = {
   entryMaxLines: 300,
   entryDuplicateRatio: 0.9,
   envBlockerPercent: 50,
+  probeCoverageMin: 0,
+  probeSuccessMin: 0,
+  probeTripMax: 10,
   provenance: {},
 };
 
