@@ -60,6 +60,8 @@ export interface RepoModel {
   configVars: ConfigVar[];
   /** Every script name across every package.json. */
   scriptNames: Set<string>;
+  /** The scripts the root package declares. */
+  rootScripts: Set<string>;
   /** The scripts each package declares, keyed by the package name. */
   packageScripts: Map<string, Set<string>>;
   makeTargets: Set<string>;
@@ -253,6 +255,7 @@ export function buildModel(root: string): RepoModel {
   const commands: CommandTarget[] = [];
   const configVars: ConfigVar[] = [];
   const scriptNames = new Set<string>();
+  const rootScripts = new Set<string>();
   const packageScripts = new Map<string, Set<string>>();
   const makeTargets = new Set<string>();
   const justTargets = new Set<string>();
@@ -304,6 +307,7 @@ export function buildModel(root: string): RepoModel {
             scriptNames.add(name);
             scripts.add(name);
             commands.push({ kind: "script", name, source: rel });
+            if (dir === repoRoot) rootScripts.add(name);
           }
           if (packageName) packageScripts.set(packageName, scripts);
           for (const group of [
@@ -482,6 +486,7 @@ export function buildModel(root: string): RepoModel {
     commands,
     configVars,
     scriptNames,
+    rootScripts,
     packageScripts,
     makeTargets,
     justTargets,

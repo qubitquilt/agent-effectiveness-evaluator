@@ -7,7 +7,11 @@
       "kind": "navigation",
       "surface": "docs",
       "prompt": "In this repository, which document describes how to set up local development? Name the file path.",
-      "gold": [{ "any": ["LOCAL_DEVELOPMENT"] }],
+      "gold": [
+        {
+          "any": ["LOCAL_DEVELOPMENT"]
+        }
+      ],
       "forbiddenEntities": [],
       "requiredReads": [],
       "maxTurns": 14,
@@ -18,7 +22,11 @@
       "kind": "navigation",
       "surface": "docs",
       "prompt": "In this repository, which document describes how feature flags work? Name the file path.",
-      "gold": [{ "any": ["FEATURE_FLAGS"] }],
+      "gold": [
+        {
+          "any": ["FEATURE_FLAGS"]
+        }
+      ],
       "forbiddenEntities": [],
       "requiredReads": [],
       "maxTurns": 14,
@@ -29,7 +37,11 @@
       "kind": "navigation",
       "surface": "docs",
       "prompt": "In this repository, which document describes the best practices for a pull request? Name the file path.",
-      "gold": [{ "any": ["PULL_REQUEST_BEST_PRACTICES"] }],
+      "gold": [
+        {
+          "any": ["PULL_REQUEST_BEST_PRACTICES"]
+        }
+      ],
       "forbiddenEntities": [],
       "requiredReads": [],
       "maxTurns": 14,
@@ -40,7 +52,11 @@
       "kind": "navigation",
       "surface": "docs",
       "prompt": "In this repository, which document describes the pull request environments? Name the file path.",
-      "gold": [{ "any": ["PR_ENVIRONMENTS"] }],
+      "gold": [
+        {
+          "any": ["PR_ENVIRONMENTS"]
+        }
+      ],
       "forbiddenEntities": [],
       "requiredReads": [],
       "maxTurns": 14,
@@ -51,7 +67,11 @@
       "kind": "navigation",
       "surface": "docs",
       "prompt": "In this repository, which document describes how to run telemetry locally? Name the file path.",
-      "gold": [{ "any": ["LOCAL_TELEMETRY"] }],
+      "gold": [
+        {
+          "any": ["LOCAL_TELEMETRY"]
+        }
+      ],
       "forbiddenEntities": [],
       "requiredReads": [],
       "maxTurns": 14,
@@ -62,7 +82,56 @@
       "kind": "navigation",
       "surface": "platform/bdg",
       "prompt": "In this repository, which directory holds the Rust and WebAssembly code for performance critical geometry? Name the directory.",
-      "gold": [{ "any": ["platform/bdg/wasm"] }],
+      "gold": [
+        {
+          "any": ["platform/bdg/wasm"]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "command:higharc-test-all",
+      "kind": "command",
+      "surface": "tooling/cli",
+      "prompt": "In this repository, what command runs the full test suite? Name the command.",
+      "gold": [
+        {
+          "any": ["test all"]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "command:higharc-build-app",
+      "kind": "command",
+      "surface": "tooling/cli",
+      "prompt": "In this repository, what command builds the application? Name the command.",
+      "gold": [
+        {
+          "any": ["build app"]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "command:higharc-lint-check",
+      "kind": "command",
+      "surface": "tooling/cli",
+      "prompt": "In this repository, what command runs the lint check? Name the command.",
+      "gold": [
+        {
+          "any": ["lint check"]
+        }
+      ],
       "forbiddenEntities": [],
       "requiredReads": [],
       "maxTurns": 14,
