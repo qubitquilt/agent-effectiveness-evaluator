@@ -240,11 +240,101 @@ function isCommentLine(expression: string): boolean {
   );
 }
 
+/**
+ * The local names a read is carried onward under.
+ *
+ * A variable is often read into a name and used under that name: the guard
+ * that refuses to continue reads `cfg.WebhookSecret`, not
+ * `os.Getenv("WEBHOOK_SECRET")`, and it reads `SERVICE_TOKEN`, not
+ * `process.env.OPENCHAMBER_SERVICE_TOKEN`. Without the local name the
+ * evidence misses the refusal and a required variable reads as an optional
+ * one.
+ */
+function derivedNames(expression: string): string[] {
+  const names: string[] = [];
+  const binding =
+    /^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/.exec(
+      expression,
+    );
+  if (binding) names.push(binding[1] as string);
+  // A struct field: `WebhookSecret: os.Getenv("WEBHOOK_SECRET"),`. The value
+  // has to end the line, so a ternary is not mistaken for a field.
+  if (!expression.includes("?")) {
+    const field =
+      /([A-Za-z_$][\w$]*)\s*:\s*(?:os\.Getenv|process\.env)[^\n]*,?\s*$/.exec(
+        expression,
+      );
+    if (field) names.push(field[1] as string);
+  }
+  const assignment =
+    /^\s*([A-Za-z_$][\w$]*)\s*=\s*(?:os\.Getenv|process\.env)/.exec(expression);
+  if (assignment) names.push(assignment[1] as string);
+  return [...new Set(names)];
+}
+
+/** Whether a line contains a word, without matching it inside another word. */
+function containsWord(content: string, word: string): boolean {
+  if (word.length < 3) return false;
+  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b${escaped}\\b`).test(content);
+}
+
+/**
+ * Whether a piece of code names a failure.
+ *
+ * It is a ranking signal, not a decision: it says a site is worth showing
+ * first because it talks about an exit, a throw, or a missing value.
+ */
+function namesFailure(context: string): boolean {
+  return /\b(exit|throw|panic|fatal|missing|required|refuse)\b/i.test(context);
+}
+
+/**
+ * Whether a line makes a decision about a value.
+ *
+ * A comparison, a throw, an exit or a log is a decision. Passing a value
+ * along is not.
+ */
+const DECISION =
+  /(!=|==|>=|<=|throw|exit|Fatal|panic|console\.|logger\.|\blog\.|Error)/;
+
 /** The lines around a line, for evidence. */
 function contextAround(lines: string[], line: number): string {
   const from = Math.max(0, line - 3);
-  const to = Math.min(lines.length, line + 2);
+  let to = Math.min(lines.length, line + 2);
+  // A statement can run past the window. The window stays open until the
+  // brackets balance, because a read whose fallback is on the next line is a
+  // different fact from a read with no fallback.
+  let balance = 0;
+  for (let index = line - 1; index < to; index++) {
+    balance += bracketDelta(lines[index] ?? "");
+  }
+  const limit = Math.min(lines.length, to + 12);
+  while (to < limit && balance > 0) {
+    balance += bracketDelta(lines[to] ?? "");
+    to++;
+  }
+  // A ternary keeps its default after the branch it guards, so the window
+  // follows it two lines further.
+  const ternary = /\?[^.?]/;
+  for (let extra = 0; extra < 2 && to < limit; extra++) {
+    if (!ternary.test(lines.slice(from, to).join("\n"))) break;
+    balance += bracketDelta(lines[to] ?? "");
+    to++;
+  }
   return lines.slice(from, to).join("\n");
+}
+
+/** How many brackets a line opens more than it closes. */
+function bracketDelta(line: string): number {
+  let delta = 0;
+  for (const character of line) {
+    if (character === "(" || character === "[" || character === "{") delta++;
+    else if (character === ")" || character === "]" || character === "}") {
+      delta--;
+    }
+  }
+  return delta;
 }
 
 const AGENT_ENTRY_NAMES = [
@@ -497,6 +587,20 @@ export function buildModel(root: string): RepoModel {
       rootEntries.push(file);
   }
 
+  // One entry per variable, not one per read.
+  //
+  // A variable read in a test and in production code is one variable. Keeping
+  // a separate entry for each read meant a variable whose first read sat in a
+  // test file was dropped as test code, and the production read went with it.
+  const byVarName = new Map<string, ConfigVar>();
+  /** The sites that carry a variable onward under a local name. */
+  const carriedSites = new WeakSet<ConfigVarSite>();
+  /** The local names a variable is carried onward under, by file. */
+  const derivedByFile = new Map<
+    string,
+    { variable: string; local: string }[]
+  >();
+
   for (const file of files) {
     if (!CODE_EXTENSIONS.has(path.extname(file))) continue;
     const text = readText(file);
@@ -516,21 +620,32 @@ export function buildModel(root: string): RepoModel {
         // A comment that shows the idiom is not a read. The tool found this on
         // its own source, where a comment carried `getenv("PORT", "8080")`.
         if (isCommentLine(expression)) continue;
-        configVars.push({
-          name,
-          source: rel,
+        const site: ConfigVarSite = {
+          file: rel,
+          line,
+          expression,
+          context: contextAround(lines, line),
           testOnly,
-          sites: [
-            {
-              file: rel,
-              line,
-              expression,
-              context: contextAround(lines, line),
-              testOnly,
-              isRead: true,
-            },
-          ],
-        });
+          isRead: true,
+        };
+        const existing = byVarName.get(name);
+        if (existing) {
+          existing.sites.push(site);
+          existing.testOnly = existing.testOnly && testOnly;
+        } else {
+          byVarName.set(name, {
+            name,
+            source: rel,
+            testOnly,
+            sites: [site],
+          });
+        }
+        for (const local of derivedNames(expression)) {
+          const group = derivedByFile.get(rel);
+          const entry = { variable: name, local };
+          if (group) group.push(entry);
+          else derivedByFile.set(rel, [entry]);
+        }
       }
     }
   }
@@ -543,13 +658,6 @@ export function buildModel(root: string): RepoModel {
   //
   // The index is built in one pass over the repository, because a variable
   // may be mentioned anywhere.
-  const names = new Set(configVars.map((variable) => variable.name));
-  const byName = new Map<string, ConfigVar[]>();
-  for (const variable of configVars) {
-    const group = byName.get(variable.name);
-    if (group) group.push(variable);
-    else byName.set(variable.name, [variable]);
-  }
   const identifier = /\b[A-Z][A-Z0-9_]{2,}\b/g;
   for (const file of files) {
     if (!CODE_EXTENSIONS.has(path.extname(file))) continue;
@@ -557,6 +665,7 @@ export function buildModel(root: string): RepoModel {
     if (!text) continue;
     const rel = relative(file);
     const lines = text.split("\n");
+    const derived = derivedByFile.get(rel) ?? [];
     for (let index = 0; index < lines.length; index++) {
       identifier.lastIndex = 0;
       let match: RegExpExecArray | null;
@@ -564,32 +673,82 @@ export function buildModel(root: string): RepoModel {
       const content = lines[index] ?? "";
       while ((match = identifier.exec(content)) !== null) {
         const name = match[0];
-        if (!names.has(name)) continue;
-        for (const variable of byName.get(name) ?? []) {
-          if (
-            variable.sites.some(
-              (site) => site.file === rel && site.line === line,
-            )
-          ) {
-            continue;
-          }
-          variable.sites.push({
-            file: rel,
-            line,
-            expression: content.trim(),
-            context: contextAround(lines, line),
-            testOnly: isTestPath(rel),
-            isRead: false,
-          });
+        const variable = byVarName.get(name);
+        if (!variable) continue;
+        if (
+          variable.sites.some((site) => site.file === rel && site.line === line)
+        ) {
+          continue;
         }
+        const site: ConfigVarSite = {
+          file: rel,
+          line,
+          expression: content.trim(),
+          context: contextAround(lines, line),
+          testOnly: isTestPath(rel),
+          isRead: false,
+        };
+        variable.sites.push(site);
+      }
+
+      // The guard that refuses to continue often reads a local name rather
+      // than the variable: `cfg.WebhookSecret` in Go, `SERVICE_TOKEN` in
+      // TypeScript. Those lines never mention the variable, so the scan above
+      // cannot see them.
+      //
+      // Only a decision about the value counts. A line that merely passes the
+      // value along says nothing about whether it is required, and a local
+      // name like `bucket` appears in type declarations too.
+      for (const entry of derived) {
+        const variable = byVarName.get(entry.variable);
+        if (!variable) continue;
+        if (!containsWord(content, entry.local)) continue;
+        if (!DECISION.test(content)) continue;
+        if (
+          variable.sites.some((site) => site.file === rel && site.line === line)
+        ) {
+          continue;
+        }
+        const site: ConfigVarSite = {
+          file: rel,
+          line,
+          expression: content.trim(),
+          context: contextAround(lines, line),
+          testOnly: isTestPath(rel),
+          isRead: false,
+        };
+        variable.sites.push(site);
+        carriedSites.add(site);
       }
     }
   }
-  for (const variable of configVars) {
-    const live = variable.sites.filter((site) => !site.testOnly);
-    const tests = variable.sites.filter((site) => site.testOnly);
-    variable.sites = [...live, ...tests].slice(0, 12);
+
+  for (const variable of byVarName.values()) {
+    const reads = variable.sites.filter((site) => site.isRead);
+    const mentions = variable.sites.filter(
+      (site) => !site.isRead && !carriedSites.has(site),
+    );
+    const carried = variable.sites.filter(
+      (site) => !site.isRead && carriedSites.has(site),
+    );
+    const live = (list: ConfigVarSite[]) => list.filter((s) => !s.testOnly);
+    const tests = (list: ConfigVarSite[]) => list.filter((s) => s.testOnly);
+    // A carried site that names the failure comes before the rest, because it
+    // is the site that answers the question.
+    const carriedFirst = [...carried].sort(
+      (a, b) =>
+        Number(namesFailure(b.context)) - Number(namesFailure(a.context)),
+    );
+    variable.sites = [
+      ...live(reads),
+      ...live(carriedFirst),
+      ...live(mentions),
+      ...tests(reads),
+      ...tests(carriedFirst),
+      ...tests(mentions),
+    ].slice(0, 20);
   }
+  configVars.push(...byVarName.values());
 
   const docText = docs.map((d) => d.text).join("\n");
 
