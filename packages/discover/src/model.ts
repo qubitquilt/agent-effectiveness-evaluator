@@ -51,10 +51,37 @@ export interface ConfigVarSite {
   expression: string;
   /** The lines around the read, for evidence. */
   context: string;
+  /**
+   * The wider block around the read.
+   *
+   * A default is often a few lines away from the read: the code reads the
+   * variable, checks it, and returns the default three lines later. The
+   * narrow window stops before that line, and the decision sees a read with
+   * no default.
+   */
+  scope: string;
   /** True when the read happens in test code. */
   testOnly: boolean;
   /** True when this line is the read itself rather than a mention of it. */
   isRead: boolean;
+}
+
+/**
+ * A value the code falls back to when a variable is not set.
+ *
+ * The token is what the read site says. The value is what it means: a
+ * literal resolves to itself, and an identifier resolves to the constant it
+ * names, which is often in another file.
+ */
+export interface ConfigFallback {
+  /** The token after the fallback operator, as written. */
+  token: string;
+  /** The value the token means, or null when it could not be resolved. */
+  value: string | null;
+  /** The file the fallback was found in. */
+  file: string;
+  /** The line the fallback was found on. */
+  line: number;
 }
 
 export interface ConfigVar {
@@ -65,6 +92,17 @@ export interface ConfigVar {
   testOnly: boolean;
   /** Every place the code reads it. */
   sites: ConfigVarSite[];
+  /** The values the code falls back to when the variable is not set. */
+  fallbacks: ConfigFallback[];
+  /**
+   * The constant the repository names after this variable.
+   *
+   * A default is often declared as a constant and applied in another file.
+   * `BOOP_DECISION_MODEL` is read with a `null` fallback and the real
+   * default is `DEFAULT_DECISION_MODEL`, and the only thing that connects
+   * them is the naming convention.
+   */
+  defaultConstant: ConstantValue | null;
 }
 
 export interface RepoModel {
@@ -76,6 +114,8 @@ export interface RepoModel {
   services: Service[];
   commands: CommandTarget[];
   configVars: ConfigVar[];
+  /** The constants the repository declares, and the value each one holds. */
+  constants: Map<string, ConstantValue>;
   /** Every script name across every package.json. */
   scriptNames: Set<string>;
   /** The scripts the root package declares. */
@@ -241,6 +281,313 @@ function isCommentLine(expression: string): boolean {
 }
 
 /**
+ * The constants a repository declares, and the value each one holds.
+ *
+ * A default is often a named constant, and the constant is often in another
+ * file from the read. `BOOP_STE_MAX_DRIFT` falls back to
+ * `DEFAULT_STE_MAX_DRIFT`, and that constant holds `0`.
+ */
+export interface ConstantValue {
+  /** The name the constant is declared under. */
+  name: string;
+  value: string;
+  file: string;
+  line: number;
+}
+
+function collectConstants(
+  files: string[],
+  relative: (file: string) => string,
+): Map<string, ConstantValue> {
+  const constants = new Map<string, ConstantValue>();
+  // The value ends at the closing quote or the last digit. A word boundary
+  // after a quoted value would never match, because the quote and the
+  // semicolon are both non-word characters.
+  const pattern =
+    /(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*(?::[^=]+?)?=\s*(?:"([^"]*)"|'([^']*)'|([0-9][0-9_]*(?:\.[0-9]+)?(?:\s*[+\-*]\s*[0-9][0-9_]*(?:\.[0-9]+)?)*)|(true|false|null)|([A-Z][A-Z0-9_]*))/g;
+  for (const file of files) {
+    if (!CODE_EXTENSIONS.has(path.extname(file))) continue;
+    const text = readText(file);
+    if (!text) continue;
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      const name = match[1] as string;
+      if (constants.has(name)) continue;
+      const at = text.slice(0, match.index).split("\n").length;
+      let value: string;
+      if (match[4] !== undefined) {
+        value = expressionValue(match[4] as string) ?? "";
+      } else if (match[6] !== undefined) {
+        // A constant whose value is another constant. It is resolved in a
+        // second pass, because the other one may be declared later.
+        value = match[6] as string;
+      } else {
+        value = match[2] ?? match[3] ?? match[5] ?? "";
+      }
+      // A constant whose value is another constant is resolved in a second
+      // pass, because the other one may be declared later in the file.
+      constants.set(name, {
+        name,
+        value,
+        file: relative(file),
+        line: at,
+      });
+    }
+    // An object constant holds its members by name: `DEFAULT_CHUNK_OPTIONS
+    // .maxChangedLinesPerChunk` is the default of a variable, and the object
+    // is the only place the value is written.
+    for (const member of objectMembers(text)) {
+      const name = `${member.owner}.${member.key}`;
+      if (constants.has(name)) continue;
+      constants.set(name, {
+        name,
+        value: member.value,
+        file: relative(file),
+        line: member.line,
+      });
+    }
+  }
+  // A constant that names another constant takes that one's value.
+  for (const constant of constants.values()) {
+    if (constant.value === "") continue;
+    const named = constants.get(constant.value);
+    if (!named || named === constant) continue;
+    constant.value = named.value;
+  }
+  return constants;
+}
+
+/**
+ * The value of a constant written as an expression of numbers.
+ *
+ * A timeout is written `25 * 60 * 1000` and a token cap `100_000`. The
+ * expression is evaluated with the arithmetic it contains, and nothing else:
+ * a token that is not numbers and operators has no value here.
+ */
+function expressionValue(expression: string): string | null {
+  const cleaned = expression.replace(/_/g, "");
+  if (!/^[0-9+*\-.\s]+$/.test(cleaned)) return null;
+  try {
+    // The expression holds only digits and arithmetic, so this cannot run
+    // anything the caller did not write.
+    const value = Function(`"use strict";return (${cleaned});`)() as number;
+    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+    return String(value);
+  } catch {
+    return null;
+  }
+}
+
+/** One member of an object constant. */
+interface ObjectMember {
+  owner: string;
+  key: string;
+  value: string;
+  line: number;
+}
+
+/**
+ * The members of the object constants a file declares.
+ *
+ * The value of a member is a literal. A member whose value is a name is
+ * left out, because resolving it needs the whole repository and this is a
+ * per-file pass.
+ */
+function objectMembers(text: string): ObjectMember[] {
+  const members: ObjectMember[] = [];
+  const pattern =
+    /(?:export\s+)?const\s+([A-Z][A-Z0-9_]*)\s*(?::[^=]+?)?=\s*\{/g;
+  let match: RegExpExecArray | null;
+  while ((match = pattern.exec(text)) !== null) {
+    const owner = match[1] as string;
+    const start = match.index + match[0].length;
+    const body = text.slice(start, start + 2000);
+    const memberPattern =
+      /\b([a-zA-Z_][\w]*)\s*:\s*(?:"([^"]*)"|'([^']*)'|([0-9][0-9_]*(?:\.[0-9]+)?)|(true|false|null))\s*,?/g;
+    let member: RegExpExecArray | null;
+    while ((member = memberPattern.exec(body)) !== null) {
+      const value = member[2] ?? member[3] ?? member[4] ?? member[5] ?? "";
+      members.push({
+        owner,
+        key: member[1] as string,
+        value,
+        line: text.slice(0, start + member.index).split("\n").length,
+      });
+    }
+  }
+  return members;
+}
+
+/**
+ * The value a read falls back to, as written.
+ *
+ * The fallback is what follows the read: the other side of a `||` or a `??`,
+ * or the next argument of a call that takes a default. The token is returned
+ * as written, because the caller resolves it.
+ */
+function fallbackToken(context: string, name: string): string | null {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const reference = new RegExp(
+    `(?:process\\.env(?:\\.${escaped}|\\[['"]${escaped}['"]\\])|\\benv\\.${escaped}|os\\.Getenv\\("${escaped}"\\)|(?<![.\\w])getenv\\("${escaped}")`,
+  ).exec(context);
+  if (!reference) return null;
+  const after = context.slice(reference.index + reference[0].length);
+  // The Go idiom takes the default as its second argument.
+  if (
+    reference[0].startsWith("getenv(") ||
+    reference[0].startsWith('getenv("')
+  ) {
+    const argument = /^\s*,\s*("[^"]*"|'[^']*'|[^,)\s]+)/.exec(after);
+    return argument ? (argument[1] as string) : null;
+  }
+  const match = /^\s*(?:\|\||\?\?|,)?\s*("[^"]*"|'[^']*'|[^\s,;)]+)/.exec(
+    after,
+  );
+  if (!match) return null;
+  const token = match[1] as string;
+  if (token === "," || token === ")" || token === ";") return null;
+  // A comparison is not a fallback. `env.X !== "0"` gates a feature, and the
+  // value on the other side of the operator is not what the code falls back
+  // to.
+  if (/^(===|!==|==|!=|>=|<=|>|<)/.test(token)) return null;
+  return token;
+}
+
+function stripQuotes(token: string): string {
+  return token.replace(/^["']|["']$/g, "");
+}
+
+/**
+ * The constant names a project would use for a variable's default.
+ *
+ * The convention is `DEFAULT_NAME` or `NAME_DEFAULT`. A project that puts a
+ * prefix on its variables drops the prefix from the constant's name, so
+ * `BOOP_DECISION_MODEL` pairs with `DEFAULT_DECISION_MODEL`.
+ */
+function constantNamesFor(name: string): string[] {
+  const names = [`DEFAULT_${name}`, `${name}_DEFAULT`];
+  const prefix = name.split("_")[0] as string;
+  const rest = name.slice(prefix.length + 1);
+  if (rest.length > 2) {
+    names.push(`DEFAULT_${rest}`, `${rest}_DEFAULT`);
+  }
+  return names;
+}
+
+/**
+ * The value a helper call falls back to.
+ *
+ * A call that takes the variable's name is followed by the same fallback
+ * operators as any other read: `read("NAME") ?? DEFAULT`.
+ */
+function helperFallbackToken(expression: string, name: string): string | null {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const match = new RegExp(
+    `["']${escaped}["']\\s*\\)\\s*(?:\\|\\||\\?\\?)?\\s*("[^"]*"|'[^']*'|[^\\s,;)]+)`,
+  ).exec(expression);
+  if (!match) return null;
+  const token = match[1] as string;
+  if (/^(===|!==|==|!=|>=|<=|>|<)/.test(token)) return null;
+  return token;
+}
+
+/**
+ * The value of a literal, or null when the token names something.
+ *
+ * A quoted token is a literal. A number, a boolean and null are literals. An
+ * identifier is not, and it is resolved through the constants the repository
+ * declares.
+ */
+function literalValue(token: string): string | null {
+  if (/^["']/.test(token)) return stripQuotes(token);
+  if (/^-?[0-9]+(?:\.[0-9]+)?$/.test(token)) return token;
+  if (token === "true" || token === "false" || token === "null") return token;
+  return null;
+}
+
+/**
+ * The names a file uses for the environment map.
+ *
+ * A project that passes `process.env` around reads its configuration through
+ * the parameter it was given. The parameter is typed as the environment, or
+ * it is assigned `process.env` directly, and either way the read looks like
+ * `env.NAME` rather than `process.env.NAME`.
+ *
+ * The type is what makes the alias safe. A parameter typed
+ * `Record<string, string | undefined>` holds an environment, and a parameter
+ * typed `NodeJS.ProcessEnv` holds one too. A parameter typed `Config` does
+ * not, and a file with one of those is left alone.
+ */
+const ENVIRONMENT_TYPES =
+  "NodeJS\\.ProcessEnv|Record<string,\\s*string\\s*\\|\\s*undefined(?:\\s*\\|\\s*null)?>|Record<string,\\s*string>|\\{\\s*\\[\\s*(?:key|k)\\s*:\\s*string\\s*\\][^}]*\\}";
+
+function environmentAliases(text: string): string[] {
+  const names = new Set<string>();
+  const parameter = new RegExp(`(\\w+)\\s*:\\s*(?:${ENVIRONMENT_TYPES})`, "g");
+  let match: RegExpExecArray | null;
+  while ((match = parameter.exec(text)) !== null) names.add(match[1] as string);
+  const binding = /(?:const|let|var)\s+(\w+)\s*=\s*process\.env\b/g;
+  while ((match = binding.exec(text)) !== null) names.add(match[1] as string);
+  return [...names];
+}
+
+/**
+ * The environment variables a file reads through a local helper.
+ *
+ * A project that wraps its environment in a helper reads a variable by name:
+ * `read("BOOP_CHUNK_MAX_FILES")`. The helper holds `env?.[name]`, so the
+ * read of the variable is invisible to a scan that looks for a literal name
+ * next to `process.env`.
+ *
+ * The helper is found by its shape: a local function whose body reads the
+ * environment map through its own parameter. The calls are then read as
+ * reads of the name they carry.
+ */
+function helperReads(
+  text: string,
+  aliases: string[],
+): { name: string; at: number }[] {
+  if (aliases.length === 0) return [];
+  const aliasGroup = aliases
+    .map((alias) => alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"))
+    .join("|");
+  const declarations: { helper: string; parameter: string }[] = [];
+  const patterns = [
+    /(?:const|let|var)\s+(\w+)\s*=\s*\(\s*(\w+)\s*(?::[^)]*)?\)\s*(?::[^=]*)?=>\s*\{/g,
+    /function\s+(\w+)\s*\(\s*(\w+)\s*(?::[^)]*)?\)\s*\{/g,
+  ];
+  for (const pattern of patterns) {
+    pattern.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = pattern.exec(text)) !== null) {
+      const helper = match[1] as string;
+      const parameter = match[2] as string;
+      const body = text.slice(match.index, match.index + 1200);
+      const reads = new RegExp(
+        `\\b(?:${aliasGroup})\\??\\.??\\[\\s*${parameter}\\s*\\]`,
+      ).test(body);
+      if (reads) declarations.push({ helper, parameter });
+    }
+  }
+  if (declarations.length === 0) return [];
+
+  const found: { name: string; at: number }[] = [];
+  for (const declaration of declarations) {
+    const calls = new RegExp(
+      `\\b${declaration.helper}\\s*\\(\\s*["']([A-Z][A-Z0-9_]*)["']`,
+      "g",
+    );
+    calls.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = calls.exec(text)) !== null) {
+      found.push({ name: match[1] as string, at: match.index });
+    }
+  }
+  return found;
+}
+
+/**
  * The local names a read is carried onward under.
  *
  * A variable is often read into a name and used under that name: the guard
@@ -297,6 +644,52 @@ function namesFailure(context: string): boolean {
  */
 const DECISION =
   /(!=|==|>=|<=|throw|exit|Fatal|panic|console\.|logger\.|\blog\.|Error)/;
+
+/**
+ * The block around a line.
+ *
+ * The default for a variable is often a few lines away from the read: the
+ * code reads the variable, checks it, and returns the default three lines
+ * later. It is sometimes further away still, in another statement of the
+ * same function. The scope is the enclosing function, found by indentation
+ * and by the brackets that close it.
+ */
+function scopeAround(lines: string[], line: number): string {
+  const indent = indentationOf(lines[line - 1] ?? "");
+  let from = line - 1;
+  while (from > 0) {
+    const content = lines[from - 1] ?? "";
+    if (content.trim() === "") {
+      from--;
+      continue;
+    }
+    if (indentationOf(content) >= indent) {
+      from--;
+      continue;
+    }
+    break;
+  }
+  let balance = 0;
+  let opened = false;
+  let to = from;
+  for (; to < lines.length; to++) {
+    balance += bracketDelta(lines[to] ?? "");
+    if (balance > 0) opened = true;
+    if (opened && balance <= 0) break;
+  }
+  // A function whose braces never balance inside the file still gets the
+  // lines around the read.
+  if (!opened) {
+    from = Math.max(0, line - 11);
+    to = Math.min(lines.length, line + 10);
+  }
+  return lines.slice(from, to).join("\n");
+}
+
+/** How far a line is indented. */
+function indentationOf(content: string): number {
+  return content.length - content.trimStart().length;
+}
 
 /** The lines around a line, for evidence. */
 function contextAround(lines: string[], line: number): string {
@@ -600,6 +993,8 @@ export function buildModel(root: string): RepoModel {
     string,
     { variable: string; local: string }[]
   >();
+  /** The constants the repository declares, for resolving a fallback. */
+  const constants = collectConstants(files, relative);
 
   for (const file of files) {
     if (!CODE_EXTENSIONS.has(path.extname(file))) continue;
@@ -608,7 +1003,19 @@ export function buildModel(root: string): RepoModel {
     const rel = relative(file);
     const testOnly = isTestPath(rel);
     const lines = text.split("\n");
-    for (const pattern of ENV_READ_PATTERNS) {
+    // A project that passes the environment around reads it through the
+    // parameter it was given, and the read looks like `env.NAME` rather than
+    // `process.env.NAME`. One repository in the calibration set had 827 such
+    // reads, and the scanner saw none of them.
+    const aliases = environmentAliases(text);
+    const patterns = [
+      ...ENV_READ_PATTERNS,
+      ...aliases.map(
+        (alias) =>
+          new RegExp(`(?<!process\\.)\\b${alias}\\.([A-Z][A-Z0-9_]*)`, "g"),
+      ),
+    ];
+    for (const pattern of patterns) {
       pattern.lastIndex = 0;
       let match: RegExpExecArray | null;
       while ((match = pattern.exec(text)) !== null) {
@@ -625,11 +1032,19 @@ export function buildModel(root: string): RepoModel {
           line,
           expression,
           context: contextAround(lines, line),
+          scope: scopeAround(lines, line),
           testOnly,
           isRead: true,
         };
         const existing = byVarName.get(name);
         if (existing) {
+          if (
+            existing.sites.some(
+              (site) => site.file === rel && site.line === line,
+            )
+          ) {
+            continue;
+          }
           existing.sites.push(site);
           existing.testOnly = existing.testOnly && testOnly;
         } else {
@@ -638,7 +1053,36 @@ export function buildModel(root: string): RepoModel {
             source: rel,
             testOnly,
             sites: [site],
+            fallbacks: [],
+            defaultConstant: null,
           });
+        }
+        // The value the code falls back to when the variable is not set.
+        const token = fallbackToken(site.context, name);
+        if (token) {
+          const constant = constants.get(token);
+          const literal = literalValue(token);
+          const resolved =
+            literal !== null ? literal : constant ? constant.value : null;
+          const variable = byVarName.get(name);
+          if (variable) {
+            const fallback: ConfigFallback = {
+              token,
+              value: resolved,
+              file: constant && !literal ? constant.file : rel,
+              line: constant && !literal ? constant.line : line,
+            };
+            if (
+              !variable.fallbacks.some(
+                (entry) =>
+                  entry.token === fallback.token &&
+                  entry.file === fallback.file &&
+                  entry.line === fallback.line,
+              )
+            ) {
+              variable.fallbacks.push(fallback);
+            }
+          }
         }
         for (const local of derivedNames(expression)) {
           const group = derivedByFile.get(rel);
@@ -646,6 +1090,65 @@ export function buildModel(root: string): RepoModel {
           if (group) group.push(entry);
           else derivedByFile.set(rel, [entry]);
         }
+      }
+    }
+
+    // A variable read through a local helper that takes its name.
+    for (const helper of helperReads(text, aliases)) {
+      if (AMBIENT_ENV_VARS.has(helper.name)) continue;
+      if (/^npm_/.test(helper.name)) continue;
+      const line = text.slice(0, helper.at).split("\n").length;
+      const expression = (lines[line - 1] ?? "").trim();
+      if (isCommentLine(expression)) continue;
+      const site: ConfigVarSite = {
+        file: rel,
+        line,
+        expression,
+        context: contextAround(lines, line),
+        scope: scopeAround(lines, line),
+        testOnly,
+        isRead: true,
+      };
+      const existing = byVarName.get(helper.name);
+      if (existing) {
+        if (existing.sites.some((s) => s.file === rel && s.line === line))
+          continue;
+        existing.sites.push(site);
+        existing.testOnly = existing.testOnly && testOnly;
+      } else {
+        byVarName.set(helper.name, {
+          name: helper.name,
+          source: rel,
+          testOnly,
+          sites: [site],
+          fallbacks: [],
+          defaultConstant: null,
+        });
+      }
+      // The fallback follows the call: `read("NAME") ?? DEFAULT`.
+      const token = helperFallbackToken(expression, helper.name);
+      if (!token) continue;
+      const constant = constants.get(token);
+      const literal = literalValue(token);
+      const value =
+        literal !== null ? literal : constant ? constant.value : null;
+      const variable = byVarName.get(helper.name);
+      if (!variable) continue;
+      const fallback: ConfigFallback = {
+        token,
+        value,
+        file: constant && literal === null ? constant.file : rel,
+        line: constant && literal === null ? constant.line : line,
+      };
+      if (
+        !variable.fallbacks.some(
+          (entry) =>
+            entry.token === fallback.token &&
+            entry.file === fallback.file &&
+            entry.line === fallback.line,
+        )
+      ) {
+        variable.fallbacks.push(fallback);
       }
     }
   }
@@ -685,6 +1188,7 @@ export function buildModel(root: string): RepoModel {
           line,
           expression: content.trim(),
           context: contextAround(lines, line),
+          scope: scopeAround(lines, line),
           testOnly: isTestPath(rel),
           isRead: false,
         };
@@ -714,12 +1218,26 @@ export function buildModel(root: string): RepoModel {
           line,
           expression: content.trim(),
           context: contextAround(lines, line),
+          scope: scopeAround(lines, line),
           testOnly: isTestPath(rel),
           isRead: false,
         };
         variable.sites.push(site);
         carriedSites.add(site);
       }
+    }
+  }
+
+  // The constant the repository names after a variable holds that
+  // variable's default. The convention is `DEFAULT_NAME` or `NAME_DEFAULT`,
+  // and the prefix a project puts on its variables is dropped from the
+  // constant's name.
+  for (const variable of byVarName.values()) {
+    for (const candidate of constantNamesFor(variable.name)) {
+      const constant = constants.get(candidate);
+      if (!constant) continue;
+      variable.defaultConstant = constant;
+      break;
     }
   }
 
@@ -761,6 +1279,7 @@ export function buildModel(root: string): RepoModel {
     services,
     commands,
     configVars,
+    constants,
     scriptNames,
     rootScripts,
     packageScripts,

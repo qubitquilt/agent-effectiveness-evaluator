@@ -14,6 +14,13 @@ import {
   renderEvaluation,
 } from "./decide.js";
 import {
+  evaluateClaims,
+  renderClaimEvaluation,
+  renderRepositoryClaims,
+  repositoryClaims,
+  type ClaimLabels,
+} from "./claim.js";
+import {
   deriveProbes,
   loadSuite,
   runProbeSuite,
@@ -47,6 +54,8 @@ Usage:
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
   aee decide <repo> [--json <file>]            Decide which configuration variables are required
   aee decide-eval --labels <file> --repo <name=path> Measure the decision model against the baseline
+  aee claims <repo>                            List the documented defaults and what the code says
+  aee claim-eval --labels <file> --repo <name=path> Measure the claim decision against the baseline
 
 Options:
   --json <file>      Where to write the JSON report
@@ -102,6 +111,10 @@ async function main(argv: string[]): Promise<number> {
       return decideCommand(positionals[1] as string, values);
     case "decide-eval":
       return decideEval(values);
+    case "claims":
+      return claimsCommand(positionals[1] as string, values);
+    case "claim-eval":
+      return claimEval(values);
     case "eval":
       return evalFixtureSuite(
         values.fixtures ?? path.join(toolRoot, "evals", "fixtures"),
@@ -776,6 +789,73 @@ async function decideCommand(
     process.stdout.write(`decisions: ${values.json}\n`);
   }
   process.stdout.write(`${lines.join("\n")}\nreport: ${out}\n`);
+  return 0;
+}
+
+/**
+ * List the documented defaults of a repository and what the code says.
+ */
+async function claimsCommand(
+  root: string,
+  values: Record<string, unknown>,
+): Promise<number> {
+  if (!root) {
+    process.stderr.write("claims needs a repository path\n");
+    return 1;
+  }
+  const repo = buildModel(path.resolve(root));
+  const claims = repositoryClaims(repo);
+  const markdown = renderRepositoryClaims(repo, claims);
+  const out = typeof values.out === "string" ? values.out : "aee-claims.md";
+  fs.writeFileSync(out, markdown);
+  process.stdout.write(`${markdown}report: ${out}\n`);
+  return 0;
+}
+
+/**
+ * Measure the claim truth decision against the deterministic baseline.
+ */
+async function claimEval(values: Record<string, unknown>): Promise<number> {
+  const labelsFile = values.labels as string;
+  if (!labelsFile) {
+    process.stderr.write("claim-eval needs --labels\n");
+    return 1;
+  }
+  const apiKey = process.env.OPENROUTER_API_KEY ?? "";
+  if (!apiKey) {
+    process.stderr.write(
+      "claim-eval needs OPENROUTER_API_KEY in the environment\n",
+    );
+    return 1;
+  }
+  const model =
+    typeof values.model === "string" ? values.model : "typesafe/jev-1.14";
+  const margin =
+    typeof values.margin === "string" ? Number(values.margin) : 0.02;
+  const split =
+    values.split === "dev" ||
+    values.split === "holdout" ||
+    values.split === "fresh" ||
+    values.split === "all"
+      ? values.split
+      : undefined;
+  const repos = parseRepoMappings(
+    Array.isArray(values.repo) ? (values.repo as string[]) : [],
+  );
+  const result = await evaluateClaims({
+    labelsFile,
+    repos,
+    apiKey,
+    model,
+    margin,
+    ...(split ? { split } : {}),
+  });
+  const labels = JSON.parse(fs.readFileSync(labelsFile, "utf8")) as ClaimLabels;
+  const markdown = renderClaimEvaluation(result, labels);
+  const out =
+    typeof values.out === "string" ? values.out : "aee-claim-evaluation.md";
+  fs.writeFileSync(out, markdown);
+  process.stdout.write(`${markdown}\nreport: ${out}\n`);
   return 0;
 }
 

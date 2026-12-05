@@ -64,7 +64,9 @@ not run.
   metrics, and the count of excluded runs is reported.
 - **A decision model earns its seat or loses it.** The decision tier answers
   only when it beats the deterministic baseline on a labelled set, and the
-  report says which one answered.
+  report says which one answered. The claim truth decision was measured and
+  the model lost it, so the baseline answers and the repository costs
+  nothing. That is the rule working, not the rule failing.
 - **A label is set by reading every site of the thing, not the first file.**
   The labelling standard for the decision tier is in
   [docs/decision-tier.md](docs/decision-tier.md), and it says what the code
