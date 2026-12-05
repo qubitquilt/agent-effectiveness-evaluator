@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { OpenCodeDriver } from "@aee/driver-opencode";
 import { buildModel } from "@aee/discover";
+import { isContinuousIntegrationName } from "@aee/decisions";
 import { runPilot } from "@aee/pilot";
 import {
   decideRepository,
@@ -555,6 +556,7 @@ async function decideEval(values: Record<string, unknown>): Promise<number> {
   const split =
     values.split === "dev" ||
     values.split === "holdout" ||
+    values.split === "fresh" ||
     values.split === "all"
       ? values.split
       : undefined;
@@ -613,9 +615,15 @@ async function decideCommand(
   });
 
   const required = result.verdicts.filter((verdict) => verdict.required);
+  const continuous = required.filter((verdict) =>
+    isContinuousIntegrationName(verdict.name),
+  );
+  const own = required.filter(
+    (verdict) => !isContinuousIntegrationName(verdict.name),
+  );
   const lines: string[] = [];
   lines.push(
-    `# ${result.repo}: configuration the application cannot start without\n`,
+    `# ${result.repo}: configuration whose absence stops the work that uses it\n`,
   );
   lines.push(
     `${result.cases} variables decided with ${result.model}, $${result.cost.toFixed(4)}.\n`,
@@ -623,10 +631,22 @@ async function decideCommand(
   lines.push(`## Required (${required.length})\n`);
   lines.push("| Variable | Probability | Files | The baseline said |");
   lines.push("| --- | --- | --- | --- |");
-  for (const verdict of required) {
+  for (const verdict of own) {
     lines.push(
       `| \`${verdict.name}\` | ${verdict.probability.toFixed(2)} | ${verdict.files.join(", ")} | ${verdict.baselineProbability.toFixed(2)}, ${verdict.baselineReason} |`,
     );
+  }
+  if (continuous.length > 0) {
+    lines.push(
+      `\n${continuous.length} more are named like the ones the continuous integration system sets, and a script refuses to run without them:\n`,
+    );
+    lines.push("| Variable | Probability | Files |");
+    lines.push("| --- | --- | --- |");
+    for (const verdict of continuous) {
+      lines.push(
+        `| \`${verdict.name}\` | ${verdict.probability.toFixed(2)} | ${verdict.files.join(", ")} |`,
+      );
+    }
   }
   lines.push("\n## Optional\n");
   lines.push("| Variable | Probability | The baseline said |");

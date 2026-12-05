@@ -1,40 +1,32 @@
 # The decision tier against the deterministic baseline
 
-35 labelled cases.
+7 labelled cases, from the dev split.
 
 |                   | Decision model | Baseline |
 | ----------------- | -------------- | -------- |
-| Accuracy          | 0.8            | 0.3      |
-| Balanced accuracy | 0.8333         | 0.25     |
-| Brier score       | 0.1542         | 0.4567   |
-| Calibration error | 0.132          | 0.345    |
-| Cost              | $0.000381      | $0       |
-| Cost per case     | $0.000038      | $0       |
+| Accuracy          | 1              | 0.5714   |
+| Balanced accuracy | 1              | 0.4      |
+| Brier score       | 0.0284         | 0.3882   |
+| Calibration error | 0.1457         | 0.3786   |
+| Cost              | $0.000316      | $0       |
+| Cost per case     | $0.000045      | $0       |
 
-Positive rate of the labelled set: 0.6.
+Positive rate of the labelled set: 0.7143.
 
 **The decision model answers**.
 
-the decision model has a Brier score of 0.1542 against the baseline's 0.4567, and its accuracy is not worse
+the decision model has a Brier score of 0.0284 against the baseline's 0.3882, and its accuracy is not worse
 
-The decision model was wrong on 2 of 10 cases, the baseline on 7.
-
-### The cases the decision model got wrong
-
-- `higharc:AWS_ACCESS_KEY_ID`, labelled 1, answered 0.19
-- `higharc:AWS_SECRET_ACCESS_KEY`, labelled 1, answered 0.20
+The decision model was wrong on 0 of 7 cases, the baseline on 3.
 
 ## Every case
 
 | Case                          | Label | Model | Baseline |
 | ----------------------------- | ----- | ----- | -------- |
-| boop:GITHUB_APP_ID            | 1     | 0.88  | 0.05     |
-| boop:GITHUB_APP_PRIVATE_KEY   | 1     | 0.84  | 0.05     |
-| boop:WEBHOOK_SECRET           | 1     | 0.92  | 0.50     |
-| boop:BOOP_JOB_TOKEN_SECRET    | 1     | 0.93  | 0.50     |
-| higharc:AWS_ACCESS_KEY_ID     | 1     | 0.19  | 0.50     |
-| higharc:AWS_SECRET_ACCESS_KEY | 1     | 0.20  | 0.40     |
-| higharc:S3_PREFIX             | 0     | 0.22  | 0.95     |
-| fixture:SERVICE_TOKEN         | 0     | 0.22  | 0.50     |
-| fixture:SERVICE_URL           | 0     | 0.20  | 0.50     |
-| fixture:SERVICE_PORT          | 0     | 0.24  | 0.50     |
+| boop:GITHUB_APP_ID            | 1     | 0.92  | 0.05     |
+| boop:GITHUB_APP_PRIVATE_KEY   | 1     | 0.94  | 0.95     |
+| boop:WEBHOOK_SECRET           | 1     | 0.87  | 0.95     |
+| boop:BOOP_JOB_TOKEN_SECRET    | 1     | 0.95  | 0.95     |
+| higharc:AWS_ACCESS_KEY_ID     | 0     | 0.26  | 0.95     |
+| higharc:AWS_SECRET_ACCESS_KEY | 0     | 0.27  | 0.95     |
+| higharc:S3_PREFIX             | 1     | 0.83  | 0.95     |

@@ -3,6 +3,10 @@ import path from "node:path";
 import { buildModel, type RepoModel } from "@aee/discover";
 import {
   baselineConfigVerdicts,
+  configEvidence,
+  refusesWithout,
+  rejectsWork,
+  warnsAndCarriesOn,
   decideConfigRequirements,
   measure,
   route,
@@ -23,7 +27,9 @@ export interface DecisionLabels {
     label: number;
     note?: string;
     /** Which split the case belongs to. The held-out split was not tuned on. */
-    split?: "dev" | "holdout";
+    split?: "dev" | "holdout" | "fresh";
+    /** The label was changed after the decision model had answered the case. */
+    relabelled?: boolean;
   }[];
 }
 
@@ -67,7 +73,7 @@ export async function evaluateDecisions(options: {
   apiKey: string;
   model: string;
   margin: number;
-  split?: "dev" | "holdout" | "all";
+  split?: "dev" | "holdout" | "fresh" | "all";
 }): Promise<{
   model: Measurement;
   baseline: Measurement;
@@ -76,6 +82,12 @@ export async function evaluateDecisions(options: {
   cases: LabelledCase[];
   modelProbabilities: number[];
   baselineProbabilities: number[];
+  /** The labelled cases that say required but whose evidence shows no refusal. */
+  missingRefusal: string[];
+  /** The cases whose label changed after the model had answered them. */
+  relabelled: string[];
+  /** The split that was measured. */
+  split: string;
 }> {
   const labels = JSON.parse(
     fs.readFileSync(options.labelsFile, "utf8"),
@@ -104,10 +116,13 @@ export async function evaluateDecisions(options: {
       throw new Error(
         `the labelled case ${entry.id} names a variable the repository does not read`,
       );
-    const evidence = variable.sites
-      .slice(0, 4)
-      .map((site) => `File ${site.file}, line ${site.line}:\n${site.context}`)
-      .join("\n\n");
+    // The measurement has to ask the question the same way the product does.
+    // The evidence below is the evidence composer, not a second copy of it.
+    const evidence = configEvidence({
+      name: entry.entity,
+      sites: variable.sites,
+      state: "",
+    });
     cases.push({
       id: entry.id,
       decision: labels.decision,
@@ -138,6 +153,22 @@ export async function evaluateDecisions(options: {
     (entry) => byName.get(entry.entity) ?? 0.5,
   );
 
+  // A label of one whose evidence shows the code warning and carrying on is a
+  // labelling error, not a model error. Two labels were wrong this way before
+  // the check existed: the server only warns about the missing credentials,
+  // and the label said required.
+  const missingRefusal = cases.filter((entry) => {
+    if (entry.label !== 1) return false;
+    const variable = variablesByCase.get(entry.id);
+    const sites = (variable?.sites ?? []).filter((site) => !site.testOnly);
+    if (sites.length === 0) return true;
+    const fails = sites.some(
+      (site) => refusesWithout(site) || rejectsWork(site),
+    );
+    if (fails) return false;
+    return sites.some((site) => warnsAndCarriesOn(site));
+  });
+
   const baseline = measure(cases, baselineProbabilities);
   const model = measure(cases, modelProbabilities, modelCost);
   const decision = route(labels.decision, model, baseline, options.margin);
@@ -149,6 +180,13 @@ export async function evaluateDecisions(options: {
     cases,
     modelProbabilities,
     baselineProbabilities,
+    missingRefusal: missingRefusal.map((entry) => entry.id),
+    relabelled: labels.cases
+      .filter(
+        (entry) => entry.relabelled && entry.split === (options.split ?? "all"),
+      )
+      .map((entry) => entry.id),
+    split: options.split ?? "all",
   };
 }
 
@@ -159,7 +197,12 @@ export function renderEvaluation(
 ): string {
   const lines: string[] = [];
   lines.push("# The decision tier against the deterministic baseline\n");
-  lines.push(`${labels.cases.length} labelled cases.\n`);
+  const splitName =
+    result.split === "all"
+      ? "the whole labelled set"
+      : `the ${result.split} split`;
+  lines.push(`${result.cases.length} labelled cases, from ${splitName}.\n`);
+  if (labels.note) lines.push(`> ${labels.note}\n`);
   lines.push("| | Decision model | Baseline |");
   lines.push("| --- | --- | --- |");
   lines.push(
@@ -196,6 +239,16 @@ export function renderEvaluation(
   lines.push(
     `\nThe decision model was wrong on ${modelWrong.length} of ${result.cases.length} cases, the baseline on ${baselineWrong.length}.\n`,
   );
+  if (result.missingRefusal.length > 0) {
+    lines.push(
+      `\n${result.missingRefusal.length} labelled case(s) say required but the evidence shows a warning and no refusal. Those labels are suspect: ${result.missingRefusal.join(", ")}.\n`,
+    );
+  }
+  if (result.relabelled.length > 0) {
+    lines.push(
+      `\n${result.relabelled.length} case(s) had their label changed after the model had already answered them: ${result.relabelled.join(", ")}.\n`,
+    );
+  }
   if (modelWrong.length > 0) {
     lines.push("### The cases the decision model got wrong\n");
     for (const entry of modelWrong) {

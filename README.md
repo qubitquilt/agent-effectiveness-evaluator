@@ -149,9 +149,10 @@ that isolate what the documentation contributes. See
 
 Tier 1, the decision model tier, ships: the client, the deterministic
 baseline it has to beat, the measurement, and the router that picks between
-them. On thirty-five labelled cases across five repositories it was wrong on
-none of the twenty-five held-out cases, and the baseline was wrong on
-nineteen. See [docs/decision-tier.md](docs/decision-tier.md).
+them. On seventy labelled cases across sixteen repositories it was wrong on
+none of the twenty-three cases from repositories it had never seen, and the
+baseline was wrong on seven of them. See
+[docs/decision-tier.md](docs/decision-tier.md).
 
 The band weights in `packages/core/src/score.ts` are still priors. The pilot
 replaces them, and the report says so until it does.

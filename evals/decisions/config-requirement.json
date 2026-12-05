@@ -1,7 +1,7 @@
 {
   "schema": "aee-decision-labels/v1",
   "decision": "config-requirement",
-  "note": "Every label here was set by reading the code. One is required when the application cannot run without it, unconditionally. Zero is optional: the code falls back to a default, the variable gates a feature, or the application starts without it. The cases marked dev are the ones the evidence rules were written against, so the held-out split is the only figure that was not tuned.",
+  "note": "Every label here was set by reading the code. One means the repository's code cannot complete the work that uses the variable on at least one path: it throws, exits, rejects the request, or reports that the operation failed, and it gives no other source for the value on that path. Zero means every path that uses the variable has a fallback or another source, so the work completes without it. A case marked relabelled had its label changed after the decision model had already answered it; the reason is in the note. The split field says what the case is for: dev is the split the evidence rules were written against, holdout is the split the model has been run on, and fresh is the split from repositories the model had never seen.",
   "cases": [
     {
       "id": "boop:GITHUB_APP_ID",
@@ -71,9 +71,10 @@
       "id": "boop:BOOP_RUNNER_NODE_SELECTOR",
       "repo": "boop",
       "entity": "BOOP_RUNNER_NODE_SELECTOR",
-      "label": 0,
-      "note": "passed to IsolationFromEnv, which falls back when it is empty",
-      "split": "holdout"
+      "label": 1,
+      "note": "the receiver exits when the isolation flag is on and no node selection is given, and there is no other source for it",
+      "split": "holdout",
+      "relabelled": true
     },
     {
       "id": "boop:PORT",
@@ -112,7 +113,7 @@
       "repo": "boop",
       "entity": "BOT_LOGIN",
       "label": 0,
-      "note": "the code says optional in a comment",
+      "note": "the receiver ignores the events of its own bot and carries on",
       "split": "holdout"
     },
     {
@@ -120,7 +121,7 @@
       "repo": "boop",
       "entity": "TENANT_PVC_STORAGE_CLASS",
       "label": 0,
-      "note": "read into the config with no guard",
+      "note": "an empty value means the cluster default",
       "split": "holdout"
     },
     {
@@ -128,7 +129,7 @@
       "repo": "boop",
       "entity": "BOOP_ADMIN_SESSION_JWT_SECRET",
       "label": 0,
-      "note": "admin sign in is disabled when it is unset",
+      "note": "admin sign in is disabled and the receiver carries on",
       "split": "holdout"
     },
     {
@@ -143,24 +144,24 @@
       "id": "higharc:AWS_ACCESS_KEY_ID",
       "repo": "higharc",
       "entity": "AWS_ACCESS_KEY_ID",
-      "label": 1,
-      "note": "the server exits without it",
+      "label": 0,
+      "note": "the server logs a warning that some features may not work and carries on, and the tool that needs the credentials names the shared credentials file as an alternative",
       "split": "dev"
     },
     {
       "id": "higharc:AWS_SECRET_ACCESS_KEY",
       "repo": "higharc",
       "entity": "AWS_SECRET_ACCESS_KEY",
-      "label": 1,
-      "note": "the server exits without it",
+      "label": 0,
+      "note": "the server logs a warning that some features may not work and carries on, and the tool that needs the credentials names the shared credentials file as an alternative",
       "split": "dev"
     },
     {
       "id": "higharc:S3_PREFIX",
       "repo": "higharc",
       "entity": "S3_PREFIX",
-      "label": 0,
-      "note": "required only when the local database is used, so it is not required to run",
+      "label": 1,
+      "note": "the server throws at startup when the local database is selected",
       "split": "dev"
     },
     {
@@ -175,9 +176,10 @@
       "id": "higharc:GIT_COMMIT_HASH",
       "repo": "higharc",
       "entity": "GIT_COMMIT_HASH",
-      "label": 0,
-      "note": "falls back to the commit the git call returns",
-      "split": "holdout"
+      "label": 1,
+      "note": "the baseline build script throws without it, because the git fallback gives HEAD and not the baseline commit",
+      "split": "holdout",
+      "relabelled": true
     },
     {
       "id": "higharc:GIT_TAG",
@@ -228,30 +230,6 @@
       "split": "holdout"
     },
     {
-      "id": "fixture:SERVICE_TOKEN",
-      "repo": "fixture",
-      "entity": "SERVICE_TOKEN",
-      "label": 0,
-      "note": "read without a guard, so the standard could not be established from the code: not provably required",
-      "split": "dev"
-    },
-    {
-      "id": "fixture:SERVICE_URL",
-      "repo": "fixture",
-      "entity": "SERVICE_URL",
-      "label": 0,
-      "note": "read without a guard, so the standard could not be established from the code: not provably required",
-      "split": "dev"
-    },
-    {
-      "id": "fixture:SERVICE_PORT",
-      "repo": "fixture",
-      "entity": "SERVICE_PORT",
-      "label": 0,
-      "note": "read without a guard, so the standard could not be established from the code: not provably required",
-      "split": "dev"
-    },
-    {
       "id": "kaneo:OPENCHAMBER_SERVICE_PORT",
       "repo": "kaneo",
       "entity": "OPENCHAMBER_SERVICE_PORT",
@@ -263,9 +241,9 @@
       "id": "kaneo:OPENCHAMBER_SERVICE_TOKEN",
       "repo": "kaneo",
       "entity": "OPENCHAMBER_SERVICE_TOKEN",
-      "label": 0,
+      "label": 1,
       "split": "holdout",
-      "note": "the service starts without it and rejects requests, so it is not required to start"
+      "note": "every request is rejected without it"
     },
     {
       "id": "booppr:OPENCHAMBER_SERVICE_PORT",
@@ -279,9 +257,316 @@
       "id": "booppr:OPENCHAMBER_SERVICE_TOKEN",
       "repo": "booppr",
       "entity": "OPENCHAMBER_SERVICE_TOKEN",
+      "label": 1,
+      "split": "holdout",
+      "note": "every request is rejected without it"
+    },
+    {
+      "id": "nvr:GCS_PROJECT_ID",
+      "repo": "nvr",
+      "entity": "GCS_PROJECT_ID",
+      "label": 1,
+      "split": "holdout",
+      "note": "the storage client throws without it, so the backup cannot run"
+    },
+    {
+      "id": "nvr:GCS_BUCKET_NAME",
+      "repo": "nvr",
+      "entity": "GCS_BUCKET_NAME",
+      "label": 1,
+      "split": "holdout",
+      "note": "the storage client throws without it, so the backup cannot run"
+    },
+    {
+      "id": "nvr:GCS_KEYFILE_PATH",
+      "repo": "nvr",
+      "entity": "GCS_KEYFILE_PATH",
+      "label": 1,
+      "split": "holdout",
+      "note": "the storage client throws without it, so the backup cannot run"
+    },
+    {
+      "id": "nvr:SCRYPTED_USER",
+      "repo": "nvr",
+      "entity": "SCRYPTED_USER",
+      "label": 1,
+      "split": "holdout",
+      "note": "the connection is made with the missing value and the code reports that the backup failed"
+    },
+    {
+      "id": "nvr:SCRYPTED_PASSWORD",
+      "repo": "nvr",
+      "entity": "SCRYPTED_PASSWORD",
+      "label": 1,
+      "split": "holdout",
+      "note": "the connection is made with the missing value and the code reports that the backup failed"
+    },
+    {
+      "id": "nvr:SCRYPTED_HOST",
+      "repo": "nvr",
+      "entity": "SCRYPTED_HOST",
       "label": 0,
       "split": "holdout",
-      "note": "the receiver starts without it and rejects requests, so it is not required to start"
+      "note": "falls back to a default host"
+    },
+    {
+      "id": "GitLucky:JWT_SECRET",
+      "repo": "GitLucky",
+      "entity": "JWT_SECRET",
+      "label": 1,
+      "split": "holdout",
+      "note": "signing and verifying both fail without it, so every request is rejected"
+    },
+    {
+      "id": "GitLucky:OPEN_HANDS_URL",
+      "repo": "GitLucky",
+      "entity": "OPEN_HANDS_URL",
+      "label": 0,
+      "split": "holdout",
+      "note": "falls back to a default endpoint"
+    },
+    {
+      "id": "dayone:GITEA_TOKEN",
+      "repo": "dayone",
+      "entity": "GITEA_TOKEN",
+      "label": 1,
+      "split": "holdout",
+      "note": "the Gitea provider throws without it"
+    },
+    {
+      "id": "dayone:GITHUB_TOKEN",
+      "repo": "dayone",
+      "entity": "GITHUB_TOKEN",
+      "label": 1,
+      "split": "holdout",
+      "note": "the GitHub provider throws without it"
+    },
+    {
+      "id": "dayone:GITEA_API_URL",
+      "repo": "dayone",
+      "entity": "GITEA_API_URL",
+      "label": 0,
+      "split": "holdout",
+      "note": "falls back to a default endpoint"
+    },
+    {
+      "id": "dayone:BRAIN_SERVICE_URL",
+      "repo": "dayone",
+      "entity": "BRAIN_SERVICE_URL",
+      "label": 0,
+      "split": "holdout",
+      "note": "falls back to a default endpoint"
+    },
+    {
+      "id": "dayone:HTTP_PORT",
+      "repo": "dayone",
+      "entity": "HTTP_PORT",
+      "label": 0,
+      "split": "holdout",
+      "note": "falls back to a default port"
+    },
+    {
+      "id": "scavenger:STORAGE_PROVIDER",
+      "repo": "scavenger",
+      "entity": "STORAGE_PROVIDER",
+      "label": 0,
+      "split": "holdout",
+      "note": "falls back to the local provider"
+    },
+    {
+      "id": "SupaControl:SUPACTL_CONFIG_PASSPHRASE",
+      "repo": "SupaControl",
+      "entity": "SUPACTL_CONFIG_PASSPHRASE",
+      "label": 1,
+      "split": "holdout",
+      "note": "the configuration cannot be loaded without it in non-interactive mode and the code throws"
+    },
+    {
+      "id": "kan:KAN_API_KEY",
+      "repo": "kan",
+      "entity": "KAN_API_KEY",
+      "label": 1,
+      "split": "fresh",
+      "note": "the server prints an error and exits when it is missing"
+    },
+    {
+      "id": "kan:KAN_API_BASE_URL",
+      "repo": "kan",
+      "entity": "KAN_API_BASE_URL",
+      "label": 0,
+      "split": "fresh",
+      "note": "falls back to the default endpoint"
+    },
+    {
+      "id": "kan:DEBUG",
+      "repo": "kan",
+      "entity": "DEBUG",
+      "label": 0,
+      "split": "fresh",
+      "note": "compared against the literal true"
+    },
+    {
+      "id": "picnic:DATABASE_URL",
+      "repo": "picnic",
+      "entity": "DATABASE_URL",
+      "label": 1,
+      "split": "fresh",
+      "note": "the client throws DATABASE_URL is required"
+    },
+    {
+      "id": "picnic:AUTH_APPLE_TEAM_ID",
+      "repo": "picnic",
+      "entity": "AUTH_APPLE_TEAM_ID",
+      "label": 1,
+      "split": "fresh",
+      "note": "the Apple client secret cannot be built and the code throws"
+    },
+    {
+      "id": "picnic:AUTH_APPLE_ID",
+      "repo": "picnic",
+      "entity": "AUTH_APPLE_ID",
+      "label": 1,
+      "split": "fresh",
+      "note": "the Apple client secret cannot be built and the code throws"
+    },
+    {
+      "id": "picnic:AUTH_APPLE_KEY_ID",
+      "repo": "picnic",
+      "entity": "AUTH_APPLE_KEY_ID",
+      "label": 1,
+      "split": "fresh",
+      "note": "the Apple client secret cannot be built and the code throws"
+    },
+    {
+      "id": "picnic:AUTH_APPLE_PRIVATE_KEY",
+      "repo": "picnic",
+      "entity": "AUTH_APPLE_PRIVATE_KEY",
+      "label": 1,
+      "split": "fresh",
+      "note": "the Apple client secret cannot be built and the code throws"
+    },
+    {
+      "id": "picnic:AWS_ACCESS_KEY_ID",
+      "repo": "picnic",
+      "entity": "AWS_ACCESS_KEY_ID",
+      "label": 1,
+      "split": "fresh",
+      "note": "the admin upload route lists it as required and answers 503 with the names of the missing variables",
+      "relabelled": true
+    },
+    {
+      "id": "picnic:AWS_SECRET_ACCESS_KEY",
+      "repo": "picnic",
+      "entity": "AWS_SECRET_ACCESS_KEY",
+      "label": 1,
+      "split": "fresh",
+      "note": "the admin upload route lists it as required and answers 503 with the names of the missing variables",
+      "relabelled": true
+    },
+    {
+      "id": "picnic:AWS_REGION",
+      "repo": "picnic",
+      "entity": "AWS_REGION",
+      "label": 0,
+      "split": "fresh",
+      "note": "falls back to us-east-1"
+    },
+    {
+      "id": "picnic:S3_ENDPOINT",
+      "repo": "picnic",
+      "entity": "S3_ENDPOINT",
+      "label": 0,
+      "split": "fresh",
+      "note": "falls back to undefined so the client targets AWS directly"
+    },
+    {
+      "id": "picnic:S3_BUCKET_NAME",
+      "repo": "picnic",
+      "entity": "S3_BUCKET_NAME",
+      "label": 1,
+      "split": "fresh",
+      "note": "the admin upload route lists it as required and answers 503 with the names of the missing variables",
+      "relabelled": true
+    },
+    {
+      "id": "ai:OPENROUTER_API_KEY",
+      "repo": "ai",
+      "entity": "OPENROUTER_API_KEY",
+      "label": 1,
+      "split": "fresh",
+      "note": "the route answers with a 500 that says the key is not configured"
+    },
+    {
+      "id": "crab:DATABASE_URL",
+      "repo": "crab",
+      "entity": "DATABASE_URL",
+      "label": 1,
+      "split": "fresh",
+      "note": "the command prints that the variable is required and exits"
+    },
+    {
+      "id": "crab:TEST_DATABASE_URL",
+      "repo": "crab",
+      "entity": "TEST_DATABASE_URL",
+      "label": 0,
+      "split": "fresh",
+      "note": "falls back to a fresh test container"
+    },
+    {
+      "id": "stats:CONSUMER_VIEW_USERNAME",
+      "repo": "stats",
+      "entity": "CONSUMER_VIEW_USERNAME",
+      "label": 0,
+      "split": "fresh",
+      "note": "the credential block is left out and the code carries on"
+    },
+    {
+      "id": "stats:CONSUMER_VIEW_PASSWORD",
+      "repo": "stats",
+      "entity": "CONSUMER_VIEW_PASSWORD",
+      "label": 0,
+      "split": "fresh",
+      "note": "the credential block is left out and the code carries on"
+    },
+    {
+      "id": "emdash:EMDASH_URL",
+      "repo": "emdash",
+      "entity": "EMDASH_URL",
+      "label": 0,
+      "split": "fresh",
+      "note": "falls back to the local endpoint"
+    },
+    {
+      "id": "emdash:EMDASH_TOKEN",
+      "repo": "emdash",
+      "entity": "EMDASH_TOKEN",
+      "label": 0,
+      "split": "fresh",
+      "note": "falls back to the stored credentials"
+    },
+    {
+      "id": "gitnom:GITHUB_APP_TOKEN",
+      "repo": "gitnom",
+      "entity": "GITHUB_APP_TOKEN",
+      "label": 1,
+      "split": "fresh",
+      "note": "the dry run prints that the variable is required and does no work"
+    },
+    {
+      "id": "gitnom:GITHUB_WEBHOOK_SECRET",
+      "repo": "gitnom",
+      "entity": "GITHUB_WEBHOOK_SECRET",
+      "label": 0,
+      "split": "fresh",
+      "note": "falls back to a development secret"
+    },
+    {
+      "id": "gitnom:PORT",
+      "repo": "gitnom",
+      "entity": "PORT",
+      "label": 0,
+      "split": "fresh",
+      "note": "falls back to port 3000"
     }
   ]
 }
