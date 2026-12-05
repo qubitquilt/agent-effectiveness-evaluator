@@ -135,6 +135,7 @@ set grows.
 - [docs/calibration.md](docs/calibration.md) - the calibration set and thresholds
 - [docs/architecture.md](docs/architecture.md) - the package layout and the decisions behind it
 - [docs/pilot-protocol.md](docs/pilot-protocol.md) - the Tier 2 experiment that replaces the priors
+- [docs/tickets.md](docs/tickets.md) - the work that is not done, ordered by what blocks the rest
 - [AGENTS.md](AGENTS.md) - the rules for working in this repository
 
 ## Configuration
