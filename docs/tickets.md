@@ -32,12 +32,6 @@ The list is ordered by what blocks the rest.
 | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | [#23](https://github.com/qubitquilt/agent-effectiveness-evaluator/issues/23) | Three rows of the not-built table in `docs/README.md` describe features that ship.                   |
 
-## What is blocked right now
-
-| Issue                                                                        | What it is                                                                                                                        |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| [#20](https://github.com/qubitquilt/agent-effectiveness-evaluator/issues/20) | The Dependabot pull request that bumps TypeScript to 7.0 fails the lint job, because `typescript-eslint` does not support it yet. |
-
 ## What is wanted but not owed
 
 | Issue                                                                        | What it is                                                                                                           |
