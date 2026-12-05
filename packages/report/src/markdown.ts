@@ -172,5 +172,20 @@ export function renderMarkdown(scorecard: Scorecard): string {
     ),
   );
 
+  const decision = scorecard.calibration.decisionEvidence;
+  if (decision) {
+    out.push("\n## Decision tier\n");
+    out.push(
+      line(
+        `The ${decision.answeredBy === "model" ? "decision model" : "deterministic baseline"} answered, chosen by the ${decision.routedBy}.`,
+      ),
+    );
+    out.push(
+      line(
+        `${decision.documented} of the ${decision.required} configuration variables the code cannot run without are documented. The model was ${decision.model}, and the decision cost $${decision.cost.toFixed(4)}.`,
+      ),
+    );
+  }
+
   return out.join("\n");
 }

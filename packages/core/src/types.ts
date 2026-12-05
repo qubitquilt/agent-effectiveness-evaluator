@@ -37,6 +37,7 @@ export type CheckId =
   | "path-missing-rate"
   | "path-ambiguous-rate"
   | "env-documented"
+  | "env-required-documented"
   | "setup-commands-resolve"
   | "build-test-targets"
   | "lint-command-declared"
@@ -185,5 +186,20 @@ export interface CalibrationInfo {
     successRate: number;
     surfaceCoverage: number;
     documentationContribution: number | null;
+  };
+  /** What the decision tier measured, when it was merged into the score. */
+  decisionEvidence?: {
+    /** The model that was asked. */
+    model: string;
+    /** Who answered. */
+    answeredBy: "model" | "baseline";
+    /** How the answerer was chosen. */
+    routedBy: "labelled set" | "default";
+    /** The configuration variables the code cannot run without. */
+    required: number;
+    /** The ones of those that are documented. */
+    documented: number;
+    /** The cost of the decision, in dollars. */
+    cost: number;
   };
 }
