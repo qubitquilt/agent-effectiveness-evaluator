@@ -22,8 +22,11 @@ import {
 } from "@aee/probe";
 import {
   buildScorecard,
+  decisionChecksFromReport,
   probeChecksFromReport,
   renderMarkdown,
+  type DecisionEvidence,
+  type DecisionReportLike,
   type ProbeEvidence,
   type ProbeReportLike,
 } from "@aee/report";
@@ -35,13 +38,14 @@ const HELP = `aee - agent effectiveness evaluator
 
 Usage:
   aee scan <repo> [--json <file>] [--md <file>]      Scan a repository and write a scorecard
+  aee scan <repo> --decisions <file>                 Scan a repository with the decision tier merged in
   aee report <report.json> [--md <file>]            Re-render a scorecard as Markdown
   aee diff <repo> --baseline <file>                 Compare a scan against a committed baseline
   aee baseline <repo> --out <file>                  Write a baseline for CI to diff against
   aee probe <repo> [--suite <file>] [--model <id>]  Run a probe suite against an agent
   aee pilot <repo> [--suite <file>] [--model <id>]  Run a probe suite once per documentation arm
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
-  aee decide <repo>                              Decide which configuration variables are required
+  aee decide <repo> [--json <file>]            Decide which configuration variables are required
   aee decide-eval --labels <file> --repo <name=path> Measure the decision model against the baseline
 
 Options:
@@ -51,6 +55,8 @@ Options:
   --out <file>       Where to write the baseline or the probe suite
   --fixtures <dir>   The fixture directory (default: evals/fixtures)
   --suite <file>     A probe suite (default: the probes the repository can answer alone)
+  --decisions <file> A decision report to merge into the scorecard
+  --labels <file>    A labelled decision set, used to choose who answers
   --model <id>       The model, in the provider/model form the agent expects
   --limit <n>        Stop after n probes
   --repeat <n>       Run the suite n times per arm and report the spread
@@ -110,18 +116,23 @@ function scanRepository(
   root: string,
   toolRoot: string,
   probeEvidence?: ProbeEvidence | null,
+  decisionEvidence?: DecisionEvidence | null,
 ) {
   const absolute = path.resolve(root);
   const repo = buildModel(absolute);
   const thresholds = loadThresholds(toolRoot);
   const analysis = runStaticAnalysis(repo, thresholds);
+  const extraChecks = [
+    ...(probeEvidence ? probeEvidence.checks : []),
+    ...(decisionEvidence ? decisionEvidence.checks : []),
+  ];
   const scorecard = buildScorecard({
     repo,
     analysis,
     thresholds,
     calibrationSet: "qubitquilt-18",
     calibrationSize: 18,
-    ...(probeEvidence ? { extraChecks: probeEvidence.checks } : {}),
+    ...(extraChecks.length > 0 ? { extraChecks } : {}),
   });
   if (probeEvidence) {
     scorecard.calibration.probeEvidence = {
@@ -132,7 +143,36 @@ function scanRepository(
       documentationContribution: probeEvidence.contribution,
     };
   }
+  if (decisionEvidence) {
+    scorecard.calibration.decisionEvidence = {
+      model: decisionEvidence.model,
+      answeredBy: decisionEvidence.answeredBy,
+      routedBy: decisionEvidence.routedBy,
+      required: decisionEvidence.required,
+      documented: decisionEvidence.documented,
+      cost: decisionEvidence.cost,
+    };
+  }
   return scorecard;
+}
+
+/**
+ * Read a decision report and turn it into the check it fills.
+ *
+ * The artifact is read, not recomputed, so a scan is reproducible and a
+ * decision cost money once. A report about another repository is refused by
+ * the check builder.
+ */
+function decisionEvidenceFrom(
+  file: string | undefined,
+  root: string,
+): DecisionEvidence | null {
+  if (!file || !fs.existsSync(file)) return null;
+  const repo = buildModel(path.resolve(root));
+  const report = JSON.parse(
+    fs.readFileSync(file, "utf8"),
+  ) as DecisionReportLike;
+  return decisionChecksFromReport(report, repo);
 }
 
 function scan(
@@ -151,7 +191,16 @@ function scan(
           loadThresholds(toolRoot),
         )
       : null;
-  const scorecard = scanRepository(root, toolRoot, probeEvidence);
+  const decisionEvidence = decisionEvidenceFrom(
+    typeof values.decisions === "string" ? values.decisions : undefined,
+    root,
+  );
+  const scorecard = scanRepository(
+    root,
+    toolRoot,
+    probeEvidence,
+    decisionEvidence,
+  );
   if (typeof values.json === "string") {
     fs.writeFileSync(values.json, `${JSON.stringify(scorecard, null, 2)}\n`);
   }
@@ -200,7 +249,16 @@ function baseline(
           loadThresholds(toolRoot),
         )
       : null;
-  const scorecard = scanRepository(root, toolRoot, probeEvidence);
+  const decisionEvidence = decisionEvidenceFrom(
+    typeof values.decisions === "string" ? values.decisions : undefined,
+    root,
+  );
+  const scorecard = scanRepository(
+    root,
+    toolRoot,
+    probeEvidence,
+    decisionEvidence,
+  );
   const target =
     typeof values.out === "string"
       ? values.out
@@ -586,8 +644,13 @@ async function decideEval(values: Record<string, unknown>): Promise<number> {
 }
 
 /**
- * Decide which of a repository's configuration variables the application
- * cannot start without.
+ * Decide which of a repository's configuration variables the code cannot run
+ * without.
+ *
+ * With a labelled set, the answerer is chosen by measurement: the decision
+ * model answers only when it beats the deterministic baseline. Without one,
+ * the model answers and the artifact says the answerer was chosen by default
+ * rather than by a router.
  */
 async function decideCommand(
   root: string,
@@ -607,10 +670,57 @@ async function decideCommand(
   const model =
     typeof values.model === "string" ? values.model : "typesafe/jev-1.14";
   const limit = values.limit !== undefined ? Number(values.limit) : undefined;
+  const margin =
+    typeof values.margin === "string" ? Number(values.margin) : 0.02;
+
+  // The router runs first, so the answerer is known before the repository
+  // costs anything.
+  let answeredBy: "model" | "baseline" = "model";
+  let routedBy: "labelled set" | "default" = "default";
+  const labelsFile = typeof values.labels === "string" ? values.labels : null;
+  if (labelsFile) {
+    const repos = parseRepoMappings(
+      Array.isArray(values.repo) ? (values.repo as string[]) : [],
+    );
+    const evaluation = await evaluateDecisions({
+      labelsFile,
+      repos,
+      apiKey,
+      model,
+      margin,
+    });
+    answeredBy = evaluation.use;
+    routedBy = "labelled set";
+    const out =
+      typeof values.out === "string" ? values.out : "aee-decision-report.md";
+    const evaluationOut = path.join(
+      path.dirname(path.resolve(out)),
+      "aee-decision-evaluation.md",
+    );
+    fs.writeFileSync(
+      evaluationOut,
+      renderEvaluation(evaluation, {
+        schema: "aee-decision-labels/v1",
+        decision: "config-requirement",
+        cases: evaluation.cases.map((entry) => ({
+          id: entry.id,
+          repo: entry.id.split(":")[0] ?? "",
+          entity: entry.entity,
+          label: entry.label,
+        })),
+      }),
+    );
+    process.stdout.write(
+      `${evaluation.reason}\nevaluation: ${evaluationOut}\n`,
+    );
+  }
+
   const result = await decideRepository({
     repoPath: root,
     apiKey,
     model,
+    answeredBy,
+    routedBy,
     ...(limit ? { limit } : {}),
   });
 
@@ -626,8 +736,9 @@ async function decideCommand(
     `# ${result.repo}: configuration whose absence stops the work that uses it\n`,
   );
   lines.push(
-    `${result.cases} variables decided with ${result.model}, $${result.cost.toFixed(4)}.\n`,
+    `${result.variables} variables decided by the ${result.answeredBy === "model" ? "decision model" : "deterministic baseline"} (${result.model}), $${result.cost.toFixed(4)}.\n`,
   );
+  lines.push(`The answerer was chosen by the ${result.routedBy}.\n`);
   lines.push(`## Required (${required.length})\n`);
   lines.push("| Variable | Probability | Files | The baseline said |");
   lines.push("| --- | --- | --- | --- |");
@@ -660,6 +771,10 @@ async function decideCommand(
   const out =
     typeof values.out === "string" ? values.out : "aee-decision-report.md";
   fs.writeFileSync(out, lines.join("\n"));
+  if (typeof values.json === "string") {
+    fs.writeFileSync(values.json, `${JSON.stringify(result, null, 2)}\n`);
+    process.stdout.write(`decisions: ${values.json}\n`);
+  }
   process.stdout.write(`${lines.join("\n")}\nreport: ${out}\n`);
   return 0;
 }

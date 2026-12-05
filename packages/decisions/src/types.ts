@@ -58,3 +58,47 @@ export interface DecisionClient {
   readonly model: string;
   decide(request: DecisionRequest): Promise<DecisionResult>;
 }
+
+/**
+ * The artifact the decision tier writes and the scorecard reads.
+ *
+ * It carries the verdicts and the answerer, because a verdict without the
+ * answerer is not a measurement: the reader has to know whether the decision
+ * model or the deterministic baseline made the call.
+ */
+export interface DecisionReport {
+  schema: "aee-decisions/v1";
+  /** The repository the verdicts are about. */
+  repo: string;
+  /** Which decision was made. */
+  decision: DecisionName;
+  /** The model that was asked. */
+  model: string;
+  /** Who answered. */
+  answeredBy: "model" | "baseline";
+  /** How the answerer was chosen. */
+  routedBy: "labelled set" | "default";
+  /** The number of variables the decision was made about. */
+  variables: number;
+  /** The cost of the decision, in dollars. */
+  cost: number;
+  verdicts: DecisionVerdict[];
+}
+
+/** One verdict, with the deterministic baseline's answer beside it. */
+export interface DecisionVerdict {
+  /** The thing the decision was about. */
+  name: string;
+  /** The probability that it is required. */
+  probability: number;
+  /** Whether the answer is yes. */
+  required: boolean;
+  /** The files that read it. */
+  files: string[];
+  /** Why the answerer decided. */
+  reason: string;
+  /** The deterministic baseline's probability. */
+  baselineProbability: number;
+  /** Why the baseline decided. */
+  baselineReason: string;
+}

@@ -170,6 +170,18 @@ refusal anywhere, is a labelling error rather than a model error. The
 evaluation names those cases and asks for a second reading. It caught two
 wrong labels before it existed.
 
+## The answerer is chosen by measurement
+
+The artifact carries the answerer and how the answerer was chosen, because a
+verdict without an answerer is not a measurement.
+
+`aee decide <repo> --labels <file>` measures the labelled set first, and the
+router picks between the decision model and the deterministic baseline. When
+the baseline wins, the repository costs nothing: the baseline reads the code.
+On the current labelled set the model wins, so the model answers, and the
+artifact says the answerer was chosen by the labelled set rather than by
+default.
+
 ## What is not built
 
 The tier answers one decision: whether a configuration variable is required.

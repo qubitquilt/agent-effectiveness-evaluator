@@ -10,26 +10,27 @@ Two rules apply to every check.
 
 ## Summary
 
-| Check                    | Pillar        | Band   | Level gate | Applies when                                         |
-| ------------------------ | ------------- | ------ | ---------- | ---------------------------------------------------- |
-| `entry-present`          | orientation   | repo   | 1          | Always                                               |
-| `agent-entry-file`       | orientation   | repo   | none       | Always                                               |
-| `entry-size`             | orientation   | always | none       | At least one agent entry file exists                 |
-| `entry-duplication`      | orientation   | always | none       | More than one agent entry file exists                |
-| `entry-reachability`     | orientation   | always | 4          | At least one root entry exists                       |
-| `link-integrity-always`  | accuracy      | always | 2          | At least one root entry exists                       |
-| `link-anchor-always`     | accuracy      | always | 5          | At least one root entry exists                       |
-| `path-missing-always`    | accuracy      | always | 2          | At least one root entry exists                       |
-| `command-claim-always`   | accuracy      | always | 3          | At least one root entry exists                       |
-| `path-missing-rate`      | accuracy      | active | none       | At least one path claim in the repository            |
-| `path-ambiguous-rate`    | accuracy      | active | none       | At least one path claim in the repository            |
-| `env-documented`         | accuracy      | repo   | 5          | At least one configuration variable in non-test code |
-| `setup-commands-resolve` | actionability | active | 3          | Always                                               |
-| `build-test-targets`     | actionability | repo   | 3          | Always                                               |
-| `lint-command-declared`  | actionability | repo   | none       | Always                                               |
-| `service-documented`     | coverage      | repo   | 4          | At least one service                                 |
-| `surface-documented`     | coverage      | repo   | 4          | At least one package surface                         |
-| `assumption-register`    | coverage      | repo   | none       | Always                                               |
+| Check                     | Pillar        | Band   | Level gate | Applies when                                         |
+| ------------------------- | ------------- | ------ | ---------- | ---------------------------------------------------- |
+| `entry-present`           | orientation   | repo   | 1          | Always                                               |
+| `agent-entry-file`        | orientation   | repo   | none       | Always                                               |
+| `entry-size`              | orientation   | always | none       | At least one agent entry file exists                 |
+| `entry-duplication`       | orientation   | always | none       | More than one agent entry file exists                |
+| `entry-reachability`      | orientation   | always | 4          | At least one root entry exists                       |
+| `link-integrity-always`   | accuracy      | always | 2          | At least one root entry exists                       |
+| `link-anchor-always`      | accuracy      | always | 5          | At least one root entry exists                       |
+| `path-missing-always`     | accuracy      | always | 2          | At least one root entry exists                       |
+| `command-claim-always`    | accuracy      | always | 3          | At least one root entry exists                       |
+| `path-missing-rate`       | accuracy      | active | none       | At least one path claim in the repository            |
+| `path-ambiguous-rate`     | accuracy      | active | none       | At least one path claim in the repository            |
+| `env-documented`          | accuracy      | repo   | 5          | At least one configuration variable in non-test code |
+| `env-required-documented` | accuracy      | repo   | none       | A decision report for the repository is merged in    |
+| `setup-commands-resolve`  | actionability | active | 3          | Always                                               |
+| `build-test-targets`      | actionability | repo   | 3          | Always                                               |
+| `lint-command-declared`   | actionability | repo   | none       | Always                                               |
+| `service-documented`      | coverage      | repo   | 4          | At least one service                                 |
+| `surface-documented`      | coverage      | repo   | 4          | At least one package surface                         |
+| `assumption-register`     | coverage      | repo   | none       | Always                                               |
 
 The band column is the exposure weight the score applies. It is the weight of the class of defect, not of the document the instance happened to sit in.
 
@@ -270,6 +271,27 @@ Variables that belong to the machine rather than to the application are excluded
 The check fails when any variable is undocumented. The detail reports the undocumented count, the total, and the percentage. At 50 percent undocumented the check becomes a blocker, because setup cannot be completed.
 
 **What a failure means for an agent.** The agent cannot start the service, so it cannot run the tests, so it cannot check its own change. It either reports the task as blocked or guesses a value.
+
+## `env-required-documented`
+
+|                     |                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------- |
+| Pillar              | accuracy                                                                        |
+| Band                | repo                                                                            |
+| Level gate          | none                                                                            |
+| Applies when        | A decision report for the repository is merged into the scan                    |
+| Denominator         | The configuration variables the decision tier says the code cannot run without. |
+| Severity on failure | blocker, one finding per undocumented variable                                  |
+
+**Pass condition.** Every configuration variable the decision tier says is required is either declared in an `.env.example`, `.env.sample`, or `.env.template` file, or mentioned by name in the concatenated documentation text.
+
+The check does not exist in a scan without a decision report. The static tier cannot tell a required variable from an optional one, and it says so: it counts all of them. This check is the decision tier's contribution, and it is the one place where the two meet.
+
+**Where the answer comes from.** The decision report carries the verdicts and the answerer, because a verdict without an answerer is not a measurement. The report also says how the answerer was chosen: by the labelled set, when the router ran, or by default, when it did not. The decision tier answers with the model only when the model measurably beats the deterministic baseline on the labelled set, and the baseline answers when it does not.
+
+**No threshold is invented here.** The pass condition is absolute, the same rule the static check uses: every required variable is documented. The calibration set produced the thresholds for the ratios, and this check does not carry a ratio.
+
+**What a failure means for an agent.** The agent follows the documentation, sets up the environment, and the work stops because a variable nobody wrote down was missing. Unlike the static check, this one names the variables and the files that read them, so the finding says what to write down and where.
 
 ## `setup-commands-resolve`
 
