@@ -24,6 +24,7 @@ This file holds the always-on rules for working in this repository.
    [probe](packages/probe/README.md),
    [driver-opencode](packages/driver-opencode/README.md),
    [pilot](packages/pilot/README.md),
+   [decisions](packages/decisions/README.md),
    [cli](packages/cli/README.md).
 
 ## Boundaries
@@ -64,6 +65,14 @@ not run.
 - **A decision model earns its seat or loses it.** The decision tier answers
   only when it beats the deterministic baseline on a labelled set, and the
   report says which one answered.
+- **A label is set by reading every site of the thing, not the first file.**
+  The labelling standard for the decision tier is in
+  [docs/decision-tier.md](docs/decision-tier.md), and it says what the code
+  does on every path. A label that was read off the first file is a guess,
+  and a guess is not a measurement.
+- **A label that changed after the model answered it is disclosed.** The
+  labelled file marks those cases, the report names them, and the doc lists
+  what they were and what they are.
 - **The gold answer of a probe comes from the code.** A probe whose answer
   lives in the documentation would grade the documentation against itself.
 - **A probe question has exactly one defensible answer.** A question with two
