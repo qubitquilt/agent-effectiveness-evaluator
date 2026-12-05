@@ -12,6 +12,7 @@ AEE (agent effectiveness evaluator) measures how much of a repository an AI agen
 | [decision-api.md](decision-api.md)     | The Tier 1 decision tier: the verified API, the measured cost, the calibration evidence, and the rule that governs it.                                                      |
 | [decision-tier.md](decision-tier.md)   | The decision tier as measured: the labelling standard, the three splits and their numbers, the evidence rules, the relabelled cases, and what it found in higharc.          |
 | [claim-truth.md](claim-truth.md)       | The claim truth decision: the documented defaults the code answers, the measurement that says the model lost, and the two documentation errors it found.                    |
+| [tickets.md](tickets.md)               | The work that is not done, ordered by what blocks the rest, with the measurement behind each item.                                                                          |
 | [architecture.md](architecture.md)     | Package layout, data flow, report schema, CLI surface, and the design decisions behind them.                                                                                |
 
 ## What works today
