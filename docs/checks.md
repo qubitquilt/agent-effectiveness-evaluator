@@ -424,20 +424,21 @@ The link cascade is different, and the difference is deliberate. A markdown link
 
 A backticked value is only treated as a path claim when it passes this grammar. Each exclusion was added after a measured false positive on the calibration set, and the `no-false-positives` fixture holds all of them at once so a change to the grammar that lets one through fails the evaluation suite.
 
-| Excluded                               | Example                                                                                                           | Rule                                                                       |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Glob patterns                          | `packages/*/README.md`                                                                                            | The value contains `*`, `?`, `~`, `<`, `>`, `{`, or `}`.                   |
-| URL routes                             | `/api/v1/users`                                                                                                   | The value starts with `/`, or contains `://`.                              |
-| Absolute paths                         | `/etc/hosts`                                                                                                      | The value starts with `/`.                                                 |
-| Package names                          | `@acme/design-system`                                                                                             | The value starts with `@`.                                                 |
-| Bracketed routes                       | `app/[id]/page.tsx`                                                                                               | The value contains `[`.                                                    |
-| Placeholder values                     | `apps/<name>/index.ts`                                                                                            | The value contains `<` or `>`.                                             |
-| Bare extensions                        | `.js`                                                                                                             | The value has no stem before the dot.                                      |
-| A name repeated inside one document    | the same module name written twice                                                                                | The basename appears in more than one backtick span in that document.      |
-| Shell variables and parent paths       | `$HOME`, `../shared`                                                                                              | The value contains `$` or `..`.                                            |
-| Values with spaces                     | `the quick brown.ts`                                                                                              | The value contains a space.                                                |
-| Unknown extensions                     | `notes.xyz`                                                                                                       | The extension is not in the known extension list.                          |
-| Documents belonging to a vendored tool | `.bmad-core/`, `.kilocode/`, `.claude/`, `.cursor/`, `.windsurf/`, `.openhands/`, `.opencode/cache/`, `.specify/` | The document is not read at all. Its links point at the tool's own layout. |
+| Excluded                               | Example                                                                                                           | Rule                                                                                               |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Glob patterns                          | `packages/*/README.md`                                                                                            | The value contains `*`, `?`, `~`, `<`, `>`, `{`, or `}`.                                           |
+| URL routes                             | `/api/v1/users`                                                                                                   | The value starts with `/`, or contains `://`.                                                      |
+| Absolute paths                         | `/etc/hosts`                                                                                                      | The value starts with `/`.                                                                         |
+| Package names                          | `@acme/design-system`                                                                                             | The value starts with `@`.                                                                         |
+| Bracketed routes                       | `app/[id]/page.tsx`                                                                                               | The value contains `[`.                                                                            |
+| Placeholder values                     | `apps/<name>/index.ts`                                                                                            | The value contains `<` or `>`.                                                                     |
+| Bare extensions                        | `.js`                                                                                                             | The value has no stem before the dot.                                                              |
+| A name repeated inside one document    | the same module name written twice                                                                                | The basename appears in more than one backtick span in that document.                              |
+| Shell variables and parent paths       | `$HOME`, `../shared`                                                                                              | The value contains `$` or `..`.                                                                    |
+| Values with spaces                     | `the quick brown.ts`                                                                                              | The value contains a space.                                                                        |
+| Unknown extensions                     | `notes.xyz`                                                                                                       | The extension is not in the known extension list.                                                  |
+| Markdown link labels                   | ``[`resources/persona.md`](./persona.md)``                                                                        | The backtick span is inside a link label. The label names the link, and the href is the reference. |
+| Documents belonging to a vendored tool | `.bmad-core/`, `.kilocode/`, `.claude/`, `.cursor/`, `.windsurf/`, `.openhands/`, `.opencode/cache/`, `.specify/` | The document is not read at all. Its links point at the tool's own layout.                         |
 
 Two more rules govern what is read as a document in the first place. A nested checkout inside the repository is a different repository, and its files are skipped. A document under `audits/`, `docs/plans/`, `docs/adrs/`, `docs/retros/`, `docs/references/`, or a `docs/bench-eval-` or `docs/competitive-landscape.md` file describes history, and it lands in the archive band.
 
@@ -465,8 +466,12 @@ Commands are collected from shell-like fenced blocks and from inline backtick sp
 
 A compound line is several commands. `cd repo && pnpm run build` says two things, and each segment is verified on its own, so one unresolvable segment does not hide behind a resolvable one.
 
+A subshell is one command group. `(source .env.local && make local-run)` holds two commands, and the parenthesis belongs to neither of them. The separators only split at parenthesis depth zero, so the group stays whole until it is opened up, and the target of the command inside it is `local-run` and not `local-run)`.
+
 ## Files excluded from the walk
 
-The repository walk skips build output, dependency trees, VCS data, and nested checkouts. The skip list is fixed: `node_modules`, `.git`, `.worktrees`, `worktrees`, `dist`, `build`, `.next`, `.turbo`, `target`, `vendor`, `.venv`, `venv`, `__pycache__`, `coverage`, `.output`, `.cache`, `.yarn`, `.pnpm-store`, `.svelte-kit`, `out`, `.gradle`, `.terraform`, `bower_components`.
+The repository walk skips build output, dependency trees, VCS data, and nested checkouts. The skip list is fixed: `node_modules`, `.git`, `.worktrees`, `worktrees`, `.aee`, `dist`, `build`, `.next`, `.turbo`, `target`, `vendor`, `.venv`, `venv`, `__pycache__`, `coverage`, `.output`, `.cache`, `.yarn`, `.pnpm-store`, `.svelte-kit`, `out`, `.gradle`, `.terraform`, `bower_components`.
+
+`.aee` holds the artifacts this tool writes. A repository that commits its own scorecard must not be measured against that scorecard, or the tool measures its own output and the score never settles.
 
 The walk returns files in sorted order, so the same repository state always produces the same model and the same digest.

@@ -28,8 +28,8 @@ These are the values in `evals/thresholds.json`, with the provenance string the 
 
 | Threshold             | Value | Provenance                                                                                  |
 | --------------------- | ----- | ------------------------------------------------------------------------------------------- |
-| `pathMissingPer1k`    | 320   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-03)             |
-| `pathAmbiguousPer1k`  | 114   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-03)             |
+| `pathMissingPer1k`    | 320   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-05)             |
+| `pathAmbiguousPer1k`  | 114   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-05)             |
 | `entryMinLines`       | 15    | measured root document sizes: median 107 lines, largest 300 across the calibration set      |
 | `entryMaxLines`       | 300   | measured root document sizes: median 107 lines, largest 300 across the calibration set      |
 | `entryDuplicateRatio` | 0.9   | overlap coefficient; SupaControl CLAUDE.md and GEMINI.md measured at 99.3 percent identical |
@@ -37,16 +37,20 @@ These are the values in `evals/thresholds.json`, with the provenance string the 
 
 The two entry line bounds share one provenance key, `entryLines`, and the Markdown report prints them as one row.
 
+The two rate thresholds were first derived on 2026-12-03 and re-derived on 2026-12-05 after the path label and command group fixes, with the same rule and the same values. `pnpm calibrate` runs the measurement and prints the per-repository distribution, the percentile, and the score of every repository under the thresholds it derives.
+
+The percentile is the value at the rank `floor(0.75 * n)`, one-based, so the threshold is always a value that was measured. With eighteen repositories the rank is the thirteenth, and the threshold is the thirteenth smallest value in the set.
+
 The CLI reads this file through `loadThresholds` in `packages/cli/src/thresholds.ts`, which merges the file over the built-in defaults from `defaultThresholds()` in `packages/core/src/score.ts`. The built-in defaults hold 273 and 15 for the two rate thresholds, and they apply only when `evals/thresholds.json` is missing. The shipped file wins in every normal run, which means the built-in numbers are a fallback, not a second calibration.
 
 ## The measured scores
 
-These are the scores the 18 calibration repositories scored on 2026-12-03, with the thresholds in the table above in force.
+These are the scores the 18 calibration repositories scored on 2026-12-05, with the thresholds in the table above in force.
 
 | Repository               | Score | Level |
 | ------------------------ | ----- | ----- |
-| boop                     | 78    | L1    |
-| wave-1-finding-identity  | 78    | L1    |
+| boop                     | 87    | L3    |
+| wave-1-finding-identity  | 87    | L3    |
 | pixel-quest              | 77    | L1    |
 | openchamber-booppr       | 76    | L4    |
 | openchamber-kaneo        | 76    | L4    |
@@ -57,14 +61,16 @@ These are the scores the 18 calibration repositories scored on 2026-12-03, with 
 | booppr-web               | 65    | L1    |
 | career-canvas            | 65    | L2    |
 | ai-investment-calculator | 61    | L1    |
-| dayone-monorepo          | 58    | L2    |
 | chore-tracker            | 57    | L1    |
 | runpacks                 | 56    | L2    |
 | mindful-mosaic           | 54    | L1    |
 | nvr-backup               | 54    | L1    |
+| dayone-monorepo          | 53    | L2    |
 | simple-scavenger-hunt    | 43    | L1    |
 
-Derived from the table above: the lowest score is 43, the highest is 78, the mean is 65.4, and the median is 67. The spread matters more than the mean. A 35-point gap means the tool separates a well-documented repository from a poorly documented one, which is the behaviour it needs to rank work.
+Derived from the table above: the lowest score is 43, the highest is 87, the mean is 66.1, and the median is 67. The spread matters more than the mean. A 44-point gap means the tool separates a well-documented repository from a poorly documented one, which is the behaviour it needs to rank work.
+
+Two repositories moved when the path label and command group fixes landed: `boop` went from 78 to 87 and `wave-1-finding-identity` went from 78 to 87. Both carried the same two false positives, the same defect class in two repositories. The thresholds did not move, because the fixes change the per-repository rates without changing where the distribution falls.
 
 The score is a statement about the documentation, not about how an agent behaves on it. The agent behaviour tier has not run. See [pilot-protocol.md](pilot-protocol.md).
 
@@ -194,15 +200,17 @@ size of the effect is not something this report claims to know.
 
 The calibration run produced the concrete findings that the thresholds were derived against, and several of them are the reason the tool exists.
 
-| Repository    | Measured finding                                                                                                                        |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| SupaControl   | Documents `make test-backend` and `make test-controller` in both `CLAUDE.md` and `GEMINI.md`. The Makefile has neither target.          |
-| SupaControl   | Keeps `CLAUDE.md` and `GEMINI.md` at 99.3 percent identical.                                                                            |
-| boop          | Lists seven review skill files in `apps/k8s/base/runner-config/README.md`. Three skill files exist.                                     |
-| boop          | Has nine links to `#output-format`. The heading was renamed to `## Output format (what the model must emit)`, so every anchor is stale. |
-| chore-tracker | Documents `npm run test:watch`, `npm run test:coverage`, and `turbo run test`. None of them exist.                                      |
+| Repository    | Measured finding                                                                                                               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| SupaControl   | Documents `make test-backend` and `make test-controller` in both `CLAUDE.md` and `GEMINI.md`. The Makefile has neither target. |
+| SupaControl   | Keeps `CLAUDE.md` and `GEMINI.md` at 97 percent identical.                                                                     |
+| boop          | Lists seven review skill files in `apps/k8s/base/runner-config/README.md`. None of the seven exist.                            |
+| boop          | Has five links to `#output-format`. The heading is `## Output format (what the model must emit)`, so every anchor is stale.    |
+| chore-tracker | Documents `npm run test:watch` and `npm run test:coverage`. The package declares no `test` script at all.                      |
 
 Each of these is a case where an agent following the documentation does something the documentation does not describe. The finding that set the duplicate threshold is the SupaControl pair, and the anchor case is the boop rename.
+
+The chore-tracker case is documented and not reported. Its README carries a `git clone` line, and a document that clones another repository is treated as operating on that repository, so its command claims are cosmetic findings and never fail a check. Seven of the eighteen repositories in the set carry a `git clone` line in an always-loaded document, and the rule silences every command claim in that document. See [tickets.md](tickets.md).
 
 ## The re-derivation rule
 

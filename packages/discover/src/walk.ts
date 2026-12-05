@@ -6,12 +6,17 @@ import path from "node:path";
  * and nested checkouts. A nested checkout inside the repository is a different
  * repository, and treating its files as part of this one produces findings
  * that belong to a different project.
+ *
+ * `.aee` holds the artifacts this tool writes. A repository that commits its
+ * own scorecard must not be measured against that scorecard, or the tool
+ * measures its own output and the score never settles.
  */
 export const SKIP_DIRECTORIES = new Set([
   "node_modules",
   ".git",
   ".worktrees",
   "worktrees",
+  ".aee",
   "dist",
   "build",
   ".next",

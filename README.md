@@ -86,17 +86,17 @@ cannot run without, and writes the artifact that `scan` reads.
 
 ## What it found on real repositories
 
-Measured across 18 `qubitquilt` repositories on 2026-12-03:
+Measured across 18 `qubitquilt` repositories on 2026-12-05:
 
 - **SupaControl** documents `make test-backend` and `make test-controller` in
   both `CLAUDE.md` and `GEMINI.md`. The Makefile has neither target.
 - **boop** lists seven review skill files in
-  `apps/k8s/base/runner-config/README.md`. Three skill files exist.
-- **boop** has nine links to `#output-format`. The heading was renamed to
+  `apps/k8s/base/runner-config/README.md`. None of the seven exist.
+- **boop** has five links to `#output-format`. The heading is
   `## Output format (what the model must emit)`, so every anchor is stale.
-- **chore-tracker** documents `npm run test:watch`, `npm run test:coverage`,
-  and `turbo run test`. None of them exist.
-- **SupaControl** keeps `CLAUDE.md` and `GEMINI.md` at 99.3 percent identical.
+- **chore-tracker** documents `npm run test:watch` and `npm run test:coverage`.
+  The package declares no `test` script at all.
+- **SupaControl** keeps `CLAUDE.md` and `GEMINI.md` at 97 percent identical.
 
 ## Levels
 

@@ -43,6 +43,16 @@
       "check": "command-claim-always",
       "file": "AGENTS.md",
       "evidence": "make not-a-target"
+    },
+    {
+      "check": "path-missing-always",
+      "file": "AGENTS.md",
+      "evidence": "resources/persona.md"
+    },
+    {
+      "check": "command-claim-always",
+      "file": "AGENTS.md",
+      "evidence": "make local-run)"
     }
   ],
   "expectedScore": 100

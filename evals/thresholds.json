@@ -6,8 +6,8 @@
   "entryDuplicateRatio": 0.9,
   "envBlockerPercent": 50,
   "provenance": {
-    "pathMissingPer1k": "p75 of the measured distribution across 18 qubitquilt repositories (2026-12-03)",
-    "pathAmbiguousPer1k": "p75 of the measured distribution across 18 qubitquilt repositories (2026-12-03)",
+    "pathMissingPer1k": "p75 of the measured distribution across 18 qubitquilt repositories (2026-12-05)",
+    "pathAmbiguousPer1k": "p75 of the measured distribution across 18 qubitquilt repositories (2026-12-05)",
     "entryLines": "measured root document sizes: median 107 lines, largest 300 across the calibration set",
     "entryDuplicateRatio": "overlap coefficient; SupaControl CLAUDE.md and GEMINI.md measured at 99.3 percent identical",
     "envBlockerPercent": "policy: an undocumented majority of configuration makes setup impossible",

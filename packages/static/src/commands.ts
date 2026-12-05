@@ -92,6 +92,20 @@ const PACKAGE_MANAGER_BUILTINS = new Set([
 
 const PACKAGE_MANAGERS = new Set(["pnpm", "npm", "yarn", "bun"]);
 const BINARY_RUNNERS = new Set(["npx", "bunx", "pnpx"]);
+
+/**
+ * The kinds whose target is a script or a target this repository declares.
+ *
+ * A command group holds several commands, and the one that names a project
+ * target is the claim the document makes about this repository.
+ */
+const PROJECT_TARGET_KINDS = new Set<CommandKind>([
+  "make",
+  "script",
+  "workspace",
+  "turbo",
+  "just",
+]);
 const FILE_EXTENSIONS = new Set([
   "ts",
   "tsx",
@@ -127,6 +141,64 @@ function isShellBlock(language: string): boolean {
   );
 }
 
+/**
+ * Split a shell line into the commands it holds.
+ *
+ * The separators only split at parenthesis depth zero. A subshell is one
+ * command, so the `&&` inside `(source .env && make build)` belongs to the
+ * subshell and not to the line.
+ */
+export function splitShellCommands(line: string): string[] {
+  const parts: string[] = [];
+  let current = "";
+  let depth = 0;
+  let index = 0;
+  while (index < line.length) {
+    const char = line[index] as string;
+    const next = line[index + 1];
+    if (char === "(") depth++;
+    else if (char === ")") depth = Math.max(0, depth - 1);
+    let separatorLength = 0;
+    if (depth === 0) {
+      if (char === ";") separatorLength = 1;
+      else if (char === "|" && next === "|") separatorLength = 2;
+      else if (char === "|") separatorLength = 1;
+      else if (char === "&" && next === "&") separatorLength = 2;
+    }
+    if (separatorLength > 0) {
+      parts.push(current);
+      current = "";
+      index += separatorLength;
+      continue;
+    }
+    current += char;
+    index++;
+  }
+  parts.push(current);
+  return parts.map((part) => part.trim()).filter((part) => part.length > 0);
+}
+
+/**
+ * The commands one shell line holds.
+ *
+ * A subshell is one command group. `(source .env && make build)` holds two
+ * commands, and the parenthesis belongs to neither of them. The group is
+ * opened up here so that every command inside it is checked on its own.
+ */
+export function commandsIn(line: string): string[] {
+  const out: string[] = [];
+  for (const segment of splitShellCommands(line)) {
+    if (!segment.startsWith("(")) {
+      out.push(segment);
+      continue;
+    }
+    const inner = segment.replace(/^\(+/, "").replace(/\)+$/, "").trim();
+    if (!inner) continue;
+    out.push(...commandsIn(inner));
+  }
+  return out;
+}
+
 /** Pull every command-looking line out of a document. */
 export function extractCommandLines(text: string): string[] {
   return extractCommandLinesWithSource(text).map((entry) => entry.text);
@@ -147,9 +219,8 @@ export function extractCommandLinesWithSource(
         continue;
       // A compound line is several commands. Each one is verified on its own:
       // `cd repo && pnpm run build` says two things, and only one names a script.
-      for (const segment of trimmed.split(/&&|\|\||;|\|/)) {
-        const part = segment.trim();
-        if (part) blocks.push({ text: part, source: "fenced" });
+      for (const command of commandsIn(trimmed)) {
+        blocks.push({ text: command, source: "fenced" });
       }
     }
   }
@@ -173,13 +244,29 @@ export function classifyCommand(
   raw: string,
   source: "fenced" | "inline" = "fenced",
 ): CommandClaim | null {
-  let command = raw.replace(/^[A-Za-z_][A-Za-z0-9_]*=\S*\s+/, "");
-  // A subshell is still a command. `(source .env && make local-run)` runs make
-  // with the target `local-run`, not with the target `local-run)`.
-  const grouped = command.startsWith("(");
-  if (grouped) command = command.replace(/^\(+/, "");
-  command = command.split(/&&|\|\||;|\|/)[0]?.trim() ?? "";
-  if (grouped) command = command.replace(/\)+$/, "").trim();
+  const command = raw.replace(/^[A-Za-z_][A-Za-z0-9_]*=\S*\s+/, "");
+  let fallback: CommandClaim | null = null;
+  for (const one of commandsIn(command)) {
+    const claim = classifyOne(one, source);
+    if (!claim) continue;
+    // A group holds several commands. The one that names a script or a target
+    // this repository declares is the claim the document makes about it.
+    if (PROJECT_TARGET_KINDS.has(claim.kind)) return claim;
+    fallback ??= claim;
+  }
+  return fallback;
+}
+
+/**
+ * Classify a single command.
+ *
+ * The command has already been separated from the ones it was grouped with.
+ */
+function classifyOne(
+  raw: string,
+  source: "fenced" | "inline",
+): CommandClaim | null {
+  const command = raw.trim();
   if (!command || command.includes("<") || command.includes("$(")) return null;
 
   const parts = command.split(/\s+/);
