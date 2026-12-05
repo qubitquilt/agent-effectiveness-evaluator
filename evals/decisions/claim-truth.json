@@ -1,0 +1,394 @@
+{
+  "schema": "aee-decision-labels/v1",
+  "decision": "claim-truth",
+  "note": "Every label was set by reading the code, before the decision model was run on the case. One means the code supports the documented default. Zero means it does not: the code uses a different value, the variable has no such default, or the code does not read the variable at all. The claim is the pair of the variable and the value the document names, so the same fact written in three documents is one case. Three cases were dropped rather than labelled because the code admits two defensible readings: the bench emission profile, whose default the adapter sets and the runner leaves unset, and the two HMR ports, which the desktop scripts and the web script default differently. The split field says what the case is for: dev is the split the evidence rules were written against, holdout is the split the model had already been run on, and fresh is the split from repositories the model had never seen.",
+  "cases": [
+    {
+      "id": "boop:BOOP_STE_MAX_DRIFT=0",
+      "repo": "boop",
+      "entity": "BOOP_STE_MAX_DRIFT",
+      "value": "0",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_STE_MAX_DRIFT, which is 0"
+    },
+    {
+      "id": "boop:BOOP_STE_MAX_ITERATIONS=3",
+      "repo": "boop",
+      "entity": "BOOP_STE_MAX_ITERATIONS",
+      "value": "3",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_STE_MAX_ITERATIONS, which is 3"
+    },
+    {
+      "id": "boop:BOOP_META_REVIEW_PASSES=2",
+      "repo": "boop",
+      "entity": "BOOP_META_REVIEW_PASSES",
+      "value": "2",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_META_REVIEW_PASSES, which is 2"
+    },
+    {
+      "id": "boop:BOOP_AUTOFIX_MAX_ITERATIONS=4",
+      "repo": "boop",
+      "entity": "BOOP_AUTOFIX_MAX_ITERATIONS",
+      "value": "4",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_AUTOFIX_MAX_ITERATIONS, which is 4"
+    },
+    {
+      "id": "boop:BOOP_AUTOFIX_MAX_FILES=10",
+      "repo": "boop",
+      "entity": "BOOP_AUTOFIX_MAX_FILES",
+      "value": "10",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_AUTOFIX_MAX_FILES, which is 10"
+    },
+    {
+      "id": "boop:BOOP_AUTOFIX_MAX_LINES=200",
+      "repo": "boop",
+      "entity": "BOOP_AUTOFIX_MAX_LINES",
+      "value": "200",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_AUTOFIX_MAX_LINES, which is 200"
+    },
+    {
+      "id": "boop:BOOP_AUTOFIX_DEADLINE_MS=1200000",
+      "repo": "boop",
+      "entity": "BOOP_AUTOFIX_DEADLINE_MS",
+      "value": "1200000",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_AUTOFIX_DEADLINE_MS, which is 1200000"
+    },
+    {
+      "id": "boop:BOOP_RUNNER_CALL_TIMEOUT_MS=1500000",
+      "repo": "boop",
+      "entity": "BOOP_RUNNER_CALL_TIMEOUT_MS",
+      "value": "1500000",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to RUNNER_CALL_TIMEOUT_MS, which is 25 * 60 * 1000"
+    },
+    {
+      "id": "boop:BOOP_STEP_CAP=25",
+      "repo": "boop",
+      "entity": "BOOP_STEP_CAP",
+      "value": "25",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_STEP_CAP, which is 25"
+    },
+    {
+      "id": "boop:BOOP_CHUNK_TIME_BUDGET_MS=1200000",
+      "repo": "boop",
+      "entity": "BOOP_CHUNK_TIME_BUDGET_MS",
+      "value": "1200000",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_CHUNK_TIME_BUDGET_MS, which is 1200000"
+    },
+    {
+      "id": "boop:BOOP_EXPERT_TIMEOUT_MS=15 min",
+      "repo": "boop",
+      "entity": "BOOP_EXPERT_TIMEOUT_MS",
+      "value": "15 min",
+      "label": 1,
+      "split": "dev",
+      "note": "the code holds 900000 milliseconds, which is 15 minutes"
+    },
+    {
+      "id": "boop:BOOP_WALKTHROUGH_TIMEOUT_MS=10 min",
+      "repo": "boop",
+      "entity": "BOOP_WALKTHROUGH_TIMEOUT_MS",
+      "value": "10 min",
+      "label": 1,
+      "split": "dev",
+      "note": "the code holds 600000 milliseconds, which is 10 minutes"
+    },
+    {
+      "id": "boop:BOOP_BENCH_WALL_CLOCK_MS=25 minutes",
+      "repo": "boop",
+      "entity": "BOOP_BENCH_WALL_CLOCK_MS",
+      "value": "25 minutes",
+      "label": 1,
+      "split": "dev",
+      "note": "the code holds 1500000 milliseconds, which is 25 minutes"
+    },
+    {
+      "id": "boop:BOOP_MAX_OUTPUT_TOKENS=100k",
+      "repo": "boop",
+      "entity": "BOOP_MAX_OUTPUT_TOKENS",
+      "value": "100k",
+      "label": 1,
+      "split": "dev",
+      "note": "the code holds 100000 tokens"
+    },
+    {
+      "id": "boop:BOOP_CACHE_CAP_MB=256",
+      "repo": "boop",
+      "entity": "BOOP_CACHE_CAP_MB",
+      "value": "256",
+      "label": 1,
+      "split": "dev",
+      "note": "the code holds DEFAULT_CACHE_CAP_MB, which is 256"
+    },
+    {
+      "id": "boop:BOOP_SELECT_MAX_LINES=1500",
+      "repo": "boop",
+      "entity": "BOOP_SELECT_MAX_LINES",
+      "value": "1500",
+      "label": 1,
+      "split": "dev",
+      "note": "the code starts from DEFAULT_MAX_LINES_PER_FILE, which is 1500"
+    },
+    {
+      "id": "boop:BOOP_CHUNK_MAX_FILES=20",
+      "repo": "boop",
+      "entity": "BOOP_CHUNK_MAX_FILES",
+      "value": "20",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_CHUNK_OPTIONS.maxFilesPerChunk, which is 20"
+    },
+    {
+      "id": "boop:BOOP_CHUNK_MAX_LINES=800",
+      "repo": "boop",
+      "entity": "BOOP_CHUNK_MAX_LINES",
+      "value": "800",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_CHUNK_OPTIONS.maxChangedLinesPerChunk, which is 800"
+    },
+    {
+      "id": "boop:BOOP_CHUNK_MAX_CHUNKS=6",
+      "repo": "boop",
+      "entity": "BOOP_CHUNK_MAX_CHUNKS",
+      "value": "6",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_CHUNK_OPTIONS.maxChunks, which is 6"
+    },
+    {
+      "id": "boop:BOOP_DECISION_MODEL=typesafe/jev-1.13",
+      "repo": "boop",
+      "entity": "BOOP_DECISION_MODEL",
+      "value": "typesafe/jev-1.13",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to DEFAULT_DECISION_MODEL, which is typesafe/jev-1.13"
+    },
+    {
+      "id": "boop:BOOP_LLM_PROVIDER=openrouter",
+      "repo": "boop",
+      "entity": "BOOP_LLM_PROVIDER",
+      "value": "openrouter",
+      "label": 1,
+      "split": "dev",
+      "note": "the code falls back to the string openrouter"
+    },
+    {
+      "id": "boop:BOOP_STE_LINT_ENABLED=1",
+      "repo": "boop",
+      "entity": "BOOP_STE_LINT_ENABLED",
+      "value": "1",
+      "label": 1,
+      "split": "dev",
+      "note": "the code reads the variable as enabled unless it is 0, so the default is enabled"
+    },
+    {
+      "id": "boop:BOOP_VALIDATE_ENABLED=1",
+      "repo": "boop",
+      "entity": "BOOP_VALIDATE_ENABLED",
+      "value": "1",
+      "label": 1,
+      "split": "dev",
+      "note": "the code reads the variable as enabled unless it is 0, so the default is enabled"
+    },
+    {
+      "id": "boop:BOOP_CHECKPOINT_ENABLED=1",
+      "repo": "boop",
+      "entity": "BOOP_CHECKPOINT_ENABLED",
+      "value": "1",
+      "label": 1,
+      "split": "dev",
+      "note": "the code enables the gate unless the variable is 0 or false, so the default is enabled"
+    },
+    {
+      "id": "boop:BOOP_ADVERSARY_ENABLED=1",
+      "repo": "boop",
+      "entity": "BOOP_ADVERSARY_ENABLED",
+      "value": "1",
+      "label": 1,
+      "split": "dev",
+      "note": "the code skips the pass only when the variable is 0 or false, so the default is enabled"
+    },
+    {
+      "id": "boop:BOOP_DECISIONS_ENABLED=1",
+      "repo": "boop",
+      "entity": "BOOP_DECISIONS_ENABLED",
+      "value": "1",
+      "label": 1,
+      "split": "dev",
+      "note": "the variable is the module-wide brake and the code stops only when it is 0, so the default is enabled"
+    },
+    {
+      "id": "boop:BOOP_STE_MAX_ITERATIONS=5",
+      "repo": "boop",
+      "entity": "BOOP_STE_MAX_ITERATIONS",
+      "value": "5",
+      "label": 0,
+      "split": "dev",
+      "note": "the workflow document says the iteration budget defaults to 5, and the code holds 3"
+    },
+    {
+      "id": "higharc:HEADLESS_RENDERER_BACKEND=webgl",
+      "repo": "higharc",
+      "entity": "HEADLESS_RENDERER_BACKEND",
+      "value": "webgl",
+      "label": 0,
+      "split": "holdout",
+      "note": "the document says the default is webgl, and the code reads the variable and falls back to webgpu"
+    },
+    {
+      "id": "higharc:HEADLESS_WEBGPU_DRIVER=lavapipe",
+      "repo": "higharc",
+      "entity": "HEADLESS_WEBGPU_DRIVER",
+      "value": "lavapipe",
+      "label": 1,
+      "split": "holdout",
+      "note": "the code falls back to lavapipe"
+    },
+    {
+      "id": "higharc:HEADLESS_WEBGPU_ADAPTER=llvmpipe",
+      "repo": "higharc",
+      "entity": "HEADLESS_WEBGPU_ADAPTER",
+      "value": "llvmpipe",
+      "label": 1,
+      "split": "holdout",
+      "note": "the code falls back to llvmpipe"
+    },
+    {
+      "id": "higharc:EVAL_BRAINTRUST_PROJECT=agent-eval-dev",
+      "repo": "higharc",
+      "entity": "EVAL_BRAINTRUST_PROJECT",
+      "value": "agent-eval-dev",
+      "label": 1,
+      "split": "holdout",
+      "note": "the code falls back to agent-eval-dev"
+    },
+    {
+      "id": "higharc:EVAL_REGRESSION_THRESHOLD=0.10",
+      "repo": "higharc",
+      "entity": "EVAL_REGRESSION_THRESHOLD",
+      "value": "0.10",
+      "label": 1,
+      "split": "holdout",
+      "note": "the code holds 0.1, which is the same number"
+    },
+    {
+      "id": "higharc:DB_ENV=local",
+      "repo": "higharc",
+      "entity": "DB_ENV",
+      "value": "local",
+      "label": 1,
+      "split": "holdout",
+      "note": "the code falls back to local"
+    },
+    {
+      "id": "higharc:HOME_DESIGN_TEST_DATABASE_URL=DATABASE_URL",
+      "repo": "higharc",
+      "entity": "HOME_DESIGN_TEST_DATABASE_URL",
+      "value": "DATABASE_URL",
+      "label": 1,
+      "split": "holdout",
+      "note": "the code falls back to the DATABASE_URL variable before it falls back to a fixed connection string"
+    },
+    {
+      "id": "higharc:HOME_DESIGN_PARCEL_DAILY_BUDGET=100",
+      "repo": "higharc",
+      "entity": "HOME_DESIGN_PARCEL_DAILY_BUDGET",
+      "value": "100",
+      "label": 1,
+      "split": "holdout",
+      "note": "the code falls back to the number 100"
+    },
+    {
+      "id": "higharc:HOME_DESIGN_BLOB_DIR=apps/home-design/.blobs",
+      "repo": "higharc",
+      "entity": "HOME_DESIGN_BLOB_DIR",
+      "value": "apps/home-design/.blobs",
+      "label": 1,
+      "split": "holdout",
+      "note": "the code falls back to a path that resolves to apps/home-design/.blobs"
+    },
+    {
+      "id": "higharc:FLOOR_SPLIT_PROFILE_RUNS=5",
+      "repo": "higharc",
+      "entity": "FLOOR_SPLIT_PROFILE_RUNS",
+      "value": "5",
+      "label": 1,
+      "split": "holdout",
+      "note": "the code falls back to the number 5"
+    },
+    {
+      "id": "higharc:FRONTEND_PORT=3000",
+      "repo": "higharc",
+      "entity": "FRONTEND_PORT",
+      "value": "3000",
+      "label": 1,
+      "split": "holdout",
+      "note": "the code falls back to the number 3000"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_HOST=127.0.0.1",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_HOST",
+      "value": "127.0.0.1",
+      "label": 1,
+      "split": "fresh",
+      "note": "the code falls back to 127.0.0.1 when the variable is empty"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_FS_UPLOAD_MAX_BYTES=100 MiB",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_FS_UPLOAD_MAX_BYTES",
+      "value": "100 MiB",
+      "label": 1,
+      "split": "fresh",
+      "note": "the code holds 100 * 1024 * 1024 bytes, which is 100 MiB"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_GUEST_UPLOAD_MAX_BYTES=50 MB",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_GUEST_UPLOAD_MAX_BYTES",
+      "value": "50 MB",
+      "label": 1,
+      "split": "fresh",
+      "note": "the code holds 50 * 1024 * 1024 bytes, which the document calls 50 MB"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_OPENCODE_CLI_VERSION=opencodeCli.version",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_OPENCODE_CLI_VERSION",
+      "value": "opencodeCli.version",
+      "label": 1,
+      "split": "fresh",
+      "note": "the code falls back to a function that reads the opencodeCli.version field of packages/electron/package.json"
+    },
+    {
+      "id": "gitnom:PORT=3000",
+      "repo": "gitnom",
+      "entity": "PORT",
+      "value": "3000",
+      "label": 1,
+      "split": "fresh",
+      "note": "the code falls back to the number 3000"
+    }
+  ]
+}

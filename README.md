@@ -70,6 +70,7 @@ node packages/cli/dist/index.js probe /path/to/repo --with-derived
 node packages/cli/dist/index.js pilot /path/to/repo --with-derived
 node packages/cli/dist/index.js decide /path/to/repo --json aee-decisions.json
 node packages/cli/dist/index.js scan /path/to/repo --decisions aee-decisions.json
+node packages/cli/dist/index.js claims /path/to/repo
 ```
 
 `scan` writes a scorecard. With `--probe` it merges a pilot report into it,
@@ -156,8 +157,16 @@ Tier 1, the decision model tier, ships: the client, the deterministic
 baseline it has to beat, the measurement, and the router that picks between
 them. On seventy labelled cases across sixteen repositories it was wrong on
 none of the twenty-three cases from repositories it had never seen, and the
-baseline was wrong on seven of them. See
+baseline was wrong on seven of them. The decision report merges into the
+scorecard as the `env-required-documented` check, which names the variables
+the code cannot run without and that no document covers. See
 [docs/decision-tier.md](docs/decision-tier.md).
+
+The tier asks a second question, whether the documented defaults agree with
+the code, and the model lost that one. The deterministic baseline compares
+the values and the model reads them, and comparing them is what the question
+needs. The router therefore answers with the baseline and the repository
+costs nothing. See [docs/claim-truth.md](docs/claim-truth.md).
 
 The band weights in `packages/core/src/score.ts` are still priors. The pilot
 replaces them, and the report says so until it does.
