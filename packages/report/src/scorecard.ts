@@ -77,7 +77,14 @@ export function buildScorecard(options: BuildScorecardOptions): Scorecard {
     active: 0,
     archive: 0,
   };
-  for (const finding of analysis.findings) findingsByBand[finding.band]++;
+  // The findings of a check measured by a later tier count like any other.
+  // The probe checks carry none, and the decision check carries one per
+  // configuration variable the documentation has to cover.
+  const findings = [
+    ...analysis.findings,
+    ...(options.extraChecks ?? []).flatMap((check) => check.findings),
+  ];
+  for (const finding of findings) findingsByBand[finding.band]++;
 
   const coverage: CoverageStats = {
     files: repo.counts.files,
@@ -123,7 +130,7 @@ export function buildScorecard(options: BuildScorecardOptions): Scorecard {
     blockers: level.blockers,
     pillars,
     checks,
-    findings: analysis.findings,
+    findings,
     notMeasured,
     coverage,
     thresholds,

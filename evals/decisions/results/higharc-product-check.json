@@ -1,0 +1,114 @@
+{
+  "schema": "aee-decision-check/v1",
+  "repo": {
+    "root": "/Users/michaelruelas/code/higharc-product",
+    "name": "higharc-product",
+    "files": 64489,
+    "docs": 744,
+    "surfaces": 102,
+    "services": 11,
+    "commands": 374,
+    "configVars": 290
+  },
+  "model": "typesafe/jev-1.14",
+  "answeredBy": "model",
+  "routedBy": "labelled set",
+  "required": 50,
+  "documented": 32,
+  "cost": 0.021559104,
+  "score": 58,
+  "level": 1,
+  "staticCheck": "148/290 configuration variables undocumented (51%)",
+  "undocumentedRequired": [
+    {
+      "name": "NITESHIFT_AUTH_STATE_FILE",
+      "file": ".niteshift/files/create-preview-session.mjs",
+      "detail": "NITESHIFT_AUTH_STATE_FILE is required (0.97) and is named in no document"
+    },
+    {
+      "name": "DWG_CONVERTER_OUTPUT_ORIGIN",
+      "file": "apps/enterprise/packages/server-common/dwgConvert/converterOutputOrigin.ts",
+      "detail": "DWG_CONVERTER_OUTPUT_ORIGIN is required (0.96) and is named in no document"
+    },
+    {
+      "name": "PLANHAT_API_KEY",
+      "file": "tooling/cli/linear/planhat-sync.ts",
+      "detail": "PLANHAT_API_KEY is required (0.96) and is named in no document"
+    },
+    {
+      "name": "GOOGLE_APPLICATION_CREDENTIALS",
+      "file": "tooling/tools/updateHotfixMetrics.ts",
+      "detail": "GOOGLE_APPLICATION_CREDENTIALS is required (0.96) and is named in no document"
+    },
+    {
+      "name": "QA_LABS_TOKEN",
+      "file": ".github/scripts/qa-agent-run.js",
+      "detail": "QA_LABS_TOKEN is required (0.94) and is named in no document"
+    },
+    {
+      "name": "NOTION_API_TOKEN",
+      "file": "tooling/tools/notion/importProductionHomes.ts",
+      "detail": "NOTION_API_TOKEN is required (0.94) and is named in no document"
+    },
+    {
+      "name": "SEED_PLATFORM_CLIENT_NAME",
+      "file": "tooling/tools/seedPlatformClient.ts",
+      "detail": "SEED_PLATFORM_CLIENT_NAME is required (0.94) and is named in no document"
+    },
+    {
+      "name": "V8_COVERAGE_RAW_DIR",
+      "file": "tooling/tools/codeCoverage/v8CoverageRunner.ts",
+      "detail": "V8_COVERAGE_RAW_DIR is required (0.93) and is named in no document"
+    },
+    {
+      "name": "SOURCE_USER_POOL_ID",
+      "file": "apps/enterprise/lambda/cognitoPreSignUp.ts",
+      "detail": "SOURCE_USER_POOL_ID is required (0.88) and is named in no document"
+    },
+    {
+      "name": "DWG_CONVERTER_LAMBDA_ARN",
+      "file": "apps/enterprise/packages/models/dwgConvert/dwgConvertModel.ts",
+      "detail": "DWG_CONVERTER_LAMBDA_ARN is required (0.88) and is named in no document"
+    },
+    {
+      "name": "SENTRY_ORG",
+      "file": "tooling/tools/release/sentryDeploy.ts",
+      "detail": "SENTRY_ORG is required (0.83) and is named in no document"
+    },
+    {
+      "name": "GITHUB_REPOSITORY",
+      "file": ".github/enforcer/analyzer/review-core.ts",
+      "detail": "GITHUB_REPOSITORY is required (0.75) and is named in no document"
+    },
+    {
+      "name": "SOURCE_USER_POOL_CLIENT_ID",
+      "file": "apps/enterprise/lambda/cognitoUserMigration.ts",
+      "detail": "SOURCE_USER_POOL_CLIENT_ID is required (0.72) and is named in no document"
+    },
+    {
+      "name": "GITHUB_RUN_ATTEMPT",
+      "file": ".github/scripts/experimental-images.cjs",
+      "detail": "GITHUB_RUN_ATTEMPT is required (0.67) and is named in no document"
+    },
+    {
+      "name": "GH_TOKEN",
+      "file": ".github/scripts/github-people.js",
+      "detail": "GH_TOKEN is required (0.60) and is named in no document"
+    },
+    {
+      "name": "BLENDER_SYSTEM_DATAFILES",
+      "file": "apps/enterprise/packages/asset-library/fbx/fbx2gltf.ts",
+      "detail": "BLENDER_SYSTEM_DATAFILES is required (0.58) and is named in no document"
+    },
+    {
+      "name": "BLENDER_SYSTEM_PYTHON",
+      "file": "apps/enterprise/packages/asset-library/fbx/fbx2gltf.ts",
+      "detail": "BLENDER_SYSTEM_PYTHON is required (0.56) and is named in no document"
+    },
+    {
+      "name": "INPUT_SLOTS_SOURCE_REF",
+      "file": "platform/packages/hds/src/forms/InputSlots/InputSlots.separator.browser.mjs",
+      "detail": "INPUT_SLOTS_SOURCE_REF is required (0.50) and is named in no document"
+    }
+  ]
+}

@@ -68,15 +68,20 @@ node packages/cli/dist/index.js eval
 
 node packages/cli/dist/index.js probe /path/to/repo --with-derived
 node packages/cli/dist/index.js pilot /path/to/repo --with-derived
+node packages/cli/dist/index.js decide /path/to/repo --json aee-decisions.json
+node packages/cli/dist/index.js scan /path/to/repo --decisions aee-decisions.json
 ```
 
 `scan` writes a scorecard. With `--probe` it merges a pilot report into it,
-which fills the comprehension pillar with what an agent actually did. `eval` runs the fixture suite and reports per
+which fills the comprehension pillar with what an agent actually did. With
+`--decisions` it merges a decision report, which names the configuration
+variables the code cannot run without and that no document covers. `eval` runs the fixture suite and reports per
 fixture recall, precision, and determinism. `probe` runs a suite of tasks with
 known answers against a real agent and measures how many steps it took to
 reach correct understanding. `pilot` runs that suite three times, once with
 the documentation and twice without it, and reports what the documentation
-bought.
+bought. `decide` asks a model which configuration variables a repository
+cannot run without, and writes the artifact that `scan` reads.
 
 ## What it found on real repositories
 

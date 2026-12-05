@@ -12,6 +12,7 @@ import {
   route,
   OpenRouterDecisionClient,
   type ConfigVariable,
+  type DecisionReport,
   type LabelledCase,
   type Measurement,
 } from "@aee/decisions";
@@ -271,40 +272,23 @@ export function renderEvaluation(
   return lines.join("\n");
 }
 
-/** The decision tier applied to one repository. */
-export interface RepositoryDecision {
-  repo: string;
-  model: string;
-  /** The variables the static tier could not resolve, with the verdict. */
-  verdicts: {
-    name: string;
-    probability: number;
-    required: boolean;
-    reason: string;
-    files: string[];
-    /** The static tier's own answer, for comparison. */
-    baselineProbability: number;
-    baselineReason: string;
-  }[];
-  cost: number;
-  cases: number;
-}
-
 /**
  * Decide which of a repository's configuration variables are required.
  *
- * The variables that matter are the ones the static tier could not resolve:
- * the ones that are read by the code and named in no document. Each one gets a
- * probability from the decision model, and the deterministic baseline's answer
- * beside it, so the two can be compared on the real repository and not only on
- * a labelled set.
+ * The answerer is a parameter, not an assumption. When the labelled set says
+ * the decision model does not beat the deterministic baseline, the baseline
+ * answers and the repository costs nothing.
  */
 export async function decideRepository(options: {
   repoPath: string;
   apiKey: string;
   model: string;
   limit?: number;
-}): Promise<RepositoryDecision> {
+  /** Who answers. The router decides this from the labelled set. */
+  answeredBy?: "model" | "baseline";
+  /** How the answerer was chosen. */
+  routedBy?: "labelled set" | "default";
+}): Promise<DecisionReport> {
   const repo = buildModel(path.resolve(options.repoPath));
   const variables = configVariables(repo);
   const baselines = baselineConfigVerdicts(variables);
@@ -314,19 +298,52 @@ export async function decideRepository(options: {
       baselines[index] as { probability: number; reason: string },
     ]),
   );
+  const subset = options.limit ? variables.slice(0, options.limit) : variables;
+  const answeredBy = options.answeredBy ?? "model";
+
+  if (answeredBy === "baseline") {
+    return {
+      schema: "aee-decisions/v1",
+      repo: repo.name,
+      decision: "config-requirement",
+      model: options.model,
+      answeredBy,
+      routedBy: options.routedBy ?? "default",
+      variables: subset.length,
+      cost: 0,
+      verdicts: subset
+        .map((variable) => {
+          const baseline = baselineByName.get(variable.name);
+          const probability = baseline?.probability ?? 0.5;
+          return {
+            name: variable.name,
+            probability,
+            required: probability >= 0.5,
+            reason: baseline?.reason ?? "",
+            files: variable.sites.map((site) => site.file),
+            baselineProbability: probability,
+            baselineReason: baseline?.reason ?? "",
+          };
+        })
+        .sort((a, b) => b.probability - a.probability),
+    };
+  }
 
   const client = new OpenRouterDecisionClient({
     model: options.model,
     apiKey: options.apiKey,
   });
-  const subset = options.limit ? variables.slice(0, options.limit) : variables;
   const { verdicts, cost } = await decideConfigRequirements(client, subset);
 
   return {
+    schema: "aee-decisions/v1",
     repo: repo.name,
+    decision: "config-requirement",
     model: options.model,
+    answeredBy,
+    routedBy: options.routedBy ?? "default",
+    variables: subset.length,
     cost,
-    cases: subset.length,
     verdicts: verdicts
       .map((verdict) => {
         const baseline = baselineByName.get(verdict.name);
@@ -336,8 +353,8 @@ export async function decideRepository(options: {
           required: verdict.probability >= 0.5,
           reason:
             verdict.probability >= 0.5
-              ? "the application cannot start without it"
-              : "the application starts without it",
+              ? "the work that uses it does not happen without it"
+              : "the work that uses it happens without it",
           files: verdict.files,
           baselineProbability: baseline?.probability ?? 0.5,
           baselineReason: baseline?.reason ?? "",

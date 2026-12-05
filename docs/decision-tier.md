@@ -205,6 +205,49 @@ a threshold compared against a literal, so the model says 0.12 and the
 baseline says 0.95 because it saw a throw three lines away. The baseline
 sees a refusal; the model sees the comparison.
 
+## Where the tier meets the scorecard
+
+The decision report is an artifact, and `aee scan --decisions <file>` merges
+it into the scorecard. The check it fills is `env-required-documented`, and
+it is the one place where the static tier and the decision tier meet.
+
+The static tier says 148 of 290 variables are undocumented. The decision tier
+says which of them the code cannot run without. On higharc, thirty-two of
+the fifty required variables are documented and eighteen are not, and the
+check names all eighteen with the file that reads each one:
+
+```text
+NITESHIFT_AUTH_STATE_FILE   .niteshift/files/create-preview-session.mjs
+DWG_CONVERTER_OUTPUT_ORIGIN apps/enterprise/packages/server-common/dwgConvert/converterOutputOrigin.ts
+PLANHAT_API_KEY             tooling/cli/linear/planhat-sync.ts
+GOOGLE_APPLICATION_CREDENTIALS tooling/tools/updateHotfixMetrics.ts
+```
+
+That is the actionable output. The static check reports a count, and a count
+does not tell anybody what to write down.
+
+The check has no threshold. The pass condition is absolute, the same rule the
+static check uses: every required variable is documented. The calibration set
+produced the thresholds for the ratios, and this check does not carry a
+ratio.
+
+The score moved from 62 to 58, because the accuracy pillar now holds a check
+that fails. Before the decision tier, higharc's documentation looked like a
+documentation problem. With it, the report names the eighteen variables that
+stop the work.
+
+## The answerer is chosen by measurement
+
+The artifact carries the answerer and how the answerer was chosen, because a
+verdict without an answerer is not a measurement.
+
+`aee decide <repo> --labels <file>` measures the labelled set first, and the
+router picks between the decision model and the deterministic baseline. When
+the baseline wins, the repository costs nothing: the baseline reads the code.
+On the current labelled set the model wins, so the model answers, and the
+artifact says the answerer was chosen by the labelled set rather than by
+default.
+
 ## What is not built
 
 The tier answers one decision: whether a configuration variable is required.
