@@ -39,6 +39,7 @@ import {
 } from "@aee/report";
 import { runStaticAnalysis } from "@aee/static";
 import { CLI_OPTIONS } from "./options.js";
+import { NO_CREDENTIAL_MESSAGE, openRouterApiKey } from "./credentials.js";
 import { loadThresholds } from "./thresholds.js";
 
 const HELP = `aee - agent effectiveness evaluator
@@ -613,11 +614,9 @@ async function decideEval(values: Record<string, unknown>): Promise<number> {
     );
     return 1;
   }
-  const apiKey = process.env.OPENROUTER_API_KEY ?? "";
+  const apiKey = openRouterApiKey() ?? "";
   if (!apiKey) {
-    process.stderr.write(
-      "decide-eval needs OPENROUTER_API_KEY in the environment\n",
-    );
+    process.stderr.write(`${NO_CREDENTIAL_MESSAGE}\n`);
     return 1;
   }
   const model =
@@ -673,11 +672,9 @@ async function decideCommand(
     process.stderr.write("decide needs a repository path\n");
     return 1;
   }
-  const apiKey = process.env.OPENROUTER_API_KEY ?? "";
+  const apiKey = openRouterApiKey() ?? "";
   if (!apiKey) {
-    process.stderr.write(
-      "decide needs OPENROUTER_API_KEY in the environment\n",
-    );
+    process.stderr.write(`${NO_CREDENTIAL_MESSAGE}\n`);
     return 1;
   }
   const model =
@@ -821,11 +818,9 @@ async function claimEval(values: Record<string, unknown>): Promise<number> {
     process.stderr.write("claim-eval needs --labels\n");
     return 1;
   }
-  const apiKey = process.env.OPENROUTER_API_KEY ?? "";
+  const apiKey = openRouterApiKey() ?? "";
   if (!apiKey) {
-    process.stderr.write(
-      "claim-eval needs OPENROUTER_API_KEY in the environment\n",
-    );
+    process.stderr.write(`${NO_CREDENTIAL_MESSAGE}\n`);
     return 1;
   }
   const model =
