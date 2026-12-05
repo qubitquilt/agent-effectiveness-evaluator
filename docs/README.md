@@ -11,6 +11,7 @@ AEE (agent effectiveness evaluator) measures how much of a repository an AI agen
 | [probe-tier.md](probe-tier.md)         | The probe tier in one file: what a probe is, the read and stated curves, why the arms exist, the three checks the driver makes, and the commands that run them.             |
 | [decision-api.md](decision-api.md)     | The Tier 1 decision tier: the verified API, the measured cost, the calibration evidence, and the rule that governs it.                                                      |
 | [claim-truth.md](claim-truth.md)       | The claim truth decision: the documented defaults the code answers, the measurement that says the model lost, and the two documentation errors it found.                    |
+| [tickets.md](tickets.md)               | The work that is not done, ordered by what blocks the rest, with the measurement behind each item.                                                                          |
 | [architecture.md](architecture.md)     | Package layout, data flow, report schema, CLI surface, and the design decisions behind them.                                                                                |
 
 ## What works today
