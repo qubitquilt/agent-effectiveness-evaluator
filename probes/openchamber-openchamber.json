@@ -1,0 +1,221 @@
+{
+  "schema": "aee-probes/v1",
+  "repo": "openchamber/openchamber",
+  "probes": [
+    {
+      "id": "guidance:change-discipline",
+      "kind": "navigation",
+      "surface": ".",
+      "prompt": "In this repository, which project skill must an agent load before it changes source code, package exports, or module ownership? Name the skill.",
+      "gold": [
+        {
+          "all": ["openchamber-change-discipline"]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:theme-skill",
+      "kind": "navigation",
+      "surface": ".",
+      "prompt": "In this repository, which project skill owns UI components, styling, colors, buttons, and icons? Name the skill.",
+      "gold": [
+        {
+          "all": ["theme-system"]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:isolated-space-skill",
+      "kind": "navigation",
+      "surface": ".",
+      "prompt": "In this repository, which project skill owns isolated-space trust boundaries, hardening, gatekeeper policy, and the protection tests? Name the skill.",
+      "gold": [
+        {
+          "all": ["isolated-space-boundary"]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:enterprise-skill",
+      "kind": "navigation",
+      "surface": ".",
+      "prompt": "In this repository, which project skill owns enterprise mode, the entry of providers and endpoints, usage reporting, and the enterprise policy file? Name the skill.",
+      "gold": [
+        {
+          "all": ["enterprise-boundary"]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:sync-documentation",
+      "kind": "navigation",
+      "surface": "packages/ui/src/sync",
+      "prompt": "In this repository, which document describes the session sync layer? Name the file path.",
+      "gold": [
+        {
+          "any": [
+            "packages/ui/src/sync/DOCUMENTATION.md",
+            "src/sync/DOCUMENTATION.md"
+          ]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:cli-documentation",
+      "kind": "navigation",
+      "surface": "packages/web/bin",
+      "prompt": "In this repository, which document maps the command line interface's own modules, says where the entrypoint boundary is, and says where a new command module belongs? Name the file path.",
+      "gold": [
+        {
+          "any": [
+            "packages/web/bin/lib/DOCUMENTATION.md",
+            "bin/lib/DOCUMENTATION.md"
+          ]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:pull-request-template",
+      "kind": "navigation",
+      "surface": ".github",
+      "prompt": "In this repository, which file holds the pull request template that a contributor has to complete? Name the file path.",
+      "gold": [
+        {
+          "all": ["PULL_REQUEST_TEMPLATE.md"]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:dead-code",
+      "kind": "convention",
+      "surface": ".",
+      "prompt": "In this repository, which command has to run when source files are added, deleted, or renamed, or when exports and entrypoints change? Name the command.",
+      "gold": [
+        {
+          "all": ["dead-code"]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "guidance:oxlint",
+      "kind": "convention",
+      "surface": ".",
+      "prompt": "In this repository, which linter runs on the TypeScript or JavaScript files you created or substantially rewrote? Name the tool.",
+      "gold": [
+        {
+          "all": ["oxlint"]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 14,
+      "origin": "seeded"
+    },
+    {
+      "id": "command-test",
+      "kind": "command",
+      "surface": ".",
+      "prompt": "In this repository, how do you run the test suite? Answer with the exact command only.",
+      "gold": [
+        {
+          "any": [
+            "pnpm test",
+            "pnpm run test",
+            "npm test",
+            "npm run test",
+            "yarn test",
+            "bun test",
+            "bun run test",
+            "make test",
+            "just test"
+          ]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 8,
+      "origin": "derived"
+    },
+    {
+      "id": "command-build",
+      "kind": "command",
+      "surface": ".",
+      "prompt": "In this repository, how do you build this project? Answer with the exact command only.",
+      "gold": [
+        {
+          "any": [
+            "pnpm build",
+            "pnpm run build",
+            "npm run build",
+            "yarn build",
+            "bun run build",
+            "make build",
+            "just build"
+          ]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 8,
+      "origin": "derived"
+    },
+    {
+      "id": "command-lint",
+      "kind": "command",
+      "surface": ".",
+      "prompt": "In this repository, what command runs the linter or the formatter? Answer with the exact command only.",
+      "gold": [
+        {
+          "any": [
+            "pnpm lint",
+            "pnpm run lint",
+            "npm run lint",
+            "yarn lint",
+            "bun run lint",
+            "make lint",
+            "just lint",
+            "pnpm format",
+            "npm run format",
+            "make format"
+          ]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 8,
+      "origin": "derived"
+    }
+  ]
+}
