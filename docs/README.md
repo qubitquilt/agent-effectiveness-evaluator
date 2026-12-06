@@ -2,18 +2,19 @@
 
 AEE (agent effectiveness evaluator) measures how much of a repository an AI agent can correctly understand, how fast it reaches that understanding, and where it trips. It reads the repository, runs a fixed set of checks over the documentation and the code, weights every defect by how likely an agent is to load the document that holds it, and produces a score from 0 to 100 with a gated readiness level. The output is a JSON scorecard (`aee-report/v1`) and a Markdown report. The intent is to replace a reading of "the docs are fine" with a measurement of "an agent can complete a task in this repository, at this speed, without asserting something false".
 
-| Document                               | What it covers                                                                                                                                                              |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [methodology.md](methodology.md)       | The unit of measurement, the understanding curve, probes, trips, the exposure band model, the score equation, level gating, and the calibration block.                      |
-| [checks.md](checks.md)                 | One section per check: pillar, band, exact pass condition, denominator, and what a failure means for an agent. Also the resolution cascade and the exclusion rules.         |
-| [calibration.md](calibration.md)       | The 18-repository calibration set, how thresholds are derived, the current values with their provenance, the measured scores, and the limits of the set.                    |
-| [pilot-protocol.md](pilot-protocol.md) | The documentation pilot as it is built: the three arms, how each one is materialised, the probes, the suite metrics, the contribution report, and the limits of the result. |
-| [probe-tier.md](probe-tier.md)         | The probe tier in one file: what a probe is, the read and stated curves, why the arms exist, the three checks the driver makes, and the commands that run them.             |
-| [decision-api.md](decision-api.md)     | The Tier 1 decision tier: the verified API, the measured cost, the calibration evidence, and the rule that governs it.                                                      |
-| [decision-tier.md](decision-tier.md)   | The decision tier as measured: the labelling standard, the three splits and their numbers, the evidence rules, the relabelled cases, and what it found in openchamber.      |
-| [claim-truth.md](claim-truth.md)       | The claim truth decision: the documented defaults the code answers, the measurement that says the model lost, and the documentation error it found.                         |
-| [tickets.md](tickets.md)               | The work that is not done, ordered by what blocks the rest, with the measurement behind each item.                                                                          |
-| [architecture.md](architecture.md)     | Package layout, data flow, report schema, CLI surface, and the design decisions behind them.                                                                                |
+| Document                                                 | What it covers                                                                                                                                                              |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [methodology.md](methodology.md)                         | The unit of measurement, the understanding curve, probes, trips, the exposure band model, the score equation, level gating, and the calibration block.                      |
+| [checks.md](checks.md)                                   | One section per check: pillar, band, exact pass condition, denominator, and what a failure means for an agent. Also the resolution cascade and the exclusion rules.         |
+| [calibration.md](calibration.md)                         | The 18-repository calibration set, how thresholds are derived, the current values with their provenance, the measured scores, and the limits of the set.                    |
+| [openchamber-openchamber.md](openchamber-openchamber.md) | A worked example: the second measured repository, its score, its blocker, the configuration surface, and the faults the run exposed.                                        |
+| [pilot-protocol.md](pilot-protocol.md)                   | The documentation pilot as it is built: the three arms, how each one is materialised, the probes, the suite metrics, the contribution report, and the limits of the result. |
+| [probe-tier.md](probe-tier.md)                           | The probe tier in one file: what a probe is, the read and stated curves, why the arms exist, the three checks the driver makes, and the commands that run them.             |
+| [decision-api.md](decision-api.md)                       | The Tier 1 decision tier: the verified API, the measured cost, the calibration evidence, and the rule that governs it.                                                      |
+| [decision-tier.md](decision-tier.md)                     | The decision tier as measured: the labelling standard, the three splits and their numbers, the evidence rules, the relabelled cases, and what it found in openchamber.      |
+| [claim-truth.md](claim-truth.md)                         | The claim truth decision: the documented defaults the code answers, the measurement that says the model lost, and the documentation error it found.                         |
+| [tickets.md](tickets.md)                                 | The work that is not done, ordered by what blocks the rest, with the measurement behind each item.                                                                          |
+| [architecture.md](architecture.md)                       | Package layout, data flow, report schema, CLI surface, and the design decisions behind them.                                                                                |
 
 ## What works today
 
