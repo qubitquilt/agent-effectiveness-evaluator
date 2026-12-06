@@ -7,39 +7,45 @@ timeout defaults to 15 minutes, and the code says 900000 milliseconds, and
 one of them is wrong.
 
 This is the second decision the tool asks a model about. It was built,
-measured, and the model lost. The deterministic baseline answers, the
-repository costs nothing, and the report says so.
+measured, and the model lost on the split the rules were written against. The
+deterministic baseline answers there, the repository costs nothing, and the
+report says so.
 
 ## The measurement
 
-Forty-three labelled claims across four repositories, every label set by
+Thirty-two labelled claims across three repositories, every label set by
 reading the code. One means the code supports the documented default. Zero
 means it does not: the code uses a different value, the variable has no such
 default, or the code does not read the variable at all.
 
 Each split was measured three times, because a single run of a decision model
-on forty cases carries a spread. The figures are the median of three.
+on thirty cases carries a spread. The model's figures are the range across
+the three runs. The baseline's are one value, because the baseline is
+deterministic.
 
 | Split       | Claims | Required | Model accuracy | Baseline accuracy | Model Brier    | Baseline Brier |
 | ----------- | ------ | -------- | -------------- | ----------------- | -------------- | -------------- |
-| Development | 27     | 26       | 0.815 to 0.852 | **0.926**         | 0.126 to 0.129 | **0.124**      |
-| Held out    | 11     | 10       | **0.727**      | **0.909**         | 0.182 to 0.197 | **0.129**      |
-| Fresh       | 5      | 5        | 0.800 to 1.000 | **1.000**         | 0.116 to 0.149 | 0.201          |
+| Development | 27     | 26       | 0.815 to 0.852 | **0.926**         | 0.121 to 0.127 | **0.124**      |
+| Fresh       | 5      | 5        | 0.600 to 1.000 | **1.000**         | 0.104 to 0.156 | 0.201          |
 
 The development split is the one the evidence rules were written against. The
-held-out split is the one the model had already been run on. The fresh split
-is the one from repositories the model had never seen: `openchamber` and
-`git-nom`.
+fresh split is the one from repositories the model had never seen:
+`openchamber` and `git-nom`.
 
-**The decision model does not earn its seat.** On the development split and
-the held-out split the baseline is more accurate, and on the held-out split
-it is better calibrated too. The router picks the baseline on both, and the
-reason it gives is the measurement: the model's accuracy of 0.815 is worse
-than the baseline's 0.926.
+**The held-out split is gone.** It held eleven cases from a private
+repository that is not in this repository any more, and it was the split that
+confirmed the model lost. What remains is a tier with two splits, and the
+case for the baseline rests on the development split alone.
 
-On the fresh split the two are equal on accuracy and the model is better
-calibrated, so the router picks the model there. Five cases is not enough to
-call that a result.
+**The decision model does not earn its seat.** On the development split the
+baseline is more accurate: 0.926 against a model between 0.815 and 0.852. The
+router picks the baseline there, and the reason it gives is the measurement:
+the model's accuracy of 0.815 is worse than the baseline's 0.926.
+
+On the fresh split the two are equal on accuracy at their best and the model
+is better calibrated, so the router picks the model there. Five cases is not
+enough to call that a result, and the spread across the three runs is two of
+the five cases.
 
 ## Why the baseline wins
 
@@ -53,20 +59,16 @@ The cases the model got wrong, on the development split:
 
 | Claim                                         | The code                    | The model answered |
 | --------------------------------------------- | --------------------------- | ------------------ |
-| `BOOP_EXPERT_TIMEOUT_MS` defaults to `15 min` | 900000 milliseconds         | 0.15               |
-| `BOOP_STE_LINT_ENABLED` defaults to `1`       | enabled unless it is `0`    | 0.13               |
+| `BOOP_EXPERT_TIMEOUT_MS` defaults to `15 min` | 900000 milliseconds         | 0.18               |
+| `BOOP_STE_LINT_ENABLED` defaults to `1`       | enabled unless it is `0`    | 0.14               |
 | `BOOP_VALIDATE_ENABLED` defaults to `1`       | enabled unless it is `0`    | 0.12               |
-| `BOOP_ADVERSARY_ENABLED` defaults to `1`      | skipped only when it is `0` | 0.36               |
-| `BOOP_SELECT_MAX_LINES` defaults to `1500`    | 1500                        | 0.46               |
+| `BOOP_ADVERSARY_ENABLED` defaults to `1`      | skipped only when it is `0` | 0.37               |
+| `BOOP_SELECT_MAX_LINES` defaults to `1500`    | 1500                        | 0.48               |
 
 The first is a unit conversion. The next three are the comparison idiom: the
 code reads the variable as a switch, and the effective default is the
 switched-on state. The last one the model got right in one run of three and
 wrong in two.
-
-On the held-out split the model got `EVAL_REGRESSION_THRESHOLD` wrong every
-time. The code holds `0.1` and the document says `0.10`, and the model read
-them as two different numbers. The baseline parses both and sees one.
 
 ## What the baseline had to be taught
 
@@ -94,8 +96,8 @@ the members of an object constant.
 
 ## The label set is the weak part
 
-Forty-one of the forty-three labels are one. A predictor that always says
-"the code agrees" scores 0.952, and the baseline scores 0.926 on the
+Thirty-one of the thirty-two labels are one. A predictor that always says
+"the code agrees" scores 0.969, and the baseline scores 0.926 on the
 development split. The baseline is at the level of the majority class and
 the model is below it.
 
@@ -110,20 +112,26 @@ question. The bench emission profile, whose default the adapter sets and the
 runner leaves unset. And the two HMR ports, which the desktop scripts and
 the web script default differently.
 
+The held-out split is the other half of the problem. It was the only split
+the model had already been run on, and it was eleven cases from a repository
+that is no longer here. Until another repository can be labelled against it,
+the tier measures the rules on the split the rules were written against, and
+a fresh split of five cases. That is not enough to tell a good extractor
+from a mediocre one.
+
 ## What the tier found
 
 The extraction is the part that pays for itself, and it is free.
 
-Two real documentation errors, both in repositories that were measured before
-this tier existed:
+One real documentation error, in a repository that was measured before this
+tier existed:
 
-| Document                                      | Says                                            | The code |
-| --------------------------------------------- | ----------------------------------------------- | -------- |
-| `boop/docs/workflow-engine.md:72`             | `BOOP_STE_MAX_ITERATIONS` defaults to 5         | 3        |
+| Document                          | Says                                    | The code |
+| --------------------------------- | --------------------------------------- | -------- |
+| `boop/docs/workflow-engine.md:72` | `BOOP_STE_MAX_ITERATIONS` defaults to 5 | 3        |
 
-The first is in a document that also says the default is 3, eight lines
-earlier. The second is a document that describes the container's setting and
-the code's default, and the two disagree.
+The document is wrong about the iteration budget the polisher gets, and the
+runner's own configuration holds 3.
 
 `aee claims <repo>` lists every documented default and what the code says
 beside it. It needs no model and no key.
@@ -161,7 +169,7 @@ permitted value, a required variable, a command or a path is a claim too,
 and the static tier already checks the last two. The permitted values and
 the required variables have no extraction yet.
 
-The labelled set is four repositories and forty-three cases, and forty-one
+The labelled set is three repositories and thirty-two cases, and thirty-one
 of the labels are one. It is the weakest part of this project, and it is
 weak in the way that matters: it cannot tell a good extractor from a
 mediocre one when almost every case has the same answer.

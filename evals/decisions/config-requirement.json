@@ -478,6 +478,102 @@
       "label": 0,
       "split": "fresh",
       "note": "falls back to port 3000"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_AGENT_TOOL_TOKEN",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_AGENT_TOOL_TOKEN",
+      "label": 1,
+      "note": "the managed tool answers that the connection is unavailable when the token is missing",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_GIT_SSH_KEY",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_GIT_SSH_KEY",
+      "label": 1,
+      "note": "the ssh wrapper exits with code 1 when the key path is missing",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_GIT_CREDENTIAL_NONCE",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_GIT_CREDENTIAL_NONCE",
+      "label": 1,
+      "note": "the credential helper exits without answering when the nonce is missing, so the credential never arrives",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:LATEST_YML_DIR",
+      "repo": "openchamber",
+      "entity": "LATEST_YML_DIR",
+      "label": 1,
+      "note": "the release script throws when the directory is missing",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:GH_REPO",
+      "repo": "openchamber",
+      "entity": "GH_REPO",
+      "label": 1,
+      "note": "the release script throws when the repository is missing",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:APPIMAGE",
+      "repo": "openchamber",
+      "entity": "APPIMAGE",
+      "label": 1,
+      "note": "the updater throws on a packaged Linux build when the AppImage path is missing",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:OPENAI_API_KEY",
+      "repo": "openchamber",
+      "entity": "OPENAI_API_KEY",
+      "label": 0,
+      "note": "the text to speech service reads the OpenCode configuration as another source for the key",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_PORT",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_PORT",
+      "label": 0,
+      "note": "every read falls back to 3001",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_DATA_DIR",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_DATA_DIR",
+      "label": 0,
+      "note": "every read falls back to the openchamber directory in the home directory",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_HOST",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_HOST",
+      "label": 0,
+      "note": "the only reads fall back to 127.0.0.1, and the site that names it writes it rather than reading it",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_FS_UPLOAD_MAX_BYTES",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_FS_UPLOAD_MAX_BYTES",
+      "label": 0,
+      "note": "every read falls back to 100 MiB",
+      "split": "holdout"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_GUEST_UPLOAD_MAX_BYTES",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_GUEST_UPLOAD_MAX_BYTES",
+      "label": 0,
+      "note": "every read falls back to 50 MiB",
+      "split": "holdout"
     }
   ]
 }
