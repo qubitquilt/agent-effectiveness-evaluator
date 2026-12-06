@@ -199,8 +199,13 @@ export function deriveProbes(repo: RepoModel): Probe[] {
   // second walk per surface turns a large repository into a long wait.
   const counts = new Map<string, number>();
   for (const file of repo.files) {
+    // The model holds absolute paths, and a surface is named relative to the
+    // root. Comparing the two directly never matches, and every surface then
+    // counts zero files, so the ranking below is the order the model happened
+    // to list them in.
+    const relative = path.relative(repo.root, file).split(path.sep).join("/");
     for (const surface of repo.surfaces) {
-      if (!file.startsWith(`${surface.relative}/`)) continue;
+      if (!relative.startsWith(`${surface.relative}/`)) continue;
       counts.set(surface.relative, (counts.get(surface.relative) ?? 0) + 1);
     }
   }
