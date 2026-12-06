@@ -1,8 +1,8 @@
 # The decision tier
 
-The static tier counts. It cannot judge. It can tell you that 290
-environment variables are read by the code and that 148 of them are named in
-no document, and it cannot tell you which of the 148 matter.
+The static tier counts. It cannot judge. It can tell you that 141
+environment variables are read by the code and that 55 of them are named in
+no document, and it cannot tell you which of the 55 matter.
 
 The decision tier answers that with a decision model, and it is only allowed
 to answer if it measurably beats a deterministic baseline.
@@ -34,14 +34,14 @@ cannot drift apart:
 
 ## What was measured
 
-Seventy labelled cases across sixteen repositories, thirty-three of them
+Seventy-one labelled cases across sixteen repositories, thirty-seven of them
 required. The cases are in three splits, and the split says what the case is
 for.
 
 | Split       | Cases | Required | The model was wrong on | The baseline was wrong on |
 | ----------- | ----- | -------- | ---------------------- | ------------------------- |
-| Development | 7     | 5        | **0**                  | 3                         |
-| Held out    | 40    | 16       | **2**                  | 13                        |
+| Development | 4     | 4        | **0**                  | 0                         |
+| Held out    | 44    | 21       | **2**                  | 16                        |
 | Fresh       | 23    | 12       | **0**                  | 7                         |
 
 The development split is the one the evidence rules were written against.
@@ -54,16 +54,21 @@ split comes from seven repositories the model had never seen: `kan-mcp`,
 | ----------------- | -------------- | -------- |
 | Accuracy          | 1.000          | 0.696    |
 | Balanced accuracy | 1.000          | 0.686    |
-| Brier score       | 0.036          | 0.126    |
-| Calibration error | 0.169          | 0.098    |
+| Brier score       | 0.033          | 0.126    |
+| Calibration error | 0.164          | 0.098    |
 
 That is the fresh split: the model was wrong on none of the twenty-three
 cases from repositories it had never seen, and the baseline was wrong on
 seven.
 
-The held-out split, same columns: accuracy 0.950 against 0.675, Brier 0.061
-against 0.194. The development split: accuracy 1.000 against 0.571, Brier
-0.028 against 0.388.
+The held-out split, same columns: accuracy 0.955 against 0.636, Brier 0.095
+against 0.252. The development split: accuracy 1.000 against 1.000, Brier
+0.021 against 0.003.
+
+The development split is four cases, and all four are required. That is the
+whole of it, and it is the weakest part of the tier. The set it belongs to
+was seventy cases before the private repository was removed from this
+repository, and the three cases it held there were removed with it.
 
 ## What the caveats are
 
@@ -72,26 +77,28 @@ one that was untouched.** The first run gave the model 0.870 accuracy and the
 baseline 0.565, with the model wrong on three of the twenty-three. The two
 later runs changed the question wording and the evidence rules, both of which
 were defects, and both of which are listed below. The reader who wants the
-untouched figure has it: 0.870 against 0.565.
+untouched figure has it: 0.870 against 0.565. The table above is the third
+run, the one the rules above produce.
 
-**Five labels changed after the model had already answered the case.** They
+**Four labels changed after the model had already answered the case.** They
 are marked `relabelled` in the labelled file, and the report names them.
 
-| Case                             | Was | Is  | Why                                                                                                                          |
-| -------------------------------- | --- | --- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `boop:BOOP_RUNNER_NODE_SELECTOR` | 0   | 1   | the receiver exits when the isolation flag is on and no node selection is given                                              |
+| Case                             | Was | Is  | Why                                                                                                 |
+| -------------------------------- | --- | --- | --------------------------------------------------------------------------------------------------- |
+| `boop:BOOP_RUNNER_NODE_SELECTOR` | 0   | 1   | the receiver exits when the isolation flag is on and no node selection is given                     |
+| `picnic:AWS_ACCESS_KEY_ID`       | 0   | 1   | the admin upload route lists it as required and answers 503 with the names of the missing variables |
+| `picnic:AWS_SECRET_ACCESS_KEY`   | 0   | 1   | the same                                                                                            |
+| `picnic:S3_BUCKET_NAME`          | 0   | 1   | the same                                                                                            |
 
-Two of the five changed in the model's favour and three against it. The
-first pair was wrong before the standard was written down, and the model had
-already disagreed with them. The other three came out of a review that read
-every site of every variable instead of the first file, which is what the
-rule in `AGENTS.md` asks for.
+All four went in the model's favour. The model had already answered that each
+one is required, and the review that read every site of every variable
+instead of the first file agreed with it.
 
 **The fresh split has twelve required cases in it, and the model got all of
 them.** Twelve is enough to show the model can recognise a refusal it has
-never seen, and not enough to call the figure stable. Seventy cases across
-sixteen repositories is a small labelled set, and it is the weakest part of
-this project.
+never seen, and not enough to call the figure stable. Seventy-one cases
+across sixteen repositories is a small labelled set, and it is the weakest
+part of this project.
 
 **One case was dropped rather than labelled.** `GitLucky:OPEN_HANDS_API_KEY`
 falls back to the string `stub-key-for-local`, which cannot authenticate, so
@@ -137,10 +144,10 @@ type declarations too.
 
 One question per call. The state is the variable's own reads.
 
-Both were measured. A state holding fourteen questions was answered about
-the wrong variable, and a state holding the whole file's reads was answered
-about a neighbour: the same variable scored 0.97 with its own evidence and
-0.18 with the file's other thirteen reads beside it.
+Both were measured. A state holding fourteen questions was answered about the
+wrong variable, and a state holding the whole file's reads was answered about
+a neighbour: the same variable scored 0.97 with its own evidence and 0.18
+with the file's other thirteen reads beside it.
 
 The measurement asks the question the way the product does. It used to build
 its own evidence from the first four sites, which meant the labelled set
@@ -170,6 +177,73 @@ refusal anywhere, is a labelling error rather than a model error. The
 evaluation names those cases and asks for a second reading. It caught two
 wrong labels before it existed.
 
+## What it costs
+
+Seventy-one cases cost $0.001962. The 141 configuration variables of
+`openchamber/openchamber` cost $0.0038.
+
+## What it found
+
+Nine of openchamber's 141 variables came back required. Two of them are named
+like the ones the continuous integration system sets, and one of those two is
+named in no document at all. The other seven are the application's own
+configuration, and the file paths sort them into the ones a tool needs and the
+ones the server needs.
+
+| Variable                           | Probability | Where                                                         |
+| ---------------------------------- | ----------- | ------------------------------------------------------------- |
+| `OPENCHAMBER_SERVICE_PORT`         | 0.96        | `packages/sdk/examples/browser-provider-stub/service/main.ts` |
+| `GH_REPO`                          | 0.95        | `packages/electron/scripts/finalize-latest-yml.mjs`           |
+| `OPENCHAMBER_SERVICE_TOKEN`        | 0.95        | `packages/sdk/examples/browser-provider-stub/service/main.ts` |
+| `LATEST_YML_DIR`                   | 0.94        | `packages/electron/scripts/finalize-latest-yml.mjs`           |
+| `OPENCHAMBER_GIT_SSH_KEY`          | 0.88        | `packages/web/server/lib/git/ssh-wrapper.js`                  |
+| `OPENAI_API_KEY`                   | 0.84        | `packages/web/server/lib/tts/service.js`                      |
+| `OPENCHAMBER_GIT_CREDENTIAL_NONCE` | 0.79        | `packages/web/server/lib/git/credential-helper.js`            |
+| `APPIMAGE`                         | 0.76        | `packages/electron/updater-capability.mjs`                    |
+| `OPENCHAMBER_AGENT_TOOL_TOKEN`     | 0.56        | `packages/web/server/lib/agent-tool/runtime.js`               |
+
+That is the part the static tier cannot give. It counts 55 undocumented
+variables, and this sorts them into the nine that stop something from working
+and the hundred and thirty-two that do not.
+
+The model and the baseline disagree usefully, and in both directions.
+`OPENCHAMBER_SERVICE_TOKEN` is read with a `?? ''` fallback and the baseline
+says 0.05, but the service that reads it exits without it, and the model
+says 0.95. `OPENCHAMBER_DATA_DIR` is read in one hundred and thirty-three
+places and every one of them falls back to the configuration directory in the
+home directory, and the model says 0.20 while the baseline says 0.95 because
+it read the one site whose ternary looked like a guard. The model reads every
+site. The baseline reads the first one that looks decisive.
+
+## Where the tier meets the scorecard
+
+The decision report is an artifact, and `aee scan --decisions <file>` merges
+it into the scorecard. The check it fills is `env-required-documented`, and it
+is the one place where the static tier and the decision tier meet.
+
+The static tier says 55 of 141 variables are undocumented. The decision tier
+says which of them the code cannot run without. On openchamber, seven of the
+nine required variables are documented and two are not, and the check names
+both with the file that reads each one:
+
+```text
+GH_REPO        packages/electron/scripts/finalize-latest-yml.mjs
+LATEST_YML_DIR packages/electron/scripts/finalize-latest-yml.mjs
+```
+
+That is the actionable output. The static check reports a count, and a count
+does not tell anybody what to write down.
+
+The check has no threshold. The pass condition is absolute, the same rule the
+static check uses: every required variable is documented. The calibration set
+produced the thresholds for the ratios, and this check does not carry a
+ratio.
+
+The score moved from 74 to 69, because the accuracy pillar now holds a check
+that fails. Before the decision tier, openchamber's documentation looked like
+a documentation problem. With it, the report names the two variables that
+stop the work.
+
 ## The answerer is chosen by measurement
 
 The artifact carries the answerer and how the answerer was chosen, because a
@@ -190,5 +264,5 @@ other three decisions the design names, claim truth, finding severity and
 trip root cause, have their questions and their baseline rules but no
 extraction of the claims to ask about.
 
-The labelled set is sixteen repositories and seventy cases. It is the weakest
-part of this project.
+The labelled set is sixteen repositories and seventy-one cases. It is the
+weakest part of this project.
