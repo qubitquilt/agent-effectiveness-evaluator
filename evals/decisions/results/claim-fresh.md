@@ -8,8 +8,8 @@
 | ----------------- | -------------- | -------- |
 | Accuracy          | 1              | 1        |
 | Balanced accuracy | 0.5            | 0.5      |
-| Brier score       | 0.1207         | 0.2005   |
-| Calibration error | 0.3            | 0.41     |
+| Brier score       | 0.1037         | 0.2005   |
+| Calibration error | 0.282          | 0.41     |
 | Cost              | $0.000316      | $0       |
 | Cost per case     | $0.000063      | $0       |
 
@@ -17,7 +17,7 @@ Positive rate of the labelled set: 1.
 
 **The decision model answers**.
 
-the decision model has a Brier score of 0.1207 against the baseline's 0.2005, and its accuracy is not worse
+the decision model has a Brier score of 0.1037 against the baseline's 0.2005, and its accuracy is not worse
 
 The decision model was wrong on 0 of 5 cases, the baseline on 0.
 
@@ -25,8 +25,8 @@ The decision model was wrong on 0 of 5 cases, the baseline on 0.
 
 | Case                                                             | Label | Model | Baseline |
 | ---------------------------------------------------------------- | ----- | ----- | -------- |
-| openchamber:OPENCHAMBER_HOST=127.0.0.1                           | 1     | 0.83  | 0.50     |
-| openchamber:OPENCHAMBER_FS_UPLOAD_MAX_BYTES=100 MiB              | 1     | 0.97  | 0.50     |
-| openchamber:OPENCHAMBER_GUEST_UPLOAD_MAX_BYTES=50 MB             | 1     | 0.52  | 0.50     |
-| openchamber:OPENCHAMBER_OPENCODE_CLI_VERSION=opencodeCli.version | 1     | 0.53  | 0.50     |
-| gitnom:PORT=3000                                                 | 1     | 0.65  | 0.95     |
+| openchamber:OPENCHAMBER_HOST=127.0.0.1                           | 1     | 0.84  | 0.50     |
+| openchamber:OPENCHAMBER_FS_UPLOAD_MAX_BYTES=100 MiB              | 1     | 0.96  | 0.50     |
+| openchamber:OPENCHAMBER_GUEST_UPLOAD_MAX_BYTES=50 MB             | 1     | 0.62  | 0.50     |
+| openchamber:OPENCHAMBER_OPENCODE_CLI_VERSION=opencodeCli.version | 1     | 0.55  | 0.50     |
+| gitnom:PORT=3000                                                 | 1     | 0.62  | 0.95     |

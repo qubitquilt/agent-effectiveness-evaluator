@@ -30,9 +30,9 @@ The list is ordered by what blocks the rest.
 
 ## What the documents say wrong
 
-| Issue                                                                        | What it is                                                                                           |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| [#23](https://github.com/qubitquilt/agent-effectiveness-evaluator/issues/23) | Three rows of the not-built table in `docs/README.md` describe features that ship.                   |
+| Issue                                                                        | What it is                                                                         |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [#23](https://github.com/qubitquilt/agent-effectiveness-evaluator/issues/23) | Three rows of the not-built table in `docs/README.md` describe features that ship. |
 
 ## What is wanted but not owed
 

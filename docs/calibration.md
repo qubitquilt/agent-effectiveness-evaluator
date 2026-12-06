@@ -144,6 +144,20 @@ correctness effect is real for two models and absent for the third, and this
 report does not say which of the three is right. A repository with more
 surfaces, or a suite with more probes, would move every figure here.
 
+## The probe pilot on openchamber/openchamber
+
+The suite is written and every gold entity in it is verified in the
+repository's own code. The pilot has not been run on it yet, so this
+document carries no figures for it. The runs are one command:
+
+```sh
+aee pilot ~/code/michaelruelas/openchamber \
+  --suite probes/openchamber-openchamber.json --repeat 3
+```
+
+The repository and what the static tier and the decision tier found on it are
+in [openchamber-openchamber.md](openchamber-openchamber.md).
+
 ## What the calibration run found
 
 The calibration run produced the concrete findings that the thresholds were derived against, and several of them are the reason the tool exists.
