@@ -19,7 +19,7 @@ import {
   extractCommandLinesWithSource,
   targetExists,
 } from "./commands.js";
-import { extractLinks, headingSlugs } from "./links.js";
+import { extractLinks, headingSlugs, linkLabelSpans } from "./links.js";
 import { isPathShaped, resolvePathClaim, topSegmentExists } from "./paths.js";
 
 const BACKTICK_PATTERN = /`([^`\n]{2,200})`/g;
@@ -32,6 +32,14 @@ export interface StaticAnalysis {
     anchors: number;
     pathClaims: number;
     commands: number;
+    /**
+     * The measured rates the thresholds are derived from.
+     *
+     * They live here so that the calibration set is measured by the same code
+     * that reports them, and a threshold is never derived by hand.
+     */
+    pathMissingPer1k: number;
+    pathAmbiguousPer1k: number;
   };
 }
 
@@ -82,9 +90,14 @@ function makeCheck(
 /** Backticked values that look like a file path. */
 function pathClaims(doc: DocFile): { value: string; line: number }[] {
   const out: { value: string; line: number }[] = [];
+  const labels = linkLabelSpans(doc.text);
   BACKTICK_PATTERN.lastIndex = 0;
   let match: RegExpExecArray | null;
   while ((match = BACKTICK_PATTERN.exec(doc.text)) !== null) {
+    const index = match.index;
+    // A label names the link, and the href is what the link check resolves.
+    // A path-shaped word in the text of a link is not a claim about a file.
+    if (labels.some(([start, end]) => index >= start && index < end)) continue;
     const value = (match[1] ?? "").trim();
     if (!isPathShaped(value)) continue;
     // A name repeated in one document is a pattern, not a file reference.
@@ -95,7 +108,7 @@ function pathClaims(doc: DocFile): { value: string; line: number }[] {
     if (repeats > 1) continue;
     out.push({
       value,
-      line: doc.text.slice(0, match.index).split("\n").length,
+      line: doc.text.slice(0, index).split("\n").length,
     });
   }
   return out;
@@ -142,7 +155,14 @@ export function runStaticAnalysis(
 ): StaticAnalysis {
   const findings: Finding[] = [];
   const checks: CheckResult[] = [];
-  const coverage = { links: 0, anchors: 0, pathClaims: 0, commands: 0 };
+  const coverage = {
+    links: 0,
+    anchors: 0,
+    pathClaims: 0,
+    commands: 0,
+    pathMissingPer1k: 0,
+    pathAmbiguousPer1k: 0,
+  };
 
   const addFinding = (
     check: CheckId,
@@ -305,6 +325,8 @@ export function runStaticAnalysis(
   const ambiguousRate = Math.round(
     (1000 * ambiguousOnDemand) / Math.max(1, coverage.pathClaims),
   );
+  coverage.pathMissingPer1k = missingRate;
+  coverage.pathAmbiguousPer1k = ambiguousRate;
   const missingOnDemandFindings = missingPaths.filter((f) =>
     onDemand.includes(f.band),
   );

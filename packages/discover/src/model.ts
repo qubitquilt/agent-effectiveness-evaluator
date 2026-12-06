@@ -5,6 +5,7 @@ import {
   VENDORED_DOC_PREFIXES,
   walkFiles,
 } from "./walk.js";
+import { isShellScript, stripShellHeredocs } from "./shell.js";
 
 export interface DocFile {
   /** Absolute path. */
@@ -997,17 +998,22 @@ export function buildModel(root: string): RepoModel {
   const constants = collectConstants(files, relative);
 
   for (const file of files) {
-    if (!CODE_EXTENSIONS.has(path.extname(file))) continue;
+    const extension = path.extname(file);
+    if (!CODE_EXTENSIONS.has(extension)) continue;
     const text = readText(file);
     if (!text) continue;
     const rel = relative(file);
     const testOnly = isTestPath(rel);
-    const lines = text.split("\n");
+    // A heredoc body is data the shell writes and never runs, so a read in
+    // one is not a read by the repository. The lines stay, so a finding
+    // still points at the line the read is on.
+    const scanned = isShellScript(extension) ? stripShellHeredocs(text) : text;
+    const lines = scanned.split("\n");
     // A project that passes the environment around reads it through the
     // parameter it was given, and the read looks like `env.NAME` rather than
     // `process.env.NAME`. One repository in the calibration set had 827 such
     // reads, and the scanner saw none of them.
-    const aliases = environmentAliases(text);
+    const aliases = environmentAliases(scanned);
     const patterns = [
       ...ENV_READ_PATTERNS,
       ...aliases.map(
@@ -1018,11 +1024,11 @@ export function buildModel(root: string): RepoModel {
     for (const pattern of patterns) {
       pattern.lastIndex = 0;
       let match: RegExpExecArray | null;
-      while ((match = pattern.exec(text)) !== null) {
+      while ((match = pattern.exec(scanned)) !== null) {
         const name = match[1] as string;
         if (AMBIENT_ENV_VARS.has(name)) continue;
         if (/^npm_/.test(name)) continue;
-        const line = text.slice(0, match.index).split("\n").length;
+        const line = scanned.slice(0, match.index).split("\n").length;
         const expression = (lines[line - 1] ?? "").trim();
         // A comment that shows the idiom is not a read. The tool found this on
         // its own source, where a comment carried `getenv("PORT", "8080")`.

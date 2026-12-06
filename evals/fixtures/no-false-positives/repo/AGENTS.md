@@ -13,6 +13,7 @@ references. None of them may be reported.
 - The shared file is `shared.ts`
 - The shared file is `shared.ts`
 - The source of truth is `src/index.ts`
+- A link label names the file and the href points at it: [`resources/persona.md`](./packages/thing/resources/persona.md)
 
 ```json
 { "command": "pnpm run definitely-not-a-script" }
@@ -21,6 +22,10 @@ references. None of them may be reported.
 ```python
 def build():
     subprocess.run(["make", "not-a-target"])
+```
+
+```bash
+(source .env.local && make local-run)
 ```
 
 ## Assumptions

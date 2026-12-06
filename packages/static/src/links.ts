@@ -61,6 +61,26 @@ export function normalizeTarget(raw: string): {
 }
 
 /**
+ * The character spans of the markdown link labels in a document.
+ *
+ * A label names the link. `See [`persona.md`](./persona.md)` puts a
+ * path-shaped word in the text and points at the file in the href, and the
+ * href is what resolves. A backticked value inside a label is therefore a
+ * label and not a reference to a file.
+ */
+export function linkLabelSpans(text: string): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  LINK_PATTERN.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = LINK_PATTERN.exec(text)) !== null) {
+    const close = match[0].indexOf("]");
+    if (close < 0) continue;
+    spans.push([match.index, match.index + close + 1]);
+  }
+  return spans;
+}
+
+/**
  * Resolve a link the way an agent would try it: relative to the document
  * first, then to each ancestor directory, then to the repository root.
  */

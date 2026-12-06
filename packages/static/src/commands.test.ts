@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { classifyCommand, extractCommandLines } from "./index.js";
+import {
+  classifyCommand,
+  commandsIn,
+  extractCommandLines,
+  splitShellCommands,
+} from "./index.js";
 
 describe("classifyCommand", () => {
   it("classifies a make target", () => {
@@ -63,6 +68,53 @@ describe("classifyCommand", () => {
     );
     expect(lines).toEqual(["cd repo", "pnpm run build"]);
     expect(classifyCommand(lines[1] as string)?.target).toBe("build");
+  });
+});
+
+describe("splitShellCommands", () => {
+  it("splits a compound line on the separators", () => {
+    expect(splitShellCommands("cd repo && pnpm run build")).toEqual([
+      "cd repo",
+      "pnpm run build",
+    ]);
+    expect(splitShellCommands("pnpm run build; pnpm run test")).toEqual([
+      "pnpm run build",
+      "pnpm run test",
+    ]);
+    expect(splitShellCommands("pnpm run build | tee log.txt")).toEqual([
+      "pnpm run build",
+      "tee log.txt",
+    ]);
+  });
+
+  it("keeps a subshell whole", () => {
+    // The `&&` belongs to the subshell, not to the line.
+    expect(splitShellCommands("(source .env.local && make local-run)")).toEqual(
+      ["(source .env.local && make local-run)"],
+    );
+  });
+});
+
+describe("commandsIn", () => {
+  it("opens a subshell into the commands it holds", () => {
+    expect(commandsIn("(source .env.local && make local-run)")).toEqual([
+      "source .env.local",
+      "make local-run",
+    ]);
+  });
+
+  it("reads the target of a grouped command", () => {
+    // The parenthesis belongs to neither command, so the target is
+    // `local-run` and not `local-run)`.
+    const claim = classifyCommand("(source .env.local && make local-run)");
+    expect(claim?.kind).toBe("make");
+    expect(claim?.target).toBe("local-run");
+  });
+
+  it("reads the script of a grouped command", () => {
+    const claim = classifyCommand("(npm ci && npm run build)");
+    expect(claim?.kind).toBe("script");
+    expect(claim?.target).toBe("build");
   });
 });
 
