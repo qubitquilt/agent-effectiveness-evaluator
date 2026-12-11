@@ -3,34 +3,48 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
-  SESSION_ENVIRONMENT,
-  measurementEnvironment,
+  parseModel,
+  printedDirectory,
   safeFileName,
   sameDirectory,
 } from "./index.js";
 
-describe("measurementEnvironment", () => {
-  it("removes the variables that bind a run to the surrounding session", () => {
-    const env = measurementEnvironment(
-      {
-        PATH: "/usr/bin",
-        OPENCODE_CONFIG: "/managed.json",
-        OPENCODE_SESSION_ID: "x",
-      },
-      {},
-    );
-    expect(env.OPENCODE_CONFIG).toBeUndefined();
-    expect(env.OPENCODE_SESSION_ID).toBeUndefined();
-    expect(env.PATH).toBe("/usr/bin");
+describe("parseModel", () => {
+  it("splits the provider from the model", () => {
+    expect(parseModel("openrouter/~deepseek/deepseek-flash-latest")).toEqual({
+      providerID: "openrouter",
+      id: "~deepseek/deepseek-flash-latest",
+    });
   });
 
-  it("keeps the provider key when one is given", () => {
-    const env = measurementEnvironment({}, { OPENROUTER_API_KEY: "secret" });
-    expect(env.OPENROUTER_API_KEY).toBe("secret");
+  it("reads a variant", () => {
+    expect(parseModel("openrouter/qwen/qwen4-35b-a3b#high")).toEqual({
+      providerID: "openrouter",
+      id: "qwen/qwen4-35b-a3b",
+      variant: "high",
+    });
   });
 
-  it("lists only variables that exist to be removed", () => {
-    for (const name of SESSION_ENVIRONMENT) expect(name).toMatch(/^OPEN/);
+  it("refuses a model with no provider", () => {
+    expect(() => parseModel("deepseek")).toThrow(/provider\/model/);
+  });
+
+  it("refuses a model with no model", () => {
+    expect(() => parseModel("openrouter/")).toThrow(/provider\/model/);
+  });
+});
+
+describe("printedDirectory", () => {
+  it("takes the path the agent printed", () => {
+    expect(printedDirectory("/repo\n")).toBe("/repo");
+  });
+
+  it("skips the fence the agent wrapped it in", () => {
+    expect(printedDirectory("```\n/repo\n```\n")).toBe("/repo");
+  });
+
+  it("returns nothing when the agent printed nothing", () => {
+    expect(printedDirectory("\n\n")).toBeNull();
   });
 });
 

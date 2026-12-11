@@ -85,32 +85,41 @@ measurement.
 
 ## The driver
 
-The driver runs the OpenCode CLI and reads the event stream it prints. AEE does
-not reimplement an agent loop and does not ask the model to describe what it
-did. The measurement is of the agent that actually ran.
+The driver runs OpenCode through the OpenCode SDK and reads the event stream
+the server publishes. AEE does not reimplement an agent loop and does not ask
+the model to describe what it did. The measurement is of the agent that
+actually ran.
 
-Three things about the harness decide whether a measurement is worth
-anything, and all three were found by running it against a real repository.
+Four things about the harness decide whether a measurement is worth
+anything, and all four were found by running it against a real repository.
 
-**The directory is a positional argument.** `opencode run` takes the directory
-after the message. Left out, the agent works in whatever directory the
-surrounding session happens to be in. The run succeeds and records the wrong
-repository.
+**The measurement owns its database.** The OpenCode CLI keeps its sessions in
+a database under the user's data directory, and a probe is a session. A
+measurement that wrote to that database left one single prompt session behind
+for every probe it ran. The driver runs the server against a database of its
+own, and removes each session when its probe ends. The user's session list
+does not change.
+
+**The session location is the directory.** The session is created in the
+directory under test, so the run starts there. The OpenCode CLI used to take
+the directory as a trailing argument; in the current CLI that argument is
+part of the message, which told the agent where to look before it had looked.
 
 **The session environment must not be inherited.** A session running inside
 another agent carries that agent's configuration and its project directory.
-The driver strips `OPENCODE_CONFIG`, the `OPENCHAMBER_*` variables and the
-session identifiers, which restores the user's own OpenCode configuration.
+The driver strips the `OPENCHAMBER_*` variables, the `OPENCODE_*` session
+identifiers, and the inline configuration, which restores the user's own
+OpenCode configuration.
 
-**The driver owns its server.** The CLI has a background service that
-outlives a command. A run that attaches to it works in the wrong directory
-while reporting success. The driver starts a private server, rooted in the
-directory under test, with a password it generates for that one server.
+**The model's catalog must be reachable.** A server without the catalog has
+no route to any model, and every run fails before the agent has said
+anything.
 
-**Every run proves what it measured.** The shell tool records the directory it
-ran in. The first tool call that names a directory is the proof. A run whose
-first tool call ran elsewhere is excluded from the metrics rather than
-averaged in, because a harness fault is not a finding about the repository.
+**Every run proves what it measured.** The shell tool records the directory
+it ran in. The first tool call that names a directory is the proof, and it
+lands on the trajectory as `rootVerified`. A run whose first tool call ran
+elsewhere is excluded from the metrics rather than averaged in, because a
+harness fault is not a finding about the repository.
 
 ## The metrics
 

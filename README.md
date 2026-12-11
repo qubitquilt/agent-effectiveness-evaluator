@@ -146,6 +146,13 @@ The decision tier reads one environment variable:
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `OPENROUTER_API_KEY` | The credential for the decisions endpoint. The decision tier is the only part of the tool that needs one, and only the `aee decide`, `aee decide-eval` and `aee claim-eval` commands read it. The static tier, the probe tier and the evaluation suite all run without it. When the variable is not set, the tool reads the OpenRouter credential from the OpenCode auth store, which is where the probe tier already gets its own. |
 
+The probe tier runs OpenCode through the OpenCode SDK, inside the measuring
+process. It reads the user's own OpenCode configuration, for the model
+defaults and the permissions, and the user's credential store, for the key. It
+writes to neither: every probe runs against a database of its own, and the
+session it creates is removed when the probe ends, so the user's session list
+does not change.
+
 ## Status
 
 Tier 0 ships and runs: the score is a statement about the documentation.
