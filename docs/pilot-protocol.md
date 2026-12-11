@@ -36,7 +36,7 @@ That is why the pilot runs three arms and not one. A repository that scores well
 
 **`no-entry` removes the root documents an agent loads before it reads anything else.** `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursorrules` and the root `README.md`, at the root only. The root README belongs in this arm because the band model treats it as always loaded, and an arm that kept it would not have removed the always-loaded guidance it is meant to remove.
 
-Each arm gets its own directory, and the driver starts a private server per directory, rooted in the arm under test. The three arms of one pilot never share a server, and the server for an arm is started once.
+Each arm gets its own directory, and every probe of that arm runs in a session created in the arm under test. The three arms of one pilot never share a directory, and the session for a probe is removed when the probe ends.
 
 ## The probe suite
 

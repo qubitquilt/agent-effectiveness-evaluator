@@ -3,5 +3,8 @@ packages:
   - "evals"
 
 # esbuild ships a prebuilt binary; its install script only links it.
+# The OpenCode SDK pulls a native file watcher that ships prebuilt binaries
+# as optional dependencies; its install script only verifies them.
 allowBuilds:
   esbuild: true
+  "@parcel/watcher": true

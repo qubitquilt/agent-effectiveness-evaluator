@@ -29,26 +29,29 @@ This file holds the always-on rules for working in this repository.
 
 ## Boundaries
 
-| Package                    | Owns                                                                         | Depends on                   |
-| -------------------------- | ---------------------------------------------------------------------------- | ---------------------------- |
-| `packages/core`            | Types, score maths, the Tier 2 driver contract                               | nothing                      |
-| `packages/discover`        | The repository model: surfaces, services, commands, configuration variables  | `core`                       |
-| `packages/static`          | The analyzers and the path and command grammars                              | `core`, `discover`           |
-| `packages/report`          | Scorecard assembly and rendering                                             | `core`, `discover`, `static` |
-| `packages/probe`           | The probe format, the probe generators, the suite metrics                    | `core`, `discover`           |
-| `packages/driver-opencode` | The agent adapter: the OpenCode CLI as a trajectory source                   | `core`                       |
-| `packages/pilot`           | The documentation arms and the contribution report                           | `core`, `probe`, `driver`    |
-| `packages/decisions`       | The decision client, the deterministic baseline, the measurement, the router | `core`, `discover`           |
-| `packages/cli`             | The command line surface                                                     | everything above             |
-| `evals`                    | The fixture suite and the thresholds                                         | everything above             |
+| Package                    | Owns                                                                          | Depends on                   |
+| -------------------------- | ----------------------------------------------------------------------------- | ---------------------------- |
+| `packages/core`            | Types, score maths, the Tier 2 driver contract                                | nothing                      |
+| `packages/discover`        | The repository model: surfaces, services, commands, configuration variables   | `core`                       |
+| `packages/static`          | The analyzers and the path and command grammars                               | `core`, `discover`           |
+| `packages/report`          | Scorecard assembly and rendering                                              | `core`, `discover`, `static` |
+| `packages/probe`           | The probe format, the probe generators, the suite metrics                     | `core`, `discover`           |
+| `packages/driver-opencode` | The agent adapter: OpenCode, through the OpenCode SDK, as a trajectory source | `core`, the OpenCode SDK     |
+| `packages/pilot`           | The documentation arms and the contribution report                            | `core`, `probe`, `driver`    |
+| `packages/decisions`       | The decision client, the deterministic baseline, the measurement, the router  | `core`, `discover`           |
+| `packages/cli`             | The command line surface                                                      | everything above             |
+| `evals`                    | The fixture suite and the thresholds                                          | everything above             |
 
 `core` depends on nothing. Do not put a Node API into it that a browser could
 not run.
 
 ## Rules
 
-- **Zero runtime dependencies.** The published tool uses only the Node standard
-  library. Everything else is a development dependency.
+- **Zero runtime dependencies, with one exception.** The published tool uses
+  only the Node standard library. Everything else is a development dependency.
+  The exception is the agent driver: it depends on the OpenCode SDK, because
+  the agent under measurement is OpenCode and the SDK is how it is run. Every
+  other package, `core` above all, stays free of it.
 - **A finding is a root cause, not an instance.** Forty undocumented
   environment variables are one finding with forty names in it, not forty
   findings. An agent trips once, on the missing document.

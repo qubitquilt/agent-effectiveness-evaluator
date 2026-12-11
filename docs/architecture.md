@@ -11,13 +11,13 @@ The tool is a pipeline with one reading of the filesystem and one place where a 
 | `packages/static`          | The analyzers, and the path, command, and link grammars                                                    | `core`, `discover`                 | The grammars are the part that has to be corrected most often, and each correction is a false positive that was measured. Keeping them apart from the model means a grammar fix does not touch the walk.                                                                     |
 | `packages/report`          | Scorecard assembly and rendering                                                                           | `core`, `discover`, `static`       | The report is a contract with a schema version of its own. It can change without changing the analysis, and the analysis can change without changing what a reader sees first.                                                                                               |
 | `packages/probe`           | The probe schema, the derived probe generators, the suite metrics, and the suite runner                    | `core`, `discover`                 | A probe is a contract with a schema of its own, and the metrics are the numbers the score would eventually read. Keeping the package apart from the static tier means the tier that runs on every repository stays free of a model, an API key, and a network call.          |
-| `packages/driver-opencode` | The agent adapter: the OpenCode CLI as a source of trajectories                                            | `core`                             | The adapter is the package that gets swapped for another agent. It depends on `core` alone, so a second adapter does not drag the probe tier or the pilot along with it.                                                                                                     |
+| `packages/driver-opencode` | The agent adapter: OpenCode, through the OpenCode SDK, as a source of trajectories                         | `core`, the OpenCode SDK           | The adapter is the package that gets swapped for another agent. It depends on `core` alone among the packages of this repository, so a second adapter does not drag the probe tier or the pilot along with it.                                                               |
 | `packages/pilot`           | The experiment: the three documentation arms, the materialisation of each arm, and the contribution report | `core`, `probe`, `driver-opencode` | The pilot is an experiment over a repository rather than an analysis of it. It sits above the tier it drives, and it owns the arms, so the definition of an arm cannot drift from the way an arm is built.                                                                   |
 | `packages/decisions`       | The decision client, the deterministic baseline, the measurement, and the router                           | `core`, `discover`                 | The decision tier needs a model and an API key, so it sits beside the static tier rather than inside it. It also needs a deterministic opponent: the baseline is the part that has to be right, and it belongs next to the question it answers.                              |
 | `packages/cli`             | The command line surface                                                                                   | all of the above                   | The only package that knows about argument parsing and files on disk.                                                                                                                                                                                                        |
 | `evals`                    | The fixture suite and the thresholds                                                                       | all of the above                   | The harness is a consumer of the same code path the CLI runs, so the number a human reads in a terminal and the number CI enforces are the same number.                                                                                                                      |
 
-The dependency direction is one way. `core` knows nothing. `discover` knows `core`. `static` knows `core` and `discover`. `report` knows the first three. `probe` knows `core` and `discover`. `driver-opencode` knows `core` alone. `pilot` knows `core`, `probe` and `driver-opencode`. `decisions` knows `core` and `discover`. The CLI and the eval harness sit on top of all of them. Nothing in `core` imports a filesystem call, and nothing below `report` knows the report format.
+The dependency direction is one way. `core` knows nothing. `discover` knows `core`. `static` knows `core` and `discover`. `report` knows the first three. `probe` knows `core` and `discover`. `driver-opencode` knows `core` and the OpenCode SDK, and nothing else of this repository. `pilot` knows `core`, `probe` and `driver-opencode`. `decisions` knows `core` and `discover`. The CLI and the eval harness sit on top of all of them. Nothing in `core` imports a filesystem call, and nothing below `report` knows the report format.
 
 The three agent-tier packages sit beside the static tier rather than inside it. A scan runs without a model, an API key, a network call, or a running agent, so a repository is measured the same way whether or not the agent tier is used.
 
@@ -77,7 +77,7 @@ repository path
   -> arm working directory
   -> OpenCodeDriver.run(probe, { cwd })  packages/driver-opencode/src/index.ts
   -> raw OpenCode event stream
-  -> parseTrajectory(lines, options)     packages/driver-opencode/src/parse.ts
+  -> parseTrajectory(events, options)     packages/driver-opencode/src/parse.ts
   -> Trajectory
   -> scoreTrajectory(probe, trajectory)  packages/probe/src/metrics.ts
   -> ProbeOutcome
@@ -91,7 +91,7 @@ repository path
 
 **Step 2, the arms.** `prepareArm` writes the repository into a directory of its own for each arm, using the committed tree so every arm is the same bytes. The `no-entry` arm drops the root agent entry files, and the `no-docs` arm drops every Markdown file.
 
-**Step 3, the run.** The driver starts a private OpenCode server rooted in the arm directory, checks that the agent is in that directory, and runs the probe. The event stream the CLI prints is parsed into a trajectory. The parser is pure, so it is tested against a recorded stream without spawning anything.
+**Step 3, the run.** The driver runs OpenCode inside the measuring process, through the OpenCode SDK, against a database of its own. It checks that the agent is in the directory under test, and runs the probe. The event stream the server publishes is parsed into a trajectory. The parser is pure, so it is tested against a recorded stream without running an agent.
 
 **Step 4, the metrics.** Each trajectory is scored against its probe, and the outcomes are folded into the suite metrics. A run that cannot be shown to have measured the target repository is excluded from the metrics and counted, because a harness fault is not a finding about the repository.
 
@@ -218,33 +218,33 @@ The contract shipped before the adapter, and that order mattered. The maths that
 
 The second reason was to keep the static tier clean. No network calls, no API keys, no rate limits, no nondeterminism in the tier that most runs use. The driver contract is a file of types and pure functions over them.
 
-The first adapter is `packages/driver-opencode`. It runs the OpenCode CLI and reads the event stream the CLI prints. AEE does not reimplement an agent loop, and it does not ask the model to describe what it did. The measurement is of the agent that actually ran.
+The first adapter is `packages/driver-opencode`. It runs OpenCode through the OpenCode SDK and reads the event stream the server publishes. AEE does not reimplement an agent loop, and it does not ask the model to describe what it did. The measurement is of the agent that actually ran.
 
 The driver options carry the API key as a field. It is an OpenRouter key, and the contract says it is never logged and never written to the repository.
 
-### The driver owns a private server per directory
+### The measurement owns its database
 
-The OpenCode CLI has a background service that outlives a command. A run that attaches to that service works in the wrong directory while reporting success, because the service was rooted somewhere else. The failure is silent: the run exits 0 and the trajectory records another repository.
+The OpenCode CLI keeps its sessions in a database under the user's data directory, and a probe is a session. A measurement that wrote to that database left one single prompt session behind for every probe it ran, and the user's session list filled with runs that were never a conversation.
 
-`OpenCodeServer` in `packages/driver-opencode/src/server.ts` starts a private server per directory instead. It takes a port nothing is listening on, generates a password for that one server, and passes the password to the client through `OPENCODE_PASSWORD`. The driver keeps one server per directory for the life of the run, so each arm of a pilot gets its own server and starts it once.
+The driver runs the server through the OpenCode SDK, inside the measuring process, against a database of its own. `createMeasurementHost` in `packages/driver-opencode/src/host.ts` points the server at that database, and every session is removed when its probe ends. The user's database is not opened for writing, and the credential store is still read, because the agent under measurement is the agent the user runs.
 
-The server is checked before it is used. The driver asks the agent to print its working directory, and refuses the server when the answer is not the directory under test. The check is retried a few times, and a run that never passes it is refused rather than recorded against the wrong repository.
+Two more things are pinned with it. The model catalog is read from the user's cache, because a server without the catalog has no route to any model and every run fails with `provider.no-route`. The configuration directory is the user's own, because the model defaults and the permissions live there.
 
 ### The session environment is stripped
 
 A session that runs inside another agent carries that agent's configuration and its project directory. A measurement run that inherits them runs the agent under measurement in the wrong directory and records the wrong repository.
 
-`measurementEnvironment` in `packages/driver-opencode/src/index.ts` removes the session bindings before the run: the `OPENCHAMBER_*` variables, `OPENCODE_CONFIG`, `OPENCODE_SESSION_ID`, `OPENCODE_CLIENT`, the server passwords, and the terminal flag. Unsetting `OPENCODE_CONFIG` restores the user's own OpenCode configuration, which is where the model defaults and the permissions live.
+`scrubSessionEnvironment` in `packages/driver-opencode/src/host.ts` removes the session bindings for as long as the server is alive: the `OPENCHAMBER_*` variables, the `OPENCODE_*` session identifiers, the database override, and the inline configuration. The variables are put back when the server closes, because the process they run in belongs to somebody else and the run is not its owner.
 
-### The directory is a positional argument
+### The location of the session is the directory
 
-`opencode run` takes the working directory after the message. Leaving it out makes the agent work in whatever directory the surrounding session happens to be in, and the run still succeeds.
+The session is created in the directory under test, so the run starts there. The OpenCode CLI used to take the directory as a trailing argument, and in the current CLI that argument is part of the message, which told the agent where to look before it had looked.
 
-The driver therefore always passes the directory under test as the last argument. The cost of leaving it out is a wrong measurement that looks like a finding.
+The driver creates one session per probe, in the directory the probe is about. The three arms of a pilot are three directories, and the sessions are created in the arm under test.
 
 ### A run records the working directory of its first tool call
 
-The shell tool reports the directory it ran in. The first tool call that names a directory is the proof of which repository the run measured. An agent that wanders outside the target later is making a choice, and the choice is part of what is being measured, so only the first call counts.
+The shell tool names the directory it ran in, and when the agent did not name one the tool ran in the directory of the session. The first tool call that names a directory is the proof of which repository the run measured. An agent that wanders outside the target later is making a choice, and the choice is part of what is being measured, so only the first call counts.
 
 The result lands on the trajectory as `rootVerified` and `firstWorkdir`. A run that cannot be shown to have measured the target is excluded from the suite metrics and counted in `unverified`, because a harness fault is not a finding about the repository.
 

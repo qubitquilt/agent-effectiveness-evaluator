@@ -15,6 +15,7 @@
     "build": "tsc -b"
   },
   "dependencies": {
-    "@aee/core": "workspace:*"
+    "@aee/core": "workspace:*",
+    "@opencode/sdk": "2.4.5"
   }
 }

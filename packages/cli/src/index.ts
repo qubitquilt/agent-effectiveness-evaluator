@@ -393,14 +393,19 @@ async function probe(
   });
 
   const limit = values.limit !== undefined ? Number(values.limit) : undefined;
-  const run = await runProbeSuite(suite, driver, {
-    cwd: absolute,
-    ...(limit !== undefined ? { limit } : {}),
-    onStart: (p, index) => {
-      if (values.quiet === true) return;
-      process.stderr.write(`[${index + 1}/${suite.probes.length}] ${p.id}\n`);
-    },
-  });
+  let run: Awaited<ReturnType<typeof runProbeSuite>>;
+  try {
+    run = await runProbeSuite(suite, driver, {
+      cwd: absolute,
+      ...(limit !== undefined ? { limit } : {}),
+      onStart: (p, index) => {
+        if (values.quiet === true) return;
+        process.stderr.write(`[${index + 1}/${suite.probes.length}] ${p.id}\n`);
+      },
+    });
+  } finally {
+    await driver.stop();
+  }
 
   const report = {
     schema: "aee-probe-report/v1" as const,
@@ -512,7 +517,7 @@ async function pilot(
       },
     });
   } finally {
-    driver.stop();
+    await driver.stop();
   }
 
   // The report holds the numbers, not the trajectories. A trajectory carries
