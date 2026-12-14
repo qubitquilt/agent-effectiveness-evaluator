@@ -84,6 +84,8 @@ export interface PilotOptions {
   repeats?: number;
   onArmStart?: (arm: Arm) => void;
   onArmFinish?: (result: ArmResult) => void;
+  /** Called after each probe of each arm. */
+  onProbeFinish?: (outcome: ProbeOutcome, arm: Arm) => void;
 }
 
 function spreadOf(repeats: RepeatSummary[]): ArmSpread {
@@ -138,6 +140,7 @@ export async function runPilot(
       const run = await runProbeSuite(suite, driver, {
         cwd: workDir,
         ...(options.limit !== undefined ? { limit: options.limit } : {}),
+        onFinish: (outcome) => options.onProbeFinish?.(outcome, arm),
       });
       outcomes.push(...run.outcomes);
       summaries.push({

@@ -10,21 +10,50 @@ import type { OpenCodeHost } from "./host.js";
  */
 export interface StreamEvent {
   type: string;
+  /** The event's own id, when the server publishes one. */
+  id?: string;
+  /** Epoch milliseconds when the server created the event. */
+  created?: number;
+  /** The durable log position, when the server assigns one. */
+  durable?: { aggregateID?: string; seq?: number; version?: number };
+  metadata?: Record<string, unknown>;
+  /**
+   * Epoch milliseconds when this process received the event, stamped by
+   * the pump. The server envelope is the clock of record; this is the
+   * fallback for a stream that carries no envelope times, and the proof a
+   * recorded stream was received in the order it is stored.
+   */
+  receivedAt?: number;
   data?: {
     sessionID?: string;
     assistantMessageID?: string;
     id?: string;
     name?: string;
     agent?: string;
+    model?: { providerID?: string; id?: string; variant?: string };
     input?: unknown;
     content?: Array<{ type?: string; text?: string }>;
-    error?: { type?: string; message?: string };
+    error?: {
+      type?: string;
+      message?: string;
+      status?: number;
+      retryAfterMs?: number;
+      response?: { body?: string };
+    };
     ordinal?: number;
     text?: string;
     delta?: string;
     finish?: string;
+    rawFinish?: string;
     cost?: number;
     metadata?: Record<string, unknown>;
+    executed?: boolean;
+    started?: number;
+    at?: number;
+    attempt?: number;
+    reason?: string;
+    files?: string[];
+    status?: unknown;
     tokens?: {
       input?: number;
       output?: number;
@@ -85,12 +114,26 @@ export interface ProbeRunOptions {
   autoApprove: boolean;
   /** Stop the run when it aborts. */
   signal?: AbortSignal;
+  /**
+   * Called with every event the subscription delivers, in arrival order,
+   * including events for other sessions. Monitoring hooks here; the run
+   * keeps only its own session's events in the result.
+   */
+  onEvent?: (event: StreamEvent) => void;
 }
 
 /** What one run produced. */
 export interface ProbeRun {
   /** The events, in the order the server reported them. */
   events: StreamEvent[];
+  /** The session the run happened in. */
+  sessionId: string;
+  /** Epoch milliseconds when the session was created. */
+  startedAt: number;
+  /** Epoch milliseconds when the run ended, one way or another. */
+  endedAt: number;
+  /** Events the subscription delivered for other sessions and the run dropped. */
+  droppedForeignEvents: number;
   /** Set when the run did not finish cleanly. */
   error?: string;
 }
@@ -99,6 +142,7 @@ export interface ProbeRun {
 const END_EVENTS = new Set([
   "session.execution.succeeded",
   "session.execution.failed",
+  "session.execution.interrupted",
 ]);
 
 /** An iterator that can be closed while a read is pending. */
@@ -134,7 +178,9 @@ export async function runProbe(
     ],
   });
 
+  const startedAt = Date.now();
   const events: StreamEvent[] = [];
+  let droppedForeignEvents = 0;
   let failure: string | undefined;
   let stopped = false;
 
@@ -152,18 +198,33 @@ export async function runProbe(
     resolveStopped = resolve;
   });
 
+  // Once the run's caller has stopped waiting, the pump stops delivering:
+  // an event that arrives after the run returned must not reach observers
+  // or the recorded stream of a finished run.
+  let accepting = true;
+
   const pump = (async (): Promise<void> => {
     let first = true;
     while (true) {
       const next = await iterator.next();
-      if (next.done) break;
+      if (next.done || !accepting) break;
       const event = next.value as StreamEvent;
+      // Stamp arrival before anything else reads the event, so the recorded
+      // stream carries the order and the cadence it was received with.
+      event.receivedAt = Date.now();
       if (first) {
         first = false;
         resolveOpened?.();
       }
-      if (event.data?.sessionID && event.data.sessionID !== session.id)
+      try {
+        options.onEvent?.(event);
+      } catch {
+        // A monitoring hook that throws must not cost the run it monitors.
+      }
+      if (event.data?.sessionID && event.data.sessionID !== session.id) {
+        droppedForeignEvents++;
         continue;
+      }
       events.push(event);
       if (event.type === "permission.asked") {
         void answerPermission(host, session.id, event, options.autoApprove);
@@ -171,6 +232,9 @@ export async function runProbe(
       if (END_EVENTS.has(event.type)) {
         if (event.type === "session.execution.failed" && !failure) {
           failure = event.data?.error?.message ?? "the run failed";
+        }
+        if (event.type === "session.execution.interrupted" && !failure) {
+          failure = "the run was interrupted before it finished";
         }
         resolveEnded?.();
         break;
@@ -217,7 +281,20 @@ export async function runProbe(
       });
       await Promise.race([finished, stopSignal]);
     }
+  } catch (caught) {
+    // Carry the filtered stream out on the error, so a caller recording a
+    // thrown run records this session's events — the same set a successful
+    // return would have carried — not the raw subscription feed.
+    if (caught !== null && typeof caught === "object") {
+      Object.assign(caught, {
+        events,
+        sessionId: session.id,
+        droppedForeignEvents,
+      });
+    }
+    throw caught;
   } finally {
+    accepting = false;
     if (timer) clearTimeout(timer);
     options.signal?.removeEventListener("abort", onAbort);
     const closable = iterator as unknown as ClosableIterator;
@@ -228,7 +305,15 @@ export async function runProbe(
       .catch(() => undefined);
   }
 
-  return failure ? { events, error: failure } : { events };
+  const endedAt = Date.now();
+  const run: ProbeRun = {
+    events,
+    sessionId: session.id,
+    startedAt,
+    endedAt,
+    droppedForeignEvents,
+  };
+  return failure ? { ...run, error: failure } : run;
 }
 
 /**

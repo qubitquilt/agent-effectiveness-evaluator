@@ -1,4 +1,9 @@
-import type { GoldRequirement, Trajectory } from "@aee/core";
+import type {
+  GoldRequirement,
+  TokenBreakdown,
+  Trajectory,
+  TrajectoryObservation,
+} from "@aee/core";
 
 export type ProbeKind =
   "navigation" | "entry-point" | "command" | "convention" | "cross-surface";
@@ -64,6 +69,19 @@ export interface ProbeOutcome {
    */
   rootVerified: boolean;
   error?: string;
+  /** Tokens by kind. Cache is reported, never folded into the total. */
+  tokenBreakdown?: TokenBreakdown;
+  /** Model requests the run made, steps plus compactions. */
+  requestCount?: number;
+  toolCallCount?: number;
+  toolErrors?: number;
+  retries?: number;
+  /** Bytes of every captured event, serialised. Zero when the driver captured none. */
+  payloadBytes?: number;
+  /** Median milliseconds to the first token, when the driver reported any. */
+  medianTimeToFirstTokenMs?: number | null;
+  /** The run's full observation, when the driver produced one. */
+  observation?: TrajectoryObservation;
 }
 
 export interface SuiteMetrics {
@@ -95,4 +113,17 @@ export interface SuiteMetrics {
   totalCost: number;
   totalTokens: number;
   durationMs: number;
+  /** Token totals by kind, over the measured probes. Cache stays separate. */
+  totalInputTokens?: number;
+  totalOutputTokens?: number;
+  totalReasoningTokens?: number;
+  totalCacheReadTokens?: number;
+  totalCacheWriteTokens?: number;
+  totalRequests?: number;
+  totalToolCalls?: number;
+  totalToolErrors?: number;
+  totalRetries?: number;
+  totalPayloadBytes?: number;
+  /** Median time to first token across every reported request. */
+  medianTimeToFirstTokenMs?: number | null;
 }

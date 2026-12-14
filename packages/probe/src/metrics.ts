@@ -1,6 +1,9 @@
 import {
   baselineTokens,
+  medianTimeToFirstTokenMs,
+  observationFromTrajectory,
   timeToUnderstanding,
+  tokenBreakdownFromTurns,
   totalTokens,
   trips,
   understandingCurve,
@@ -34,6 +37,15 @@ export function scoreTrajectory(
     .flatMap((turn) => turn.filesRead)
     .filter((file) => file.endsWith(".md") || file.endsWith(".mdx"));
 
+  // The driver's observation when it made one; otherwise the breakdown the
+  // turns alone imply. A driver that reports neither still gets its tokens
+  // counted, but its requests and payload bytes stay at zero, unmeasured
+  // rather than invented.
+  const observation =
+    trajectory.observation ?? observationFromTrajectory(trajectory);
+  const breakdown =
+    trajectory.observation?.tokens ?? tokenBreakdownFromTurns(trajectory.turns);
+
   return {
     probeId: probe.id,
     kind: probe.kind,
@@ -54,6 +66,14 @@ export function scoreTrajectory(
     durationMs: trajectory.durationMs,
     rootVerified: trajectory.rootVerified,
     ...(trajectory.error ? { error: trajectory.error } : {}),
+    tokenBreakdown: breakdown,
+    requestCount: observation.requests.length,
+    toolCallCount: observation.toolCalls,
+    toolErrors: observation.toolErrors,
+    retries: observation.retries.length,
+    payloadBytes: observation.totalPayloadBytes,
+    medianTimeToFirstTokenMs: medianTimeToFirstTokenMs(observation.requests),
+    observation,
   };
 }
 
@@ -86,6 +106,17 @@ export function computeSuiteMetrics(outcomes: ProbeOutcome[]): SuiteMetrics {
       totalCost: 0,
       totalTokens: 0,
       durationMs: 0,
+      totalInputTokens: 0,
+      totalOutputTokens: 0,
+      totalReasoningTokens: 0,
+      totalCacheReadTokens: 0,
+      totalCacheWriteTokens: 0,
+      totalRequests: 0,
+      totalToolCalls: 0,
+      totalToolErrors: 0,
+      totalRetries: 0,
+      totalPayloadBytes: 0,
+      medianTimeToFirstTokenMs: null,
     };
   }
 
@@ -156,5 +187,39 @@ export function computeSuiteMetrics(outcomes: ProbeOutcome[]): SuiteMetrics {
     totalCost: Number(measured.reduce((sum, o) => sum + o.cost, 0).toFixed(6)),
     totalTokens: measured.reduce((sum, o) => sum + o.tokens, 0),
     durationMs: measured.reduce((sum, o) => sum + o.durationMs, 0),
+    totalInputTokens: measured.reduce(
+      (sum, o) => sum + (o.tokenBreakdown?.input ?? 0),
+      0,
+    ),
+    totalOutputTokens: measured.reduce(
+      (sum, o) => sum + (o.tokenBreakdown?.output ?? 0),
+      0,
+    ),
+    totalReasoningTokens: measured.reduce(
+      (sum, o) => sum + (o.tokenBreakdown?.reasoning ?? 0),
+      0,
+    ),
+    totalCacheReadTokens: measured.reduce(
+      (sum, o) => sum + (o.tokenBreakdown?.cacheRead ?? 0),
+      0,
+    ),
+    totalCacheWriteTokens: measured.reduce(
+      (sum, o) => sum + (o.tokenBreakdown?.cacheWrite ?? 0),
+      0,
+    ),
+    totalRequests: measured.reduce((sum, o) => sum + (o.requestCount ?? 0), 0),
+    totalToolCalls: measured.reduce(
+      (sum, o) => sum + (o.toolCallCount ?? 0),
+      0,
+    ),
+    totalToolErrors: measured.reduce((sum, o) => sum + (o.toolErrors ?? 0), 0),
+    totalRetries: measured.reduce((sum, o) => sum + (o.retries ?? 0), 0),
+    totalPayloadBytes: measured.reduce(
+      (sum, o) => sum + (o.payloadBytes ?? 0),
+      0,
+    ),
+    medianTimeToFirstTokenMs: medianTimeToFirstTokenMs(
+      measured.flatMap((o) => o.observation?.requests ?? []),
+    ),
   };
 }

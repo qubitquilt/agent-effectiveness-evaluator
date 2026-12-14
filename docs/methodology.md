@@ -25,6 +25,8 @@ Tier 2 measures how fast an agent reaches correct understanding. The measurement
 
 A **trajectory** is the record of one agent session against one task. It holds the turns, the final answer, the wall-clock duration, and the token count when the adapter reports it. Each turn carries a role (`assistant` or `tool`), the text, and the repository-relative paths the agent read in that turn.
 
+Alongside the trajectory, an adapter that observes its agent reports an **observation**: every model request with its tokens by kind, its timing and time to first token, the payloads that moved, the retries and compactions in between, and a count of every event the parser did not interpret. The observation is what token and payload monitoring reads, and it is recorded separately from the trajectory so a run can be audited and billed after the fact. See [observability.md](observability.md).
+
 Given a set of gold entities, the curve at turn `t` is:
 
 ```text

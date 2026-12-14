@@ -13,6 +13,9 @@ speaks and the arithmetic that turns check results into a score and a level.
   `computeScore`, `computeLevel`, `computeBlockers`, `weightSensitivity`.
 - `src/driver.ts` - the Tier 2 contract: `ProbeTask`, `Trajectory`, `AgentDriver`,
   and the understanding curve maths.
+- `src/observability.ts` - what a run cost beyond the trajectory: per-request
+  tokens by kind, timing, payload bytes, retries, compactions, and the
+  `ObservationSink` a driver reports through.
 
 ## The two rules that shape the maths
 

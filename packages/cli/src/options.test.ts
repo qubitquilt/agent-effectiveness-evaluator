@@ -39,6 +39,10 @@ describe("the command line options", () => {
       "5",
       "--timeout",
       "1000",
+      "--record",
+      "records",
+      "--record-raw",
+      "--observe",
       "--quiet",
     ]);
     expect(values.json).toBe("r.json");
@@ -51,6 +55,9 @@ describe("the command line options", () => {
     expect(values.limit).toBe("3");
     expect(values.repeat).toBe("5");
     expect(values.timeout).toBe("1000");
+    expect(values.record).toBe("records");
+    expect(values["record-raw"]).toBe(true);
+    expect(values.observe).toBe(true);
     expect(values.quiet).toBe(true);
   });
 

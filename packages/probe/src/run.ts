@@ -1,4 +1,8 @@
-import type { AgentDriver, DriverOptions } from "@aee/core";
+import {
+  emptyTokenBreakdown,
+  type AgentDriver,
+  type DriverOptions,
+} from "@aee/core";
 import { computeSuiteMetrics, scoreTrajectory } from "./metrics.js";
 import type { Probe, ProbeOutcome, ProbeSuite, SuiteMetrics } from "./types.js";
 
@@ -72,6 +76,13 @@ export async function runProbeSuite(
         durationMs: 0,
         rootVerified: false,
         error: message,
+        tokenBreakdown: emptyTokenBreakdown(),
+        requestCount: 0,
+        toolCallCount: 0,
+        toolErrors: 0,
+        retries: 0,
+        payloadBytes: 0,
+        medianTimeToFirstTokenMs: null,
       };
     }
     outcomes.push(outcome);
