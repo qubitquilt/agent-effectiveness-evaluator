@@ -43,7 +43,7 @@ The root path is resolved once, at the start of the model, and every comparison 
 
 **Step 3, the scorecard.** `buildScorecard` merges the static checks with any extra checks a later tier supplies, computes the pillar scores and the composite, computes the blockers, computes the gated level, builds the calibration block and overwrites its sensitivity figure with the measured one, counts the coverage, lists the pillars that were not measured, and computes the input digest.
 
-**Step 4, the rendering.** `renderMarkdown` prints the verdict, then the checks that block the next level, then the pillars, then the checks, then the findings, then the coverage, then what was not measured, then the calibration block, then the thresholds, and then what the decision tier measured when it was merged in. The findings section lists the failing checks only; the JSON scorecard carries every finding, including the ones on a passing check. The order is deliberate: the verdict, then what blocks it, then the evidence. Nothing that does not change a decision appears above the blocking list.
+**Step 4, the rendering.** `renderMarkdown` prints the verdict, then the checks that block the next level, then the pillars, then the checks, then the findings, then the coverage, then what was not measured, then the calibration block, then the thresholds, and then what the decision and claim tiers measured when they were merged in. The findings section lists the failing checks only; the JSON scorecard carries every finding, including the ones on a passing check. The order is deliberate: the verdict, then what blocks it, then the evidence. Nothing that does not change a decision appears above the blocking list.
 
 ### The decision tier flow
 
@@ -62,6 +62,8 @@ repository path
 ```
 
 The artifact is read, not recomputed, so a scan is reproducible and a decision costs money once. The artifact carries the verdicts, the answerer, and how the answerer was chosen, because a verdict without an answerer is not a measurement.
+
+The claim tier flow is the same shape with a different artifact. `aee claims` extracts the documented defaults, the deterministic baseline compares each one with the value the code uses, and the verdicts are written under their own schema (`aee-claims/v1`), never in the config-requirement shape. `claimChecksFromReport` merges the contradicted ones into the `env-defaults-accurate` check. The baseline answers this decision, so the flow costs nothing per repository.
 
 ### The agent tier flow
 

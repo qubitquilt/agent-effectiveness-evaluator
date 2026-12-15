@@ -14,6 +14,7 @@ import {
   renderEvaluation,
 } from "./decide.js";
 import {
+  claimReport,
   evaluateClaims,
   renderClaimEvaluation,
   renderRepositoryClaims,
@@ -29,10 +30,13 @@ import {
 } from "@aee/probe";
 import {
   buildScorecard,
+  claimChecksFromReport,
   decisionChecksFromReport,
   probeChecksFromReport,
   recordEvidenceCalibration,
   renderMarkdown,
+  type ClaimEvidence,
+  type ClaimReportLike,
   type DecisionEvidence,
   type DecisionReportLike,
   type ProbeEvidence,
@@ -55,17 +59,18 @@ Usage:
   aee scan <repo> [--json <file>] [--md <file>]      Scan a repository and write a scorecard
   aee scan <repo> --decisions <file>                 Scan a repository with the decision tier merged in
   aee scan <repo> --probe <file>                     Scan a repository with the probe tier merged in
+  aee scan <repo> --claims <file>                    Scan a repository with the claim tier merged in
   aee report <report.json> [--md <file>]            Re-render a scorecard as Markdown
-  aee diff <repo> --baseline <file> [--probe <file>] [--decisions <file>]
+  aee diff <repo> --baseline <file> [--probe <file>] [--decisions <file>] [--claims <file>]
                                                      Compare a scan against a committed baseline
-  aee baseline <repo> --out <file> [--probe <file>] [--decisions <file>]
+  aee baseline <repo> --out <file> [--probe <file>] [--decisions <file>] [--claims <file>]
                                                      Write a baseline for CI to diff against
   aee probe <repo> [--suite <file>] [--model <id>]  Run a probe suite against an agent
   aee pilot <repo> [--suite <file>] [--model <id>]  Run a probe suite once per documentation arm
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
   aee decide <repo> [--json <file>]            Decide which configuration variables are required
   aee decide-eval --labels <file> --repo <name=path> Measure the decision model against the baseline
-  aee claims <repo>                            List the documented defaults and what the code says
+  aee claims <repo> [--json <file>] [--out <file>] List the documented defaults and what the code says, and write the claim artifact with --json
   aee claim-eval --labels <file> --repo <name=path> Measure the claim decision against the baseline
 
 Options:
@@ -77,6 +82,7 @@ Options:
   --suite <file>     A probe suite (default: the probes the repository can answer alone)
   --probe <file>     A probe report to merge into the scorecard
   --decisions <file> A decision report to merge into the scorecard
+  --claims <file>    A claim report to merge into the scorecard
   --labels <file>    A labelled decision set, used to choose who answers
   --model <id>       The model, in the provider/model form the agent expects
   --limit <n>        Stop after n probes
@@ -144,6 +150,7 @@ function scanRepository(
   toolRoot: string,
   probeEvidence?: ProbeEvidence | null,
   decisionEvidence?: DecisionEvidence | null,
+  claimEvidence?: ClaimEvidence | null,
 ) {
   const absolute = path.resolve(root);
   const repo = buildModel(absolute);
@@ -152,6 +159,7 @@ function scanRepository(
   const extraChecks = [
     ...(probeEvidence ? probeEvidence.checks : []),
     ...(decisionEvidence ? decisionEvidence.checks : []),
+    ...(claimEvidence ? claimEvidence.checks : []),
   ];
   const scorecard = buildScorecard({
     repo,
@@ -161,7 +169,12 @@ function scanRepository(
     calibrationSize: thresholds.calibrationSize,
     ...(extraChecks.length > 0 ? { extraChecks } : {}),
   });
-  return recordEvidenceCalibration(scorecard, probeEvidence, decisionEvidence);
+  return recordEvidenceCalibration(
+    scorecard,
+    probeEvidence,
+    decisionEvidence,
+    claimEvidence,
+  );
 }
 
 /** A supplied artifact flag whose file does not exist. */
@@ -213,6 +226,27 @@ function decisionEvidenceFrom(
 }
 
 /**
+ * Read a claim report and turn it into the check it fills.
+ *
+ * The artifact is read, not recomputed, so a scan is reproducible and the
+ * claim tier costs nothing per repository: the baseline answered when
+ * `aee claims` wrote it. A report of another kind, or one about another
+ * repository, is refused by the check builder.
+ */
+function claimEvidenceFrom(
+  file: string | undefined,
+  root: string,
+): ClaimEvidence | null {
+  if (!file) return null;
+  if (!fs.existsSync(file)) {
+    throw new MissingArtifactError(`--claims file not found: ${file}`);
+  }
+  const repo = buildModel(path.resolve(root));
+  const report = JSON.parse(fs.readFileSync(file, "utf8")) as ClaimReportLike;
+  return claimChecksFromReport(report, repo);
+}
+
+/**
  * Load both artifacts for a command.
  *
  * A missing artifact file is reported the way a missing baseline is: one
@@ -226,12 +260,17 @@ function evidenceFromValues(
 ): {
   probeEvidence: ProbeEvidence | null;
   decisionEvidence: DecisionEvidence | null;
+  claimEvidence: ClaimEvidence | null;
 } | null {
   try {
     return {
       probeEvidence: probeEvidenceFrom(values, toolRoot),
       decisionEvidence: decisionEvidenceFrom(
         typeof values.decisions === "string" ? values.decisions : undefined,
+        root,
+      ),
+      claimEvidence: claimEvidenceFrom(
+        typeof values.claims === "string" ? values.claims : undefined,
         root,
       ),
     };
@@ -253,12 +292,13 @@ function scan(
   }
   const evidence = evidenceFromValues(values, toolRoot, root);
   if (!evidence) return 1;
-  const { probeEvidence, decisionEvidence } = evidence;
+  const { probeEvidence, decisionEvidence, claimEvidence } = evidence;
   const scorecard = scanRepository(
     root,
     toolRoot,
     probeEvidence,
     decisionEvidence,
+    claimEvidence,
   );
   if (typeof values.json === "string") {
     fs.writeFileSync(values.json, `${JSON.stringify(scorecard, null, 2)}\n`);
@@ -303,12 +343,13 @@ function baseline(
   }
   const evidence = evidenceFromValues(values, toolRoot, root);
   if (!evidence) return 1;
-  const { probeEvidence, decisionEvidence } = evidence;
+  const { probeEvidence, decisionEvidence, claimEvidence } = evidence;
   const scorecard = scanRepository(
     root,
     toolRoot,
     probeEvidence,
     decisionEvidence,
+    claimEvidence,
   );
   const target =
     typeof values.out === "string"
@@ -325,8 +366,8 @@ function baseline(
 /**
  * Compare a scan against a committed baseline.
  *
- * The scan reads the same probe and decision artifacts the baseline was
- * built from, and the comparison is refused when the evidence sets differ:
+ * The scan reads the same probe, decision and claim artifacts the baseline
+ * was built from, and the comparison is refused when the evidence sets differ:
  * a score computed from different evidence reports a measurement change as
  * if the repository had changed.
  */
@@ -349,12 +390,13 @@ function diff(
   }
   const evidence = evidenceFromValues(values, toolRoot, root);
   if (!evidence) return 1;
-  const { probeEvidence, decisionEvidence } = evidence;
+  const { probeEvidence, decisionEvidence, claimEvidence } = evidence;
   const current = scanRepository(
     root,
     toolRoot,
     probeEvidence,
     decisionEvidence,
+    claimEvidence,
   );
   const previous = JSON.parse(
     fs.readFileSync(baselineFile, "utf8"),
@@ -985,6 +1027,10 @@ async function decideCommand(
 
 /**
  * List the documented defaults of a repository and what the code says.
+ *
+ * With `--json <file>` the claim artifact is written beside the Markdown
+ * report, for `aee scan --claims` to merge. The baseline answers every
+ * verdict, so no model and no key are needed.
  */
 async function claimsCommand(
   root: string,
@@ -1000,6 +1046,13 @@ async function claimsCommand(
   const out = typeof values.out === "string" ? values.out : "aee-claims.md";
   fs.writeFileSync(out, markdown);
   process.stdout.write(`${markdown}report: ${out}\n`);
+  if (typeof values.json === "string") {
+    fs.writeFileSync(
+      values.json,
+      `${JSON.stringify(claimReport(repo, claims), null, 2)}\n`,
+    );
+    process.stdout.write(`claims: ${values.json}\n`);
+  }
   return 0;
 }
 

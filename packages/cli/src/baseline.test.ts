@@ -81,6 +81,24 @@ function withDecisions(
   };
 }
 
+function withClaims(
+  scorecardValue: ScorecardForBaseline,
+  claims: NonNullable<BaselineEvidence["claims"]>,
+): ScorecardForBaseline {
+  return {
+    ...scorecardValue,
+    calibration: {
+      ...scorecardValue.calibration,
+      claimEvidence: {
+        ...claims,
+        claims: 1,
+        contradicted: 0,
+        cost: 0,
+      },
+    },
+  };
+}
+
 const probeEvidence: BaselineEvidence["probe"] = {
   models: ["openrouter/example-model"],
   repeats: 3,
@@ -90,6 +108,12 @@ const decisionEvidence: BaselineEvidence["decisions"] = {
   model: "typesafe/jev-1.14",
   answeredBy: "model",
   routedBy: "labelled set",
+};
+
+const claimEvidence: BaselineEvidence["claims"] = {
+  model: "",
+  answeredBy: "baseline",
+  routedBy: "default",
 };
 
 describe("baselineOf", () => {
@@ -102,6 +126,7 @@ describe("baselineOf", () => {
     expect(baseline.evidence).toEqual({
       probe: probeEvidence,
       decisions: decisionEvidence,
+      claims: null,
     });
     expect(baseline.pillars).toEqual(built.pillars);
     expect(baseline.score).toBe(80);
@@ -111,7 +136,13 @@ describe("baselineOf", () => {
     expect(baselineOf(scorecard()).evidence).toEqual({
       probe: null,
       decisions: null,
+      claims: null,
     });
+  });
+
+  it("records the claim evidence the baseline was built from", () => {
+    const baseline = baselineOf(withClaims(scorecard(), claimEvidence!));
+    expect(baseline.evidence.claims).toEqual(claimEvidence);
   });
 
   it("sorts the probe models, so order is not part of the identity", () => {
@@ -124,7 +155,11 @@ describe("baselineOf", () => {
 });
 
 describe("evidenceDifferences", () => {
-  const none: BaselineEvidence = { probe: null, decisions: null };
+  const none: BaselineEvidence = {
+    probe: null,
+    decisions: null,
+    claims: null,
+  };
 
   it("is empty when both sides used the same evidence", () => {
     const both: BaselineEvidence = {
@@ -197,6 +232,37 @@ describe("evidenceDifferences", () => {
     expect(differences.join("\n")).toContain("typesafe/other");
     expect(differences.join("\n")).toContain("baseline");
     expect(differences.join("\n")).toContain("default");
+  });
+
+  it("names the claim report when only one side used one", () => {
+    const differences = evidenceDifferences(
+      { probe: null, decisions: null, claims: claimEvidence },
+      none,
+    );
+    expect(differences).toHaveLength(1);
+    expect(differences[0]).toContain("claim");
+    expect(differences[0]).toContain("baseline");
+    expect(differences[0]).toContain("--claims");
+  });
+
+  it("names a changed claim answerer and routing", () => {
+    const differences = evidenceDifferences(
+      { probe: null, decisions: null, claims: claimEvidence },
+      {
+        probe: null,
+        decisions: null,
+        claims: {
+          model: "typesafe/jev-1.14",
+          answeredBy: "model",
+          routedBy: "labelled set",
+        },
+      },
+    );
+    expect(differences).toContainEqual(
+      expect.stringContaining("typesafe/jev-1.14"),
+    );
+    expect(differences.join("\n")).toContain("answered by the model");
+    expect(differences.join("\n")).toContain("labelled set");
   });
 
   it("reads a baseline with no evidence field as built with none", () => {

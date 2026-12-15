@@ -25,6 +25,7 @@ Two rules apply to every check.
 | `path-ambiguous-rate`     | accuracy      | active | none       | At least one path claim in the repository            |
 | `env-documented`          | accuracy      | repo   | 5          | At least one configuration variable in non-test code |
 | `env-required-documented` | accuracy      | repo   | none       | A decision report for the repository is merged in    |
+| `env-defaults-accurate`   | accuracy      | repo   | none       | A claim report for the repository is merged in       |
 | `setup-commands-resolve`  | actionability | active | 3          | Always                                               |
 | `build-test-targets`      | actionability | repo   | 3          | Always                                               |
 | `lint-command-declared`   | actionability | repo   | none       | Always                                               |
@@ -300,6 +301,37 @@ The check does not exist in a scan without a decision report. The static tier ca
 **What a failure means for an agent.** The agent follows the documentation, sets up the environment, and the work stops because a variable nobody wrote down was missing. Unlike the static check, this one names the variables and the files that read them, so the finding says what to write down and where.
 
 **Fixture coverage.** The fixture harness merges a `decisions.json` report through `decisionChecksFromReport`, the same function `aee scan --decisions` uses, so a fixture score and a CLI score come from the same path. The pass fixture has every required variable documented, one in the guide and one in `.env.example`, and an undocumented optional variable as a forbidden finding. The fail fixture has one required variable named nowhere, and the documented required variable and the optional variable as forbidden findings. Two refusal fixtures pin the merges that must not happen: a report about another repository, and an artifact with the wrong schema. Each names the refusal the harness must produce. A `probe.json` pilot report merges through `probeChecksFromReport` the same way. The `probe-evidence` fixture passes all three probe checks and `probe-evidence-failing` fails all three, at the calibrated probe thresholds the CLI merges with.
+
+## `env-defaults-accurate`
+
+|                     |                                                           |
+| ------------------- | --------------------------------------------------------- |
+| Pillar              | accuracy                                                  |
+| Band                | repo                                                      |
+| Level gate          | none                                                      |
+| Applies when        | A claim report for the repository is merged into the scan |
+| Denominator         | The documented defaults the claim tier checked.           |
+| Severity on failure | degrade, one finding per contradicted default             |
+
+**Pass condition.** Every documented default the claim tier checked agrees with the code.
+
+The check does not exist in a scan without a claim report. The claim tier writes that report: `aee claims <repo> --json <file>` extracts the documented defaults, compares each one with the value the code uses, and writes the verdicts under the schema `aee-claims/v1`. `aee scan --claims <file>` merges them through `claimChecksFromReport`.
+
+**Where the answer comes from.** The claim report carries the verdicts and the answerer, because a verdict without an answerer is not a measurement. On the claim truth decision the model lost to the deterministic baseline (`docs/claim-truth.md`), so the baseline answers, no model is asked, and the repository costs nothing. The report says how the answerer was chosen: by the labelled set, when the router ran, or by default, when it did not.
+
+**A separate artifact, not the decision report.** A claim verdict says what a document claims a variable defaults to, what the code uses instead, and where each of those is written. A config-requirement verdict says whether a variable is required, with a probability and the files that read it. The two shapes are not interchangeable, so they travel under different flags and different schemas. Passing a config-requirement artifact to `--claims`, or a claim artifact to `--decisions`, is refused with a message naming the expected schema and the schema that was supplied.
+
+**Each finding names both places.** The finding sits on the document file and line that make the claim, and its detail names the code file and line holding the real value, so the fix is a correction to one sentence with the evidence beside it.
+
+**No threshold is invented here.** The pass condition is absolute, the same rule the static checks use: every documented default the code contradicts is a defect, one or twenty. No ratio, so nothing here needs calibration.
+
+**Unsettled is not contradicted.** A verdict where the code shows no default, or more than one, does not fail the check. A defect has to be a claim the code proves wrong, not a claim nobody could answer.
+
+**A variable the code does not read is not a claim.** The claim grammar binds a value only to a variable the code reads in non-test code, because a capitalised word in backticks is as often a keyword as a configuration variable. The merge holds an artifact to the same rule, so a verdict about a variable this repository does not read produces no finding.
+
+**What a failure means for an agent.** The agent reads that a variable defaults to one value, configures its work around that value, and the code does something else. Unlike a missing document, which sends the agent looking, a wrong default sends it acting on a fact that was never true.
+
+**Fixture coverage.** The fixture harness merges a `claims.json` report through `claimChecksFromReport`, the same function `aee scan --claims` uses. The pass fixture has every checked default agreeing, and a contradicted verdict about a variable the code does not read as a forbidden finding. The fail fixture has one default the code contradicts and one it supports, the supported one as a forbidden finding. A refusal fixture pins the merge that must not happen: a config-requirement artifact passed as a claim report, refused naming both schemas.
 
 ## `setup-commands-resolve`
 

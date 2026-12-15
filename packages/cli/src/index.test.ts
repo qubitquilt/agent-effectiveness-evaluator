@@ -25,6 +25,13 @@ const FIXTURE_REPO = path.join(
   "clean-repo",
   "repo",
 );
+const CLAIM_FIXTURE_REPO = path.join(
+  REPO_ROOT,
+  "evals",
+  "fixtures",
+  "claim-evidence-failing",
+  "repo",
+);
 
 function runCli(args: string[]): {
   status: number;
@@ -201,4 +208,126 @@ describe("aee diff through the command line", () => {
     const report = JSON.parse(result.stdout);
     expect(report.newBlockers).toContain("entry-present");
   }, 120_000);
+});
+
+describe("aee claims and scan --claims through the command line", () => {
+  let dir: string;
+  let repo: string;
+
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "aee-claims-"));
+    // The directory name is the repository name the artifacts are about.
+    repo = path.join(dir, "repo");
+    fs.cpSync(CLAIM_FIXTURE_REPO, repo, { recursive: true });
+  }, 120_000);
+
+  afterAll(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("writes a claim artifact that scan merges into a failing check", () => {
+    const claimsFile = path.join(dir, "claims.json");
+    const markdownFile = path.join(dir, "claims.md");
+    const written = runCli([
+      "claims",
+      repo,
+      "--json",
+      claimsFile,
+      "--out",
+      markdownFile,
+    ]);
+    expect(written.status, written.stderr).toBe(0);
+
+    const artifact = JSON.parse(fs.readFileSync(claimsFile, "utf8"));
+    expect(artifact.schema).toBe("aee-claims/v1");
+    expect(artifact.repo).toBe("repo");
+    expect(artifact.answeredBy).toBe("baseline");
+    const retries = artifact.verdicts.find(
+      (verdict: { variable: string }) => verdict.variable === "SERVICE_RETRIES",
+    );
+    expect(retries).toMatchObject({
+      documentedValue: "5",
+      codeValue: "3",
+      contradicted: true,
+      file: "AGENTS.md",
+      line: 8,
+      codeFile: "src/index.ts",
+      codeLine: 1,
+    });
+    const timeout = artifact.verdicts.find(
+      (verdict: { variable: string }) => verdict.variable === "SERVICE_TIMEOUT",
+    );
+    expect(timeout.contradicted).toBe(false);
+
+    const scorecardFile = path.join(dir, "scorecard.json");
+    const scanned = runCli([
+      "scan",
+      repo,
+      "--claims",
+      claimsFile,
+      "--json",
+      scorecardFile,
+      "--quiet",
+    ]);
+    expect(scanned.status, scanned.stderr).toBe(0);
+    const scorecard = JSON.parse(fs.readFileSync(scorecardFile, "utf8"));
+    const check = scorecard.checks.find(
+      (candidate: { id: string }) => candidate.id === "env-defaults-accurate",
+    );
+    expect(check.pillar).toBe("accuracy");
+    expect(check.band).toBe("repo");
+    expect(check.pass).toBe(false);
+    expect(check.findings).toHaveLength(1);
+    expect(check.findings[0].detail).toContain("src/index.ts:1");
+    expect(scorecard.calibration.claimEvidence).toMatchObject({
+      answeredBy: "baseline",
+      claims: 2,
+      contradicted: 1,
+      cost: 0,
+    });
+  }, 120_000);
+
+  it("does not evaluate the claim check without a claim artifact", () => {
+    const scorecardFile = path.join(dir, "plain-scorecard.json");
+    const scanned = runCli(["scan", repo, "--json", scorecardFile, "--quiet"]);
+    expect(scanned.status, scanned.stderr).toBe(0);
+    const scorecard = JSON.parse(fs.readFileSync(scorecardFile, "utf8"));
+    expect(
+      scorecard.checks.some(
+        (candidate: { id: string }) => candidate.id === "env-defaults-accurate",
+      ),
+    ).toBe(false);
+  }, 60_000);
+
+  it("refuses a decision report passed to --claims, naming both schemas", () => {
+    const decisionsFile = path.join(dir, "decisions.json");
+    fs.writeFileSync(
+      decisionsFile,
+      `${JSON.stringify({
+        schema: "aee-decisions/v1",
+        repo: "repo",
+        decision: "config-requirement",
+        model: "typesafe/jev-1.14",
+        answeredBy: "baseline",
+        routedBy: "labelled set",
+        variables: 0,
+        cost: 0,
+        verdicts: [],
+      })}\n`,
+    );
+    const result = runCli(["scan", repo, "--claims", decisionsFile]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(
+      'expected a claim report with schema "aee-claims/v1", got "aee-decisions/v1"',
+    );
+  }, 60_000);
+
+  it("names a missing claims file instead of treating it as no evidence", () => {
+    const missing = path.join(dir, "no-such-claims.json");
+    const result = runCli(["scan", repo, "--claims", missing]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`--claims file not found: ${missing}`);
+    expect(result.stderr).not.toContain("claimEvidenceFrom");
+    expect(result.stdout).toBe("");
+  }, 60_000);
 });

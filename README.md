@@ -71,18 +71,25 @@ node packages/cli/dist/index.js pilot /path/to/repo --with-derived
 node packages/cli/dist/index.js decide /path/to/repo --json aee-decisions.json
 node packages/cli/dist/index.js scan /path/to/repo --decisions aee-decisions.json
 node packages/cli/dist/index.js claims /path/to/repo
+node packages/cli/dist/index.js claims /path/to/repo --json aee-claims.json
+node packages/cli/dist/index.js scan /path/to/repo --claims aee-claims.json
 ```
 
 `scan` writes a scorecard. With `--probe` it merges a pilot report into it,
 which fills the comprehension pillar with what an agent actually did. With
 `--decisions` it merges a decision report, which names the configuration
-variables the code cannot run without and that no document covers. `eval` runs the fixture suite and reports per
+variables the code cannot run without and that no document covers. With
+`--claims` it merges a claim report, which names the documented defaults the
+code contradicts. `eval` runs the fixture suite and reports per
 fixture recall, precision, and determinism. `probe` runs a suite of tasks with
 known answers against a real agent and measures how many steps it took to
 reach correct understanding. `pilot` runs that suite three times, once with
 the documentation and twice without it, and reports what the documentation
 bought. `decide` asks a model which configuration variables a repository
-cannot run without, and writes the artifact that `scan` reads.
+cannot run without, and writes the artifact that `scan` reads. `claims`
+compares the documented defaults with the values the code uses, answered by
+the deterministic baseline at no cost, and writes the artifact that
+`scan --claims` reads.
 
 ## What it found on real repositories
 
@@ -175,7 +182,8 @@ The tier asks a second question, whether the documented defaults agree with
 the code, and the model lost that one. The deterministic baseline compares
 the values and the model reads them, and comparing them is what the question
 needs. The router therefore answers with the baseline and the repository
-costs nothing. See [docs/claim-truth.md](docs/claim-truth.md).
+costs nothing. The contradicted defaults merge into the scorecard as the
+`env-defaults-accurate` check. See [docs/claim-truth.md](docs/claim-truth.md).
 
 The band weights in `packages/core/src/score.ts` are still priors. The pilot
 replaces them, and the report says so until it does.

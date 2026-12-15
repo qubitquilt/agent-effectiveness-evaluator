@@ -6,10 +6,14 @@ compares them, and the router that picks between them.
 
 ## What it holds
 
-- `src/types.ts` - the decision, the question, the state, and the verdict.
+- `src/types.ts` - the decision, the question, the state, and the verdict,
+  and the two reports the scorecard reads (`aee-decisions/v1` and
+  `aee-claims/v1`).
 - `src/client.ts` - the OpenRouter decisions client.
 - `src/config.ts` - the configuration requirement question, the deterministic
   baseline, and the evidence composer.
+- `src/claims.ts` - the claim truth question, its deterministic baseline,
+  and the evidence composer for a documented default.
 - `src/evaluate.ts` - accuracy, balanced accuracy, the Brier score, the
   calibration error and the macro F1.
 - `src/router.ts` - the gate between the decision model and the baseline.

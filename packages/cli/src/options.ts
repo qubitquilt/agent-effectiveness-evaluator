@@ -22,6 +22,7 @@ export const CLI_OPTIONS = {
   repeat: { type: "string" },
   probe: { type: "string" },
   decisions: { type: "string" },
+  claims: { type: "string" },
   labels: { type: "string" },
   repo: { type: "string", multiple: true },
   margin: { type: "string" },

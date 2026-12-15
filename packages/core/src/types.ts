@@ -38,6 +38,7 @@ export type CheckId =
   | "path-ambiguous-rate"
   | "env-documented"
   | "env-required-documented"
+  | "env-defaults-accurate"
   | "setup-commands-resolve"
   | "build-test-targets"
   | "lint-command-declared"
@@ -236,6 +237,21 @@ export interface CalibrationInfo {
     required: number;
     /** The ones of those that are documented. */
     documented: number;
+    /** The cost of the decision, in dollars. */
+    cost: number;
+  };
+  /** What the claim tier measured, when it was merged into the score. */
+  claimEvidence?: {
+    /** The model that was asked, or "" when no model was asked. */
+    model: string;
+    /** Who answered. */
+    answeredBy: "model" | "baseline";
+    /** How the answerer was chosen. */
+    routedBy: "labelled set" | "default";
+    /** The documented defaults the claim tier checked. */
+    claims: number;
+    /** The ones of those the code contradicts. */
+    contradicted: number;
     /** The cost of the decision, in dollars. */
     cost: number;
   };

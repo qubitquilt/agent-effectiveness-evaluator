@@ -1,0 +1,5 @@
+{
+  "expectedChecks": {},
+  "expectedFindings": [],
+  "expectedError": "expected a claim report with schema \"aee-claims/v1\", got \"aee-decisions/v1\""
+}

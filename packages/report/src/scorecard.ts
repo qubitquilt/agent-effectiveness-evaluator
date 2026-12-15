@@ -12,6 +12,7 @@ import {
 } from "@aee/core";
 import type { RepoModel } from "@aee/discover";
 import type { StaticAnalysis } from "@aee/static";
+import type { ClaimEvidence } from "./claims.js";
 import type { DecisionEvidence } from "./decisions.js";
 import type { ProbeEvidence } from "./probe.js";
 
@@ -72,6 +73,7 @@ export function recordEvidenceCalibration(
   scorecard: Scorecard,
   probeEvidence: ProbeEvidence | null | undefined,
   decisionEvidence: DecisionEvidence | null | undefined,
+  claimEvidence?: ClaimEvidence | null,
 ): Scorecard {
   if (probeEvidence) {
     scorecard.calibration.probeEvidence = {
@@ -90,6 +92,16 @@ export function recordEvidenceCalibration(
       required: decisionEvidence.required,
       documented: decisionEvidence.documented,
       cost: decisionEvidence.cost,
+    };
+  }
+  if (claimEvidence) {
+    scorecard.calibration.claimEvidence = {
+      model: claimEvidence.model,
+      answeredBy: claimEvidence.answeredBy,
+      routedBy: claimEvidence.routedBy,
+      claims: claimEvidence.claims,
+      contradicted: claimEvidence.contradicted,
+      cost: claimEvidence.cost,
     };
   }
   return scorecard;
@@ -117,8 +129,9 @@ export function buildScorecard(options: BuildScorecardOptions): Scorecard {
     archive: 0,
   };
   // The findings of a check measured by a later tier count like any other.
-  // The probe checks carry none, and the decision check carries one per
-  // configuration variable the documentation has to cover.
+  // The probe checks carry none, the decision check carries one per
+  // configuration variable the documentation has to cover, and the claim
+  // check carries one per documented default the code contradicts.
   const findings = [
     ...analysis.findings,
     ...(options.extraChecks ?? []).flatMap((check) => check.findings),
