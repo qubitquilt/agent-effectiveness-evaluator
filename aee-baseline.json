@@ -1,0 +1,34 @@
+{
+  "schema": "aee-baseline/v1",
+  "repo": "agent-effectiveness-evaluator",
+  "inputDigest": "sha256:d4cb62f3b0d2d38ec79b452157e5c5fb",
+  "score": 93,
+  "level": 4,
+  "blockers": ["env-documented"],
+  "pillars": [
+    {
+      "id": "orientation",
+      "score": 100
+    },
+    {
+      "id": "accuracy",
+      "score": 82
+    },
+    {
+      "id": "actionability",
+      "score": 100
+    },
+    {
+      "id": "coverage",
+      "score": 100
+    },
+    {
+      "id": "comprehension",
+      "score": null
+    }
+  ],
+  "evidence": {
+    "probe": null,
+    "decisions": null
+  }
+}
