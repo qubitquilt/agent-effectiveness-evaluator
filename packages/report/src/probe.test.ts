@@ -94,6 +94,22 @@ describe("probeChecksFromReport", () => {
     expect(trip?.pass).toBe(false);
   });
 
+  it("refuses a report with the wrong schema, naming the expected one", () => {
+    expect(() =>
+      probeChecksFromReport(report({ schema: "aee-decisions/v1" }), thresholds),
+    ).toThrow(
+      'expected a pilot report with schema "aee-pilot-report/v1", got "aee-decisions/v1"',
+    );
+  });
+
+  it("refuses a null report with the schema message, not a TypeError", () => {
+    expect(() =>
+      probeChecksFromReport(null as unknown as ProbeReportLike, thresholds),
+    ).toThrow(
+      'expected a pilot report with schema "aee-pilot-report/v1", got "undefined"',
+    );
+  });
+
   it("refuses a report with no full arm", () => {
     const without = report();
     without.arms = without.arms.filter((a) => a.arm !== "full");

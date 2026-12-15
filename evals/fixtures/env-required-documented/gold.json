@@ -1,0 +1,40 @@
+{
+  "expectedChecks": {
+    "entry-present": "pass",
+    "agent-entry-file": "pass",
+    "entry-size": "pass",
+    "entry-duplication": "n/a",
+    "entry-reachability": "pass",
+    "link-integrity-always": "pass",
+    "link-anchor-always": "pass",
+    "path-missing-always": "pass",
+    "command-claim-always": "pass",
+    "env-documented": "fail",
+    "env-required-documented": "pass",
+    "setup-commands-resolve": "pass",
+    "build-test-targets": "pass",
+    "lint-command-declared": "pass",
+    "service-documented": "n/a",
+    "surface-documented": "n/a",
+    "assumption-register": "pass"
+  },
+  "expectedFindings": [],
+  "forbiddenFindings": [
+    {
+      "check": "env-required-documented",
+      "file": "src/index.ts",
+      "evidence": "the service refuses to start without it"
+    },
+    {
+      "check": "env-required-documented",
+      "file": "src/index.ts",
+      "evidence": "requests cannot be signed without it"
+    },
+    {
+      "check": "env-required-documented",
+      "file": "src/index.ts",
+      "evidence": "every read falls back to a default port"
+    }
+  ],
+  "expectedScore": 94
+}

@@ -1,0 +1,39 @@
+{
+  "schema": "aee-decisions/v1",
+  "repo": "repo",
+  "decision": "config-requirement",
+  "model": "typesafe/jev-1.14",
+  "answeredBy": "baseline",
+  "routedBy": "labelled set",
+  "variables": 3,
+  "cost": 0,
+  "verdicts": [
+    {
+      "name": "SERVICE_TOKEN",
+      "probability": 0.97,
+      "required": true,
+      "reason": "the service refuses to start without it",
+      "files": ["src/index.ts"],
+      "baselineProbability": 0.95,
+      "baselineReason": "the process refuses to continue without it"
+    },
+    {
+      "name": "SERVICE_URL",
+      "probability": 0.93,
+      "required": true,
+      "reason": "requests cannot be signed without it",
+      "files": ["src/index.ts"],
+      "baselineProbability": 0.9,
+      "baselineReason": "the process refuses to continue without it"
+    },
+    {
+      "name": "SERVICE_PORT",
+      "probability": 0.08,
+      "required": false,
+      "reason": "every read falls back to a default port",
+      "files": ["src/index.ts"],
+      "baselineProbability": 0.05,
+      "baselineReason": "every read falls back to a default"
+    }
+  ]
+}

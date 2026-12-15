@@ -1,0 +1,5 @@
+{
+  "expectedChecks": {},
+  "expectedFindings": [],
+  "expectedError": "the decision report is about some-other-repository, and this repository is repo"
+}

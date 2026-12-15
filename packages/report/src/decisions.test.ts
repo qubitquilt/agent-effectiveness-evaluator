@@ -95,6 +95,28 @@ describe("decisionChecksFromReport", () => {
     expect(evidence.cost).toBe(0.002);
   });
 
+  it("refuses a report with the wrong schema, naming the expected one", () => {
+    expect(() =>
+      decisionChecksFromReport(
+        report({ schema: "aee-pilot-report/v1" }),
+        repo("nothing here"),
+      ),
+    ).toThrow(
+      'expected a decision report with schema "aee-decisions/v1", got "aee-pilot-report/v1"',
+    );
+  });
+
+  it("refuses a null report with the schema message, not a TypeError", () => {
+    expect(() =>
+      decisionChecksFromReport(
+        null as unknown as DecisionReportLike,
+        repo("nothing here"),
+      ),
+    ).toThrow(
+      'expected a decision report with schema "aee-decisions/v1", got "undefined"',
+    );
+  });
+
   it("refuses a report about another repository", () => {
     expect(() =>
       decisionChecksFromReport(

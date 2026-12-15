@@ -1,0 +1,21 @@
+{
+  "schema": "aee-decisions/v1",
+  "repo": "some-other-repository",
+  "decision": "config-requirement",
+  "model": "typesafe/jev-1.14",
+  "answeredBy": "baseline",
+  "routedBy": "labelled set",
+  "variables": 1,
+  "cost": 0,
+  "verdicts": [
+    {
+      "name": "SERVICE_TOKEN",
+      "probability": 0.97,
+      "required": true,
+      "reason": "the service refuses to start without it",
+      "files": ["src/index.ts"],
+      "baselineProbability": 0.95,
+      "baselineReason": "the process refuses to continue without it"
+    }
+  ]
+}

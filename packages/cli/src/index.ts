@@ -31,6 +31,7 @@ import {
   buildScorecard,
   decisionChecksFromReport,
   probeChecksFromReport,
+  recordEvidenceCalibration,
   renderMarkdown,
   type DecisionEvidence,
   type DecisionReportLike,
@@ -160,26 +161,7 @@ function scanRepository(
     calibrationSize: thresholds.calibrationSize,
     ...(extraChecks.length > 0 ? { extraChecks } : {}),
   });
-  if (probeEvidence) {
-    scorecard.calibration.probeEvidence = {
-      models: probeEvidence.models,
-      repeats: probeEvidence.repeats,
-      successRate: probeEvidence.successRate,
-      surfaceCoverage: probeEvidence.surfaceCoverage,
-      documentationContribution: probeEvidence.contribution,
-    };
-  }
-  if (decisionEvidence) {
-    scorecard.calibration.decisionEvidence = {
-      model: decisionEvidence.model,
-      answeredBy: decisionEvidence.answeredBy,
-      routedBy: decisionEvidence.routedBy,
-      required: decisionEvidence.required,
-      documented: decisionEvidence.documented,
-      cost: decisionEvidence.cost,
-    };
-  }
-  return scorecard;
+  return recordEvidenceCalibration(scorecard, probeEvidence, decisionEvidence);
 }
 
 /** A supplied artifact flag whose file does not exist. */

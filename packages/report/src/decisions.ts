@@ -56,6 +56,15 @@ export function decisionChecksFromReport(
   report: DecisionReportLike,
   repo: RepoModel,
 ): DecisionEvidence {
+  // A report of another kind is refused by name. A pilot or claim artifact
+  // carries no verdicts, and merging it anyway would fail on a missing field
+  // instead of saying what was expected.
+  if (report?.schema !== "aee-decisions/v1") {
+    throw new Error(
+      `expected a decision report with schema "aee-decisions/v1", got "${report?.schema}"`,
+    );
+  }
+
   // A report about another repository is refused. Merging it would measure a
   // different repository, and the rule is the same as the one the probe tier
   // follows: a measurement that ran in the wrong repository is not a finding.

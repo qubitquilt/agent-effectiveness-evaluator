@@ -105,6 +105,15 @@ export function probeChecksFromReport(
   report: ProbeReportLike,
   thresholds: ProbeThresholds,
 ): ProbeEvidence {
+  // A report of another kind is refused by name, for the same reason the
+  // decision check refuses one: the error must say what was expected, not
+  // fail on a missing arm.
+  if (report?.schema !== "aee-pilot-report/v1") {
+    throw new Error(
+      `expected a pilot report with schema "aee-pilot-report/v1", got "${report?.schema}"`,
+    );
+  }
+
   const full = report.arms.find((arm) => arm.arm === "full");
   if (!full) {
     throw new Error(

@@ -12,6 +12,8 @@ import {
 } from "@aee/core";
 import type { RepoModel } from "@aee/discover";
 import type { StaticAnalysis } from "@aee/static";
+import type { DecisionEvidence } from "./decisions.js";
+import type { ProbeEvidence } from "./probe.js";
 
 export interface BuildScorecardOptions {
   repo: RepoModel;
@@ -57,6 +59,40 @@ export function computeInputDigest(
   );
   hash.update(`thresholds:${JSON.stringify(thresholds)}\n`);
   return `sha256:${hash.digest("hex").slice(0, 32)}`;
+}
+
+/**
+ * Record what the merged tiers measured, in the calibration block.
+ *
+ * One writer for both callers, the CLI scan and the fixture harness. Two
+ * copies of this assignment would drift, and the drift would be invisible:
+ * nothing downstream reads these fields while the score is computed.
+ */
+export function recordEvidenceCalibration(
+  scorecard: Scorecard,
+  probeEvidence: ProbeEvidence | null | undefined,
+  decisionEvidence: DecisionEvidence | null | undefined,
+): Scorecard {
+  if (probeEvidence) {
+    scorecard.calibration.probeEvidence = {
+      models: probeEvidence.models,
+      repeats: probeEvidence.repeats,
+      successRate: probeEvidence.successRate,
+      surfaceCoverage: probeEvidence.surfaceCoverage,
+      documentationContribution: probeEvidence.contribution,
+    };
+  }
+  if (decisionEvidence) {
+    scorecard.calibration.decisionEvidence = {
+      model: decisionEvidence.model,
+      answeredBy: decisionEvidence.answeredBy,
+      routedBy: decisionEvidence.routedBy,
+      required: decisionEvidence.required,
+      documented: decisionEvidence.documented,
+      cost: decisionEvidence.cost,
+    };
+  }
+  return scorecard;
 }
 
 /** Assemble the complete report from a repository model and a static analysis. */
