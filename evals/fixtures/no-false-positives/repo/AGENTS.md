@@ -28,6 +28,15 @@ def build():
 (source .env.local && make local-run)
 ```
 
+This currently requires git clone as no installer is available. A related
+project is set up in its own block:
+
+```bash
+git clone https://github.com/someone-else/other-project.git
+cd other-project
+pnpm run definitely-not-a-script-here
+```
+
 ## Assumptions
 
 - The fixture repository is the whole system under test.

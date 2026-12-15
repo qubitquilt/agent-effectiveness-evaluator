@@ -197,15 +197,21 @@ A command resolves when its target is a package.json script, a Makefile target, 
 
 Where the command was written decides how much it counts.
 
-| Where the command appears               | Severity | Counts |
-| --------------------------------------- | -------- | ------ |
-| A shell code block                      | degrade  | Yes    |
-| Inline in prose                         | cosmetic | No     |
-| In a document that contains `git clone` | cosmetic | No     |
+| Where the command appears                                | Severity | Counts |
+| -------------------------------------------------------- | -------- | ------ |
+| A shell code block                                       | degrade  | Yes    |
+| Inline in prose                                          | cosmetic | No     |
+| In the same block as a `git clone` of another repository | cosmetic | No     |
 
-A command in a shell block is something to run, so an unresolvable one is a degrade finding and fails the check. A command mentioned in prose is often an example quoted to make a point, so it is informational. A document that clones another repository is not making a false claim about this one.
+A command in a shell block is something to run, so an unresolvable one is a degrade finding and fails the check. A command mentioned in prose is often an example quoted to make a point, so it is informational.
 
-A manifest path claim is graded differently. A path that does not exist but whose file name exists somewhere else in the repository is cosmetic, because the reader can find the file. A path whose name exists nowhere is degrade.
+The scope of an external clone is the fenced block that holds it, and no wider. A block that clones another repository and then runs commands inside the clone is not making a false claim about this one, so those commands are cosmetic. Commands in every other block are checked normally, whatever the document also clones.
+
+Cloning this repository is a setup instruction, not an external scope. A clone target resolves to this repository when the repository name in the target matches the name the root package declares, ignoring the owner and compared case-insensitively: `https://github.com/your-username/chore-tracker.git` clones `chore-tracker`, whoever the owner is written as. The checkout directory name never counts, because the score must not depend on where the repository sits on disk. A target that names no repository, such as `<repo-url>`, counts as another repository within its block. A `git clone` mentioned in prose creates no scope at all.
+
+The exemption ends at the block boundary. Dropping it altogether, so that every unresolvable command failed whatever else the document quotes, was evaluated against the `no-false-positives` fixture and rejected: a fenced setup block for another project is the one place where an unresolvable command is not a claim about this repository, and reporting it there teaches readers to ignore the check.
+
+A manifest path claim is graded differently. A path that does not exist but whose file name exists somewhere else in the repository is cosmetic, because the reader can find the file. A path whose name exists nowhere is degrade in a shell block, and cosmetic inline in prose, like every other command.
 
 **What a failure means for an agent.** The agent copies the command out of the guide, runs it, and it fails. The agent cannot tell whether the repository is broken or the guide is wrong, and it reports the difference as a repository defect.
 
@@ -462,7 +468,7 @@ Only a command that names a project script is checked against the project. The g
 
 `build`, `test`, `lint`, and `dev` are script names a project declares, not package manager operations. `pnpm build` runs the project script named `build`, so a repository that does not declare one fails the check.
 
-Commands are collected from shell-like fenced blocks and from inline backtick spans that start with a known runner. A fenced block whose language is not a shell dialect, such as `json` or `python`, is not a command block. A document that contains `git clone` is treated as operating on another repository.
+Commands are collected from shell-like fenced blocks and from inline backtick spans that start with a known runner. A fenced block whose language is not a shell dialect, such as `json` or `python`, is not a command block. A fenced block that clones another repository operates on that repository, and only within that block: a clone of this repository, resolved against the root package name, is a setup instruction and suppresses nothing.
 
 A compound line is several commands. `cd repo && pnpm run build` says two things, and each segment is verified on its own, so one unresolvable segment does not hide behind a resolvable one.
 

@@ -53,6 +53,11 @@
       "check": "command-claim-always",
       "file": "AGENTS.md",
       "evidence": "make local-run)"
+    },
+    {
+      "check": "command-claim-always",
+      "file": "AGENTS.md",
+      "evidence": "pnpm run definitely-not-a-script-here"
     }
   ],
   "expectedScore": 100

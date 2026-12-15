@@ -123,6 +123,14 @@ export interface RepoModel {
   rootScripts: Set<string>;
   /** The scripts each package declares, keyed by the package name. */
   packageScripts: Map<string, Set<string>>;
+  /**
+   * The name the root package.json declares, when it declares one.
+   *
+   * A clone instruction names this repository by the name on its remote,
+   * which is the package name when the directory was renamed on the way
+   * down: `nvr-backup` clones as `scrypted-nvr-backup`.
+   */
+  rootPackageName: string | null;
   makeTargets: Set<string>;
   justTargets: Set<string>;
   turboTasks: Set<string>;
@@ -782,6 +790,7 @@ export function buildModel(root: string): RepoModel {
   const scriptNames = new Set<string>();
   const rootScripts = new Set<string>();
   const packageScripts = new Map<string, Set<string>>();
+  let rootPackageName: string | null = null;
   const makeTargets = new Set<string>();
   const justTargets = new Set<string>();
   const turboTasks = new Set<string>();
@@ -835,6 +844,7 @@ export function buildModel(root: string): RepoModel {
             if (dir === repoRoot) rootScripts.add(name);
           }
           if (packageName) packageScripts.set(packageName, scripts);
+          if (dir === repoRoot && packageName) rootPackageName = packageName;
           for (const group of [
             pkg.dependencies,
             pkg.devDependencies,
@@ -1289,6 +1299,7 @@ export function buildModel(root: string): RepoModel {
     scriptNames,
     rootScripts,
     packageScripts,
+    rootPackageName,
     makeTargets,
     justTargets,
     turboTasks,

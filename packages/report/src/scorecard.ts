@@ -47,6 +47,9 @@ export function computeInputDigest(
   }
   hash.update(`surfaces:${repo.surfaces.length}\n`);
   hash.update(`services:${repo.services.length}\n`);
+  // The root package name decides whether a clone is this repository's
+  // own, so the score depends on it and the digest must cover it.
+  hash.update(`rootPackage:${repo.rootPackageName ?? ""}\n`);
   hash.update(`scripts:${[...repo.scriptNames].sort().join(",")}\n`);
   hash.update(`make:${[...repo.makeTargets].sort().join(",")}\n`);
   hash.update(

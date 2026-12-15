@@ -40,5 +40,7 @@ grammar that lets one through fails the evaluation suite.
 
 `npm ci` is a package manager operation, not a missing script. `bun x tsc` runs
 a binary. `bun scripts/gen.ts` runs a file. `bun run nx` runs a dependency.
-Only a command that names a project script is checked against the project, and
-a document that clones another repository is not making a claim about this one.
+Only a command that names a project script is checked against the project. A
+command in the same fenced block as a clone of another repository is not
+making a claim about this one; cloning this repository is a setup instruction,
+and commands in every other block are checked.

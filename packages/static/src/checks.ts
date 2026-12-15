@@ -16,7 +16,9 @@ import {
 } from "@aee/discover";
 import {
   classifyCommand,
+  cloneRepositoryName,
   extractCommandLinesWithSource,
+  type ExtractedCommandLine,
   targetExists,
 } from "./commands.js";
 import { extractLinks, headingSlugs, linkLabelSpans } from "./links.js";
@@ -144,9 +146,49 @@ function reachableDocs(repo: RepoModel): Set<string> {
   return seen;
 }
 
-/** Whether the document's claims are about another repository entirely. */
-function hasExternalScope(doc: DocFile): boolean {
-  return /\bgit\s+clone\b/.test(doc.text);
+/**
+ * The name this repository clones under, derived from its content.
+ *
+ * Only the root package name counts. The checkout directory name is
+ * deliberately excluded: the score must not depend on where the
+ * repository happens to sit on disk, or the same content scanned from
+ * two directory names scores differently under one input digest. The
+ * owner in a clone URL is likewise never compared: clone instructions
+ * are routinely written with a placeholder owner. A repository with no
+ * root package name resolves no clone as its own; block scope still
+ * bounds the error to the cloning block.
+ */
+function selfRepositoryNames(repo: RepoModel): Set<string> {
+  const names = new Set<string>();
+  if (repo.rootPackageName) {
+    const unscoped = repo.rootPackageName
+      .split("/")
+      .filter(Boolean)
+      .pop() as string;
+    names.add(unscoped.toLowerCase());
+  }
+  return names;
+}
+
+/**
+ * Whether a command sits in a block that clones another repository.
+ *
+ * The scope is the fenced block, not the document. Cloning this repository
+ * is a setup instruction and suppresses nothing, wherever the clone sits.
+ * A clone target that names no repository, such as `<repo-url>`, is
+ * treated as another repository within its block: the block gives the
+ * reader no way to tell, and a false claim there is the cheaper error to
+ * suppress than to report.
+ */
+function blockIsExternalClone(
+  entry: ExtractedCommandLine,
+  selfNames: Set<string>,
+): boolean {
+  if (entry.source !== "fenced") return false;
+  return entry.cloneTargets.some((target) => {
+    const name = cloneRepositoryName(target);
+    return !name || !selfNames.has(name.toLowerCase());
+  });
 }
 
 export function runStaticAnalysis(
@@ -362,9 +404,10 @@ export function runStaticAnalysis(
 
   // ---------------------------------------------------------------- commands
   const allCommandClaims: Finding[] = [];
+  const selfNames = selfRepositoryNames(repo);
   for (const doc of repo.docs) {
-    const external = hasExternalScope(doc);
     for (const entry of extractCommandLinesWithSource(doc.text)) {
+      const external = blockIsExternalClone(entry, selfNames);
       const claim = classifyCommand(entry.text, entry.source);
       if (!claim) continue;
       coverage.commands++;
@@ -377,9 +420,8 @@ export function runStaticAnalysis(
         if (direct || relative) continue;
         const base = target.split("/").pop() as string;
         const hits = repo.basenameIndex.get(base) ?? [];
-        const severity: Severity = external
-          ? "cosmetic"
-          : hits.length > 0
+        const severity: Severity =
+          external || claim.source === "inline" || hits.length > 0
             ? "cosmetic"
             : "degrade";
         allCommandClaims.push({
@@ -406,7 +448,7 @@ export function runStaticAnalysis(
         severity,
         file: doc.relative,
         line: null,
-        detail: `"${claim.target}" does not resolve to a script, target, or dependency in this repository${external ? " (this document operates on an external repository)" : ""}`,
+        detail: `"${claim.target}" does not resolve to a script, target, or dependency in this repository${external ? " (in the same block as a clone of another repository)" : ""}`,
         evidence: claim.raw,
         band: bandFor(doc.relative),
       });
