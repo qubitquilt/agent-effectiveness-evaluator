@@ -108,9 +108,9 @@ export function probeChecksFromReport(
   // A report of another kind is refused by name, for the same reason the
   // decision check refuses one: the error must say what was expected, not
   // fail on a missing arm.
-  if (report.schema !== "aee-pilot-report/v1") {
+  if (report?.schema !== "aee-pilot-report/v1") {
     throw new Error(
-      `expected a pilot report with schema "aee-pilot-report/v1", got "${report.schema}"`,
+      `expected a pilot report with schema "aee-pilot-report/v1", got "${report?.schema}"`,
     );
   }
 

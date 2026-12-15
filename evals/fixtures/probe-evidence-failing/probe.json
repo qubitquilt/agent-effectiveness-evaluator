@@ -1,0 +1,42 @@
+{
+  "schema": "aee-pilot-report/v1",
+  "repo": "repo",
+  "model": "openrouter/example-model",
+  "repeats": 3,
+  "arms": [
+    {
+      "arm": "full",
+      "description": "The repository as it is committed.",
+      "metrics": {
+        "successRate": 0.5,
+        "coverage": 0.5,
+        "tripRate": 1,
+        "t50Median": 9,
+        "unverified": 0
+      },
+      "outcomes": [
+        {
+          "probeId": "a",
+          "surface": "docs",
+          "success": true,
+          "trips": []
+        },
+        {
+          "probeId": "b",
+          "surface": "code",
+          "success": false,
+          "trips": [
+            {
+              "entity": "docs/missing.md"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "contribution": {
+    "entryFile": 0,
+    "otherDocs": 0.5,
+    "allDocs": 0.5
+  }
+}

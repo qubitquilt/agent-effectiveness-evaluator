@@ -6,6 +6,7 @@ import {
   buildScorecard,
   decisionChecksFromReport,
   probeChecksFromReport,
+  recordEvidenceCalibration,
   type DecisionEvidence,
   type DecisionReportLike,
   type ProbeEvidence,
@@ -76,6 +77,10 @@ export interface RunSuiteOptions {
 /**
  * Fixture thresholds are permissive on purpose: a fixture asserts what the
  * tool must find, not what it must never mention.
+ *
+ * The probe thresholds are the exception. They hold the calibrated values
+ * (1, 1, 0), the ones `aee scan --probe` merges with, so a probe fixture
+ * fails when the reported metrics move and not only when the checks vanish.
  */
 export const FIXTURE_THRESHOLDS: ThresholdSet = {
   pathMissingPer1k: 10_000,
@@ -84,9 +89,9 @@ export const FIXTURE_THRESHOLDS: ThresholdSet = {
   entryMaxLines: 300,
   entryDuplicateRatio: 0.9,
   envBlockerPercent: 50,
-  probeCoverageMin: 0,
-  probeSuccessMin: 0,
-  probeTripMax: 10,
+  probeCoverageMin: 1,
+  probeSuccessMin: 1,
+  probeTripMax: 0,
   provenance: {},
   calibrationSet: "fixtures",
   calibrationSize: 1,
@@ -150,57 +155,53 @@ export function evaluateFixture(
 
   const repo = buildModel(repoDir);
 
-  let scorecard: Scorecard;
+  // Only the evidence merge is inside the try. A refusal there is a result
+  // on a refusal fixture and a failure on any other, reported against this
+  // fixture so one bad artifact does not stop the rest of the suite. A crash
+  // in the static analysis or the scorecard assembly propagates with its own
+  // stack instead of being misreported as a merge failure.
+  let probeEvidence: ProbeEvidence | null;
+  let decisionEvidence: DecisionEvidence | null;
   try {
-    const probeEvidence = probeEvidenceOf(fixtureDir);
-    const decisionEvidence = decisionEvidenceOf(fixtureDir, repo);
-    const analysis = runStaticAnalysis(repo, FIXTURE_THRESHOLDS);
-    const extraChecks = [
-      ...(probeEvidence ? probeEvidence.checks : []),
-      ...(decisionEvidence ? decisionEvidence.checks : []),
-    ];
-    scorecard = buildScorecard({
-      repo,
-      analysis,
-      thresholds: FIXTURE_THRESHOLDS,
-      calibrationSet: "fixtures",
-      calibrationSize: 1,
-      ...(extraChecks.length > 0 ? { extraChecks } : {}),
-    });
-    if (probeEvidence) {
-      scorecard.calibration.probeEvidence = {
-        models: probeEvidence.models,
-        repeats: probeEvidence.repeats,
-        successRate: probeEvidence.successRate,
-        surfaceCoverage: probeEvidence.surfaceCoverage,
-        documentationContribution: probeEvidence.contribution,
-      };
-    }
-    if (decisionEvidence) {
-      scorecard.calibration.decisionEvidence = {
-        model: decisionEvidence.model,
-        answeredBy: decisionEvidence.answeredBy,
-        routedBy: decisionEvidence.routedBy,
-        required: decisionEvidence.required,
-        documented: decisionEvidence.documented,
-        cost: decisionEvidence.cost,
-      };
-    }
+    probeEvidence = probeEvidenceOf(fixtureDir);
+    decisionEvidence = decisionEvidenceOf(fixtureDir, repo);
   } catch (error) {
-    // A refused artifact is a result on a refusal fixture and a failure on
-    // any other. Either way it is reported against this fixture, so one bad
-    // artifact does not stop the rest of the suite from being measured.
     const message = error instanceof Error ? error.message : String(error);
     if (gold.expectedError !== undefined) {
-      const matched = message.includes(gold.expectedError);
+      const failures: string[] = [];
+      if (!message.includes(gold.expectedError)) {
+        failures.push(
+          `expected refusal containing "${gold.expectedError}" but got: ${message}`,
+        );
+      }
+      // The remaining gold fields are not evaluated on a refusal. A refusal
+      // fixture that declares them would have them silently ignored, so an
+      // author adding one sees the contradiction instead of a false pass.
+      if (Object.keys(gold.expectedChecks).length > 0) {
+        failures.push(
+          "refusal fixture declares expectedChecks, which are not evaluated when the merge refuses",
+        );
+      }
+      if ((gold.expectedFindings ?? []).length > 0) {
+        failures.push(
+          "refusal fixture declares expectedFindings, which are not evaluated when the merge refuses",
+        );
+      }
+      if ((gold.forbiddenFindings ?? []).length > 0) {
+        failures.push(
+          "refusal fixture declares forbiddenFindings, which are not evaluated when the merge refuses",
+        );
+      }
+      if (gold.expectedScore !== undefined) {
+        failures.push(
+          "refusal fixture declares expectedScore, which is not evaluated when the merge refuses",
+        );
+      }
+      const matched = failures.length === 0;
       return {
         name,
         passed: matched,
-        failures: matched
-          ? []
-          : [
-              `expected refusal containing "${gold.expectedError}" but got: ${message}`,
-            ],
+        failures,
         score: 0,
         expectedScore: gold.expectedScore,
         recall: matched ? 1 : 0,
@@ -221,6 +222,24 @@ export function evaluateFixture(
       unexpected: [],
     };
   }
+
+  const analysis = runStaticAnalysis(repo, FIXTURE_THRESHOLDS);
+  const extraChecks = [
+    ...(probeEvidence ? probeEvidence.checks : []),
+    ...(decisionEvidence ? decisionEvidence.checks : []),
+  ];
+  const scorecard: Scorecard = recordEvidenceCalibration(
+    buildScorecard({
+      repo,
+      analysis,
+      thresholds: FIXTURE_THRESHOLDS,
+      calibrationSet: "fixtures",
+      calibrationSize: 1,
+      ...(extraChecks.length > 0 ? { extraChecks } : {}),
+    }),
+    probeEvidence,
+    decisionEvidence,
+  );
 
   if (gold.expectedError !== undefined) {
     return {
@@ -360,14 +379,33 @@ export async function runFixtureSuite(
     const result = evaluateFixture(dir, thresholds);
     results.push(result);
 
-    const scores: number[] = [result.score];
+    const repeatResults: FixtureResult[] = [result];
     for (let i = 1; i < repeats; i++)
-      scores.push(evaluateFixture(dir, thresholds).score);
+      repeatResults.push(evaluateFixture(dir, thresholds));
+    const scores = repeatResults.map((repeat) => repeat.score);
     const spread = Math.max(...scores) - Math.min(...scores);
+    // Score agreement is not result agreement. A refusal fixture scores 0
+    // whether it passes or fails, so repeats that disagree on the verdict
+    // or the failure text must fail here even at zero score spread. The
+    // first run is compared as it came back, before any failure below is
+    // appended to it.
+    const firstPassed = result.passed;
+    const firstFailures = result.failures.join("\n");
+    const disagreement = repeatResults.find(
+      (repeat) =>
+        repeat.passed !== firstPassed ||
+        repeat.failures.join("\n") !== firstFailures,
+    );
     if (spread > thresholds.determinismSpread) {
       result.passed = false;
       result.failures.push(
         `score spread ${spread} across ${repeats} runs exceeds ${thresholds.determinismSpread}`,
+      );
+    }
+    if (disagreement) {
+      result.passed = false;
+      result.failures.push(
+        `runs disagree across ${repeats} runs: one run passed=${disagreement.passed} with failures [${disagreement.failures.join("; ")}]`,
       );
     }
 

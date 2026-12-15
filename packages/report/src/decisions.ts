@@ -59,9 +59,9 @@ export function decisionChecksFromReport(
   // A report of another kind is refused by name. A pilot or claim artifact
   // carries no verdicts, and merging it anyway would fail on a missing field
   // instead of saying what was expected.
-  if (report.schema !== "aee-decisions/v1") {
+  if (report?.schema !== "aee-decisions/v1") {
     throw new Error(
-      `expected a decision report with schema "aee-decisions/v1", got "${report.schema}"`,
+      `expected a decision report with schema "aee-decisions/v1", got "${report?.schema}"`,
     );
   }
 

@@ -106,6 +106,17 @@ describe("decisionChecksFromReport", () => {
     );
   });
 
+  it("refuses a null report with the schema message, not a TypeError", () => {
+    expect(() =>
+      decisionChecksFromReport(
+        null as unknown as DecisionReportLike,
+        repo("nothing here"),
+      ),
+    ).toThrow(
+      'expected a decision report with schema "aee-decisions/v1", got "undefined"',
+    );
+  });
+
   it("refuses a report about another repository", () => {
     expect(() =>
       decisionChecksFromReport(
