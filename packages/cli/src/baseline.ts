@@ -318,11 +318,21 @@ export function buildDiff(
   };
 }
 
-/** A diff fails on incomparable evidence, a score fall, or a new blocker. */
+/**
+ * A diff fails on incomparable evidence, a score fall, or a new blocker.
+ *
+ * While the composite delta is null because a pillar is not comparable, a
+ * fall in a pillar measured on both sides still fails the diff: the
+ * renormalized composite cannot speak for those pillars, but their own
+ * like-for-like deltas can.
+ */
 export function diffFailed(report: DiffReport): boolean {
   return (
     !report.comparable ||
     (report.delta !== null && report.delta < 0) ||
+    (report.delta === null &&
+      report.comparable &&
+      report.pillarDeltas.some((p) => p.delta < 0)) ||
     report.newBlockers.length > 0
   );
 }

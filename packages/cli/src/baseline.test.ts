@@ -353,4 +353,27 @@ describe("buildDiff", () => {
     expect(report.delta).toBeNull();
     expect(diffFailed(report)).toBe(false);
   });
+
+  it("fails when a comparable pillar falls while another is measured on one side only", () => {
+    const previous = baselineOf(scorecard());
+    const current = scorecard({
+      score: 50,
+      pillars: [
+        { id: "orientation", score: 100 },
+        { id: "accuracy", score: 10 },
+        { id: "actionability", score: 75 },
+        { id: "coverage", score: 70 },
+        { id: "comprehension", score: 60 },
+      ],
+    });
+    const report = buildDiff(previous, current);
+    expect(report.delta).toBeNull();
+    expect(report.pillarDeltas).toEqual([
+      { id: "accuracy", previousScore: 80, currentScore: 10, delta: -70 },
+    ]);
+    expect(report.notComparablePillars.map((p) => p.id)).toEqual([
+      "comprehension",
+    ]);
+    expect(diffFailed(report)).toBe(true);
+  });
 });

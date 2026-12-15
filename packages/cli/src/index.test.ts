@@ -164,6 +164,25 @@ describe("aee diff through the command line", () => {
     ]);
     expect(result.status).toBe(1);
     expect(result.stderr).toContain(`--probe file not found: ${missing}`);
+    expect(result.stderr).not.toContain("probeEvidenceFrom");
+    expect(result.stdout).toBe("");
+  }, 60_000);
+
+  it("names a missing decisions file in baseline too, without a stack trace", () => {
+    const missing = path.join(dir, "no-such-decisions.json");
+    const out = path.join(dir, "never-written.json");
+    const result = runCli([
+      "baseline",
+      repo,
+      "--out",
+      out,
+      "--decisions",
+      missing,
+    ]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`--decisions file not found: ${missing}`);
+    expect(result.stderr).not.toContain("decisionEvidenceFrom");
+    expect(fs.existsSync(out)).toBe(false);
   }, 60_000);
 
   it("fails on a new blocker", () => {

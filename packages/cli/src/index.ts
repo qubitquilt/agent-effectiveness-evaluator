@@ -182,6 +182,9 @@ function scanRepository(
   return scorecard;
 }
 
+/** A supplied artifact flag whose file does not exist. */
+class MissingArtifactError extends Error {}
+
 /**
  * Read a probe report and turn it into the checks it fills.
  *
@@ -197,7 +200,7 @@ function probeEvidenceFrom(
   // silently dropping the tier would report a measurement taken without it
   // as if it were taken with it.
   if (!fs.existsSync(values.probe)) {
-    throw new Error(`--probe file not found: ${values.probe}`);
+    throw new MissingArtifactError(`--probe file not found: ${values.probe}`);
   }
   return probeChecksFromReport(
     JSON.parse(fs.readFileSync(values.probe, "utf8")) as ProbeReportLike,
@@ -218,13 +221,43 @@ function decisionEvidenceFrom(
 ): DecisionEvidence | null {
   if (!file) return null;
   if (!fs.existsSync(file)) {
-    throw new Error(`--decisions file not found: ${file}`);
+    throw new MissingArtifactError(`--decisions file not found: ${file}`);
   }
   const repo = buildModel(path.resolve(root));
   const report = JSON.parse(
     fs.readFileSync(file, "utf8"),
   ) as DecisionReportLike;
   return decisionChecksFromReport(report, repo);
+}
+
+/**
+ * Load both artifacts for a command.
+ *
+ * A missing artifact file is reported the way a missing baseline is: one
+ * named line on stderr and a null return, so the command exits 1 without a
+ * stack trace. Other load failures keep propagating to the top-level handler.
+ */
+function evidenceFromValues(
+  values: Record<string, unknown>,
+  toolRoot: string,
+  root: string,
+): {
+  probeEvidence: ProbeEvidence | null;
+  decisionEvidence: DecisionEvidence | null;
+} | null {
+  try {
+    return {
+      probeEvidence: probeEvidenceFrom(values, toolRoot),
+      decisionEvidence: decisionEvidenceFrom(
+        typeof values.decisions === "string" ? values.decisions : undefined,
+        root,
+      ),
+    };
+  } catch (error) {
+    if (!(error instanceof MissingArtifactError)) throw error;
+    process.stderr.write(`${error.message}\n`);
+    return null;
+  }
 }
 
 function scan(
@@ -236,11 +269,9 @@ function scan(
     process.stderr.write("scan needs a repository path\n");
     return 1;
   }
-  const probeEvidence = probeEvidenceFrom(values, toolRoot);
-  const decisionEvidence = decisionEvidenceFrom(
-    typeof values.decisions === "string" ? values.decisions : undefined,
-    root,
-  );
+  const evidence = evidenceFromValues(values, toolRoot, root);
+  if (!evidence) return 1;
+  const { probeEvidence, decisionEvidence } = evidence;
   const scorecard = scanRepository(
     root,
     toolRoot,
@@ -288,11 +319,9 @@ function baseline(
     process.stderr.write("baseline needs a repository path\n");
     return 1;
   }
-  const probeEvidence = probeEvidenceFrom(values, toolRoot);
-  const decisionEvidence = decisionEvidenceFrom(
-    typeof values.decisions === "string" ? values.decisions : undefined,
-    root,
-  );
+  const evidence = evidenceFromValues(values, toolRoot, root);
+  if (!evidence) return 1;
+  const { probeEvidence, decisionEvidence } = evidence;
   const scorecard = scanRepository(
     root,
     toolRoot,
@@ -336,11 +365,9 @@ function diff(
     process.stderr.write(`no baseline at ${baselineFile}\n`);
     return 1;
   }
-  const probeEvidence = probeEvidenceFrom(values, toolRoot);
-  const decisionEvidence = decisionEvidenceFrom(
-    typeof values.decisions === "string" ? values.decisions : undefined,
-    root,
-  );
+  const evidence = evidenceFromValues(values, toolRoot, root);
+  if (!evidence) return 1;
+  const { probeEvidence, decisionEvidence } = evidence;
   const current = scanRepository(
     root,
     toolRoot,
