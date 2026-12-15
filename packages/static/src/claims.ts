@@ -51,6 +51,7 @@ const DEFAULT_MARKER = new RegExp(
     `\\bdefault(?:s|ed)?\\s+is\\s+(${VALUE})`,
     `\\bdefaults?\\s+to\\s+(${VALUE})`,
     `\\(\\s*default[:\\s]+(${VALUE})`,
+    `\\bdefault\\s*=\\s*(${VALUE})`,
     `\\bdefault[:\\s]+(${VALUE})`,
     `(${VALUE})\\s*\\(default\\)`,
   ].join("|"),
@@ -93,6 +94,12 @@ const NOT_A_VALUE = new Set(["empty", "none", "null", "nil", "unset"]);
  * not a configuration variable, and a claim about one is not a claim about
  * the repository's configuration. Every one of those was a false positive
  * when the grammar accepted them.
+ *
+ * A heading that names one variable binds the one default marker in its
+ * section. Configuration references give every variable its own heading and
+ * state the default below it, on a line that never repeats the name. The
+ * section rule is the line rule stretched over a section: exactly one
+ * marker, and no other variable named on the marker's line.
  */
 export function extractClaims(repo: RepoModel): DocClaim[] {
   const claims: DocClaim[] = [];
@@ -148,7 +155,105 @@ export function extractClaims(repo: RepoModel): DocClaim[] {
         });
       }
     }
+
+    for (const claim of headingClaims(doc, lines, read)) {
+      const pair = `${claim.variable}|${claim.value}`;
+      const already = claims.some(
+        (candidate) =>
+          candidate.file === claim.file &&
+          `${candidate.variable}|${candidate.value}` === pair,
+      );
+      if (already || seen.has(claim.id)) continue;
+      seen.add(claim.id);
+      claims.push(claim);
+    }
   }
+
+  return claims;
+}
+
+/** The variable a heading names, when it names exactly one variable. */
+const HEADING = /^#{1,6}\s+(.*)$/;
+
+/**
+ * The claims a document makes in one variable's own section.
+ *
+ * Configuration references often give every variable a heading and state its
+ * default lines below it, on a line that never names the variable again:
+ *
+ *     ### `SERVICE_RETRIES`
+ *
+ *     Values: `1` to `9` | Default = `3`
+ *
+ * The heading binds the value on the same terms the line grammar binds the
+ * variable beside its marker. The section has to hold exactly one default
+ * marker: a section with two states two defaults, and which one belongs to
+ * the heading variable is the wording of the section, not a fact. A marker
+ * line that names another variable is not counted, unless that name is the
+ * value itself ("defaults to `SMTP_USER`"), because then the line is about
+ * the other variable.
+ */
+function headingClaims(
+  doc: {
+    relative: string;
+    text: string;
+  },
+  lines: string[],
+  read: Set<string>,
+): DocClaim[] {
+  const claims: DocClaim[] = [];
+  let sectionVar: string | null = null;
+  let markers: { value: string; line: number; text: string }[] = [];
+
+  const flush = (): void => {
+    if (sectionVar && markers.length === 1) {
+      const marker = markers[0] as {
+        value: string;
+        line: number;
+        text: string;
+      };
+      claims.push({
+        id: `${doc.relative}:${marker.line}:${sectionVar}`,
+        kind: "env-default",
+        file: doc.relative,
+        line: marker.line,
+        variable: sectionVar,
+        value: marker.value,
+        text: marker.text,
+      });
+    }
+    markers = [];
+  };
+
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index] ?? "";
+    const heading = HEADING.exec(line.trim());
+    if (heading) {
+      flush();
+      sectionVar = null;
+      VARIABLE.lastIndex = 0;
+      const names = [...(heading[1] as string).matchAll(VARIABLE)];
+      const name = names.length === 1 ? names[0]?.[1] : undefined;
+      if (name && read.has(name)) sectionVar = name;
+      continue;
+    }
+    if (!sectionVar || line.trim().length < 15) continue;
+
+    VARIABLE.lastIndex = 0;
+    const mentions = [...line.matchAll(VARIABLE)].map((match) => match[1]);
+    for (const marker of defaultMarkersIn(line)) {
+      const foreign = mentions.some(
+        (name) => name !== sectionVar && name !== marker.value,
+      );
+      if (foreign) continue;
+      markers.push({
+        value: marker.value,
+        line: index + 1,
+        text: line.trim(),
+      });
+    }
+  }
+  flush();
 
   return claims;
 }
@@ -169,7 +274,10 @@ function defaultMarkersIn(line: string): Marker[] {
     const raw = (group ?? "").replace(/[`"']/g, "").trim();
     if (!raw || raw.length > 40) continue;
     if (NOT_A_VALUE.has(raw.toLowerCase())) continue;
-    if (!/^[A-Za-z0-9]/.test(raw)) continue;
+    // A value can start with `~` when it is a home-relative path
+    // ("defaults to `~/.config/openchamber`"), which is how directory
+    // defaults are usually written. Other leading punctuation is prose.
+    if (!/^[A-Za-z0-9~]/.test(raw)) continue;
     markers.push({ value: raw, at: match.index });
   }
   return markers.sort((a, b) => a.at - b.at);

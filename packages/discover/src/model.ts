@@ -240,7 +240,8 @@ const ENV_READ_PATTERNS: RegExp[] = [
   /process\.env\[['"]([A-Z][A-Z0-9_]*)['"]\]/g,
   /os\.Getenv\(["']([A-Z][A-Z0-9_]*)["']\)/g,
   /os\.environ\[['"]([A-Z][A-Z0-9_]*)['"]\]/g,
-  /os\.environ\.get\(["']([A-Z][A-Z0-9_]*)["']\)/g,
+  /os\.environ\.get\(["']([A-Z][A-Z0-9_]*)["']/g,
+  /os\.getenv\(["']([A-Z][A-Z0-9_]*)["']/g,
   /ENV\[['"]([A-Z][A-Z0-9_]*)['"]\]/g,
   /ENV\.fetch\(["']([A-Z][A-Z0-9_]*)['"]\)/g,
   // A project-local helper that reads an environment variable with a default,
@@ -439,14 +440,16 @@ function objectMembers(text: string): ObjectMember[] {
 function fallbackToken(context: string, name: string): string | null {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const reference = new RegExp(
-    `(?:process\\.env(?:\\.${escaped}|\\[['"]${escaped}['"]\\])|\\benv\\.${escaped}|os\\.Getenv\\("${escaped}"\\)|(?<![.\\w])getenv\\("${escaped}")`,
+    `(?:process\\.env(?:\\.${escaped}|\\[['"]${escaped}['"]\\])|\\benv\\.${escaped}|os\\.Getenv\\("${escaped}"\\)|os\\.getenv\\("${escaped}"|os\\.environ\\.get\\("${escaped}"|(?<![.\\w])getenv\\("${escaped}")`,
   ).exec(context);
   if (!reference) return null;
   const after = context.slice(reference.index + reference[0].length);
-  // The Go idiom takes the default as its second argument.
+  // The Go and Python idioms take the default as their second argument.
   if (
     reference[0].startsWith("getenv(") ||
-    reference[0].startsWith('getenv("')
+    reference[0].startsWith('getenv("') ||
+    reference[0].startsWith("os.getenv(") ||
+    reference[0].startsWith("os.environ.get(")
   ) {
     const argument = /^\s*,\s*("[^"]*"|'[^']*'|[^,)\s]+)/.exec(after);
     return argument ? (argument[1] as string) : null;
@@ -513,6 +516,8 @@ function literalValue(token: string): string | null {
   if (/^["']/.test(token)) return stripQuotes(token);
   if (/^-?[0-9]+(?:\.[0-9]+)?$/.test(token)) return token;
   if (token === "true" || token === "false" || token === "null") return token;
+  // Python writes its booleans capitalised: `os.getenv("X", False)`.
+  if (token === "True" || token === "False") return token.toLowerCase();
   return null;
 }
 

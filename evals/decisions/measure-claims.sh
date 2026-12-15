@@ -2,8 +2,11 @@
 # Measure the claim truth decision against the deterministic baseline.
 #
 # The labelled set names a repository for every case, and the repositories
-# live in three local checkouts. The paths are local, so they are written
-# here with $HOME in front of them, and the measurement is one command:
+# live in local checkouts: the three the set started with under the
+# qubitquilt and personal roots, and the public repositories the fresh split
+# grew with under $HOME/code/public (override with AEE_PUBLIC). The paths
+# are local, so they are written here with $HOME in front of them, and the
+# measurement is one command:
 #
 #   OPENROUTER_API_KEY=... evals/decisions/measure-claims.sh
 #
@@ -20,10 +23,19 @@ here=$(cd "$(dirname "$0")" && pwd)
 aee=$(cd "$here/../.." && pwd)
 qubitquilt=${AEE_QUBITQUILT:-$HOME/code/qubitquilt}
 personal=${AEE_PERSONAL:-$HOME/code/michaelruelas}
+public=${AEE_PUBLIC:-$HOME/code/public}
 
 repos="--repo boop=$qubitquilt/boop"
 repos="$repos --repo openchamber=$personal/openchamber"
 repos="$repos --repo gitnom=$personal/git-nom"
+repos="$repos --repo lobe=$public/lobehub/lobe-chat"
+repos="$repos --repo bindu=$public/GetBindu/Bindu"
+repos="$repos --repo linkding=$public/sissbruecker/linkding"
+repos="$repos --repo ekko=$public/EKKOLearnAI/ekko-studio"
+repos="$repos --repo supoclip=$public/FujiwaraChoki/supoclip"
+repos="$repos --repo sparky=$public/CodeWithCJ/SparkyFitness"
+repos="$repos --repo jcodemunch=$public/jgravelle/jcodemunch-mcp"
+repos="$repos --repo dsa=$public/ZhuLinsen/daily_stock_analysis"
 
 labels=$aee/evals/decisions/claim-truth.json
 cli=$aee/packages/cli/dist/index.js

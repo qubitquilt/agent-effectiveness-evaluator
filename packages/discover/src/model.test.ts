@@ -181,3 +181,28 @@ describe("classifyRepository", () => {
     expect(classifyRepository(buildModel(root))).toBe("typescript-monorepo");
   });
 });
+
+describe("python environment reads", () => {
+  it("reads os.getenv and os.environ.get calls with their defaults", () => {
+    const root = tempRepo({
+      "pyproject.toml": '[project]\nname = "demo"\n',
+      "app/settings.py": [
+        "import os",
+        'PORT = os.getenv("SERVICE_PORT", "8080")',
+        'RETRIES = int(os.environ.get("SERVICE_RETRIES", 3))',
+        'DISABLED = os.getenv("SERVICE_DISABLED", False) in ("True", "1")',
+      ].join("\n"),
+    });
+    const model = buildModel(root);
+    const byName = new Map(model.configVars.map((v) => [v.name, v]));
+    expect(byName.get("SERVICE_PORT")?.fallbacks.map((f) => f.value)).toContain(
+      "8080",
+    );
+    expect(
+      byName.get("SERVICE_RETRIES")?.fallbacks.map((f) => f.value),
+    ).toContain("3");
+    expect(
+      byName.get("SERVICE_DISABLED")?.fallbacks.map((f) => f.value),
+    ).toContain("false");
+  });
+});

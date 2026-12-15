@@ -1,7 +1,7 @@
 {
   "schema": "aee-decision-labels/v1",
   "decision": "claim-truth",
-  "note": "Every label was set by reading the code, before the decision model was run on the case. One means the code supports the documented default. Zero means it does not: the code uses a different value, the variable has no such default, or the code does not read the variable at all. The claim is the pair of the variable and the value the document names, so the same fact written in three documents is one case. Three cases were dropped rather than labelled because the code admits two defensible readings: the bench emission profile, whose default the adapter sets and the runner leaves unset, and the two HMR ports, which the desktop scripts and the web script default differently. The split field says what the case is for: dev is the split the evidence rules were written against, holdout is the split the model had already been run on, and fresh is the split from repositories the model had never seen.",
+  "note": "Every label was set by reading the code, before the decision model was run on the case. One means the code supports the documented default. Zero means it does not: the code uses a different value, the variable has no such default, or the code does not read the variable at all. The claim is the pair of the variable and the value the document names, so the same fact written in three documents is one case. Three cases were dropped rather than labelled because the code admits two defensible readings: the bench emission profile, whose default the adapter sets and the runner leaves unset, and the two HMR ports, which the desktop scripts and the web script default differently. The split field says what the case is for: dev is the split the evidence rules were written against, holdout is the split the model had already been run on, and fresh is the split from repositories the model had never seen. Grown in December 2026 (issue #21) by mining documented defaults against code across available repositories and reading every disagreement before labelling: disagreements were overwhelmingly extractor artifacts or cases where the effective default matched the document, and the zero cases above are the residue. Mining disagreements biases the set toward extractable claims, so prevalence of wrong defaults must not be read off it. Cases dropped rather than labelled in that round include ones with two defensible code paths (an agent gateway protocol that defaults by deployment kind, a log directory resolved against two different roots, an ambiguous upload cap unit) and grammar artifacts where the value bound to the wrong variable.",
   "cases": [
     {
       "id": "boop:BOOP_STE_MAX_DRIFT=0",
@@ -290,6 +290,690 @@
       "label": 1,
       "split": "fresh",
       "note": "the code falls back to the number 3000"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_UI_SESSION_TTL_HOURS=12",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_UI_SESSION_TTL_HOURS",
+      "value": "12",
+      "label": 1,
+      "split": "fresh",
+      "note": "the code falls back to 12 * HOUR_MS in readSessionTtlMs (packages/web/server/lib/ui-auth/ui-auth.js)"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_UI_TRUSTED_SESSION_TTL_DAYS=7",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_UI_TRUSTED_SESSION_TTL_DAYS",
+      "value": "7",
+      "label": 1,
+      "split": "fresh",
+      "note": "the code falls back to 7 * 24 * HOUR_MS in readSessionTtlMs"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_DATA_DIR=~/.config/openchamber",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_DATA_DIR",
+      "value": "~/.config/openchamber",
+      "label": 1,
+      "split": "fresh",
+      "note": "the code falls back to path.join(os.homedir(), '.config', 'openchamber')"
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_CHATS_DIR=~/.config/openchamber/chats",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_CHATS_DIR",
+      "value": "~/.config/openchamber/chats",
+      "label": 1,
+      "split": "fresh",
+      "note": "the code falls back to path.join(OPENCHAMBER_USER_CONFIG_ROOT, 'chats'), which is ~/.config/openchamber/chats under the default data dir"
+    },
+    {
+      "id": "lobe:COMFYUI_BASE_URL=http://localhost:8188",
+      "repo": "lobe",
+      "entity": "COMFYUI_BASE_URL",
+      "value": "http://localhost:8188",
+      "label": 0,
+      "split": "fresh",
+      "note": "the ModelRuntime ComfyUI case falls back to 'http://127.0.0.1:8000'; no code path defaults to localhost:8188"
+    },
+    {
+      "id": "lobe:EMAIL_SERVICE_PROVIDER=nodemailer",
+      "repo": "lobe",
+      "entity": "EMAIL_SERVICE_PROVIDER",
+      "value": "nodemailer",
+      "label": 1,
+      "split": "fresh",
+      "note": "EmailService resolves implType ?? env ?? EmailImplType.Nodemailer, which is 'nodemailer'"
+    },
+    {
+      "id": "lobe:INTERNAL_JWT_EXPIRATION=30s",
+      "repo": "lobe",
+      "entity": "INTERNAL_JWT_EXPIRATION",
+      "value": "30s",
+      "label": 1,
+      "split": "fresh",
+      "note": "the zod schema in packages/env/src/auth.ts has .default('30s')"
+    },
+    {
+      "id": "lobe:SMTP_FROM=SMTP_USER",
+      "repo": "lobe",
+      "entity": "SMTP_FROM",
+      "value": "SMTP_USER",
+      "label": 1,
+      "split": "fresh",
+      "note": "the nodemailer impl sends from payload.from || SMTP_FROM || SMTP_USER"
+    },
+    {
+      "id": "lobe:REDIS_TLS=false",
+      "repo": "lobe",
+      "entity": "REDIS_TLS",
+      "value": "false",
+      "label": 1,
+      "split": "fresh",
+      "note": "parseRedisTls returns false when unset and the zod schema defaults false"
+    },
+    {
+      "id": "lobe:REDIS_DATABASE=0",
+      "repo": "lobe",
+      "entity": "REDIS_DATABASE",
+      "value": "0",
+      "label": 1,
+      "split": "fresh",
+      "note": "parseNumber yields undefined when unset, and the Redis database index then defaults to 0"
+    },
+    {
+      "id": "lobe:SANDBOX_PROVIDER=market",
+      "repo": "lobe",
+      "entity": "SANDBOX_PROVIDER",
+      "value": "market",
+      "label": 1,
+      "split": "fresh",
+      "note": "apps/server/src/services/sandbox/deployment.ts resolves sandboxEnv.SANDBOX_PROVIDER || 'market'"
+    },
+    {
+      "id": "lobe:SMTP_SECURE=false",
+      "repo": "lobe",
+      "entity": "SMTP_SECURE",
+      "value": "false",
+      "label": 1,
+      "split": "fresh",
+      "note": "the env runtimeEnv reads process.env.SMTP_SECURE === 'true', so unset is false"
+    },
+    {
+      "id": "lobe:AGENT_GATEWAY_PROTOCOL=1",
+      "repo": "lobe",
+      "entity": "AGENT_GATEWAY_PROTOCOL",
+      "value": "1",
+      "label": 1,
+      "split": "fresh",
+      "note": "resolveAgentGatewayProtocol returns 1 unless the env is 2 or business features are enabled"
+    },
+    {
+      "id": "lobe:MULTIMODAL_UNDERSTANDING_IMAGE_FORMATS=jpeg,png",
+      "repo": "lobe",
+      "entity": "MULTIMODAL_UNDERSTANDING_IMAGE_FORMATS",
+      "value": "jpeg,png",
+      "label": 1,
+      "split": "fresh",
+      "note": "the zod default is [image/jpeg, image/png] (DEFAULT_MULTIMODAL_IMAGE_FORMATS)"
+    },
+    {
+      "id": "lobe:ONLYBOXES_JIT_ISSUER=APP_URL",
+      "repo": "lobe",
+      "entity": "ONLYBOXES_JIT_ISSUER",
+      "value": "APP_URL",
+      "label": 1,
+      "split": "fresh",
+      "note": "the onlyboxes provider falls back ONLYBOXES_JIT_ISSUER || APP_URL || 'lobehub'"
+    },
+    {
+      "id": "lobe:LOBEHUB_URL=APP_URL",
+      "repo": "lobe",
+      "entity": "LOBEHUB_URL",
+      "value": "APP_URL",
+      "label": 1,
+      "split": "fresh",
+      "note": "consumers resolve LOBEHUB_URL || APP_URL, and the env reads it as undefined when unset"
+    },
+    {
+      "id": "lobe:AWS_REGION=us-east-1",
+      "repo": "lobe",
+      "entity": "AWS_REGION",
+      "value": "us-east-1",
+      "label": 1,
+      "split": "fresh",
+      "note": "the bedrock provider sets this.region = region ?? 'us-east-1'"
+    },
+    {
+      "id": "lobe:DOUBAOSPEECH_PROXY_URL=https://openspeech.bytedance.com",
+      "repo": "lobe",
+      "entity": "DOUBAOSPEECH_PROXY_URL",
+      "value": "https://openspeech.bytedance.com",
+      "label": 1,
+      "split": "fresh",
+      "note": "the doubaoSpeech provider's DEFAULT_DOUBAO_SPEECH_BASE_URL is that origin"
+    },
+    {
+      "id": "lobe:LOBEBASE_PROXY_URL=https://api.lobebase.com",
+      "repo": "lobe",
+      "entity": "LOBEBASE_PROXY_URL",
+      "value": "https://api.lobebase.com",
+      "label": 1,
+      "split": "fresh",
+      "note": "the lobebase provider's LOBEBASE_BASE_URL is that origin, used when the env proxy URL is unset"
+    },
+    {
+      "id": "lobe:AIHUBMIX_PROXY_URL=https://aihubmix.com",
+      "repo": "lobe",
+      "entity": "AIHUBMIX_PROXY_URL",
+      "value": "https://aihubmix.com",
+      "label": 1,
+      "split": "fresh",
+      "note": "the aihubmix provider's DEFAULT_BASE_URL is that origin"
+    },
+    {
+      "id": "lobe:AI_IMAGE_DEFAULT_IMAGE_NUM=2",
+      "repo": "lobe",
+      "entity": "AI_IMAGE_DEFAULT_IMAGE_NUM",
+      "value": "2",
+      "label": 1,
+      "split": "fresh",
+      "note": "the client settings constant DEFAULT_IMAGE_CONFIG.defaultImageNum is 2 and the env is optional"
+    },
+    {
+      "id": "lobe:REDIS_PREFIX=lobechat",
+      "repo": "lobe",
+      "entity": "REDIS_PREFIX",
+      "value": "lobechat",
+      "label": 1,
+      "split": "fresh",
+      "note": "the env runtimeEnv reads process.env.REDIS_PREFIX || 'lobechat'"
+    },
+    {
+      "id": "bindu:GRPC__HOST=0.0",
+      "repo": "bindu",
+      "entity": "GRPC__HOST",
+      "value": "0.0",
+      "label": 0,
+      "split": "fresh",
+      "note": "CLAUDE.md says 0.0.0.0; GrpcSettings.host defaults to \"127.0.0.1\" under env_prefix GRPC__ (bindu/settings.py)"
+    },
+    {
+      "id": "bindu:GRPC__HOST=127.0.0.1",
+      "repo": "bindu",
+      "entity": "GRPC__HOST",
+      "value": "127.0.0.1",
+      "label": 1,
+      "split": "fresh",
+      "note": "GrpcSettings.host Field default is \"127.0.0.1\" (bindu/settings.py)"
+    },
+    {
+      "id": "linkding:OIDC_RP_SCOPES=oidc email profile",
+      "repo": "linkding",
+      "entity": "OIDC_RP_SCOPES",
+      "value": "oidc email profile",
+      "label": 0,
+      "split": "fresh",
+      "note": "settings read os.getenv(\"OIDC_RP_SCOPES\", \"openid email profile\")"
+    },
+    {
+      "id": "linkding:LD_DISABLE_BACKGROUND_TASKS=False",
+      "repo": "linkding",
+      "entity": "LD_DISABLE_BACKGROUND_TASKS",
+      "value": "False",
+      "label": 1,
+      "split": "fresh",
+      "note": "settings read os.getenv(\"LD_DISABLE_BACKGROUND_TASKS\", False) in (\"True\", \"1\")"
+    },
+    {
+      "id": "linkding:LD_SESSION_COOKIE_AGE=1209600",
+      "repo": "linkding",
+      "entity": "LD_SESSION_COOKIE_AGE",
+      "value": "1209600",
+      "label": 1,
+      "split": "fresh",
+      "note": "settings read int(os.getenv(\"LD_SESSION_COOKIE_AGE\", 1209600))"
+    },
+    {
+      "id": "linkding:LD_DB_ENGINE=sqlite",
+      "repo": "linkding",
+      "entity": "LD_DB_ENGINE",
+      "value": "sqlite",
+      "label": 1,
+      "split": "fresh",
+      "note": "settings read os.getenv(\"LD_DB_ENGINE\", \"sqlite\")"
+    },
+    {
+      "id": "linkding:OIDC_RP_SIGN_ALGO=RS256",
+      "repo": "linkding",
+      "entity": "OIDC_RP_SIGN_ALGO",
+      "value": "RS256",
+      "label": 1,
+      "split": "fresh",
+      "note": "settings read os.getenv(\"OIDC_RP_SIGN_ALGO\", \"RS256\")"
+    },
+    {
+      "id": "linkding:OIDC_USERNAME_CLAIM=email",
+      "repo": "linkding",
+      "entity": "OIDC_USERNAME_CLAIM",
+      "value": "email",
+      "label": 1,
+      "split": "fresh",
+      "note": "settings read os.getenv(\"OIDC_USERNAME_CLAIM\", \"email\")"
+    },
+    {
+      "id": "linkding:LD_ENABLE_OIDC=False",
+      "repo": "linkding",
+      "entity": "LD_ENABLE_OIDC",
+      "value": "False",
+      "label": 1,
+      "split": "fresh",
+      "note": "settings read os.getenv(\"LD_ENABLE_OIDC\", False) in (True, \"True\", \"true\", \"1\")"
+    },
+    {
+      "id": "ekko:HERMES_WEBUI_STATE_DIR=~/.hermes-web-ui",
+      "repo": "ekko",
+      "entity": "HERMES_WEBUI_STATE_DIR",
+      "value": "~/.hermes-web-ui",
+      "label": 0,
+      "split": "fresh",
+      "note": "resolveStudioHome uses the legacy ~/.hermes-web-ui only when that directory already exists, and ~/.ekko-studio otherwise; the doc states it as the unconditional default"
+    },
+    {
+      "id": "supoclip:AWS_REGION=us-east-1",
+      "repo": "supoclip",
+      "entity": "AWS_REGION",
+      "value": "us-east-1",
+      "label": 0,
+      "split": "fresh",
+      "note": "config.py falls back to eu-north-1 for the S3 region (os.getenv(\"AWS_REGION\", \"eu-north-1\")) and the SES aws_region has no default; no path defaults to us-east-1"
+    },
+    {
+      "id": "supoclip:MAX_VIDEO_UPLOAD_BYTES=4 GB",
+      "repo": "supoclip",
+      "entity": "MAX_VIDEO_UPLOAD_BYTES",
+      "value": "4 GB",
+      "label": 1,
+      "split": "fresh",
+      "note": "the frontend constant is 4_000_000_000 and its comment calls that 4 GB, matching the backend default"
+    },
+    {
+      "id": "supoclip:AGENT_TRIAL_MESSAGES=5",
+      "repo": "supoclip",
+      "entity": "AGENT_TRIAL_MESSAGES",
+      "value": "5",
+      "label": 1,
+      "split": "fresh",
+      "note": "DEFAULT_TRIAL_MESSAGES is 5 in backend/src/agent/access.py"
+    },
+    {
+      "id": "supoclip:AGENT_DAILY_TURN_LIMIT=150",
+      "repo": "supoclip",
+      "entity": "AGENT_DAILY_TURN_LIMIT",
+      "value": "150",
+      "label": 1,
+      "split": "fresh",
+      "note": "DEFAULT_DAILY_TURNS is 150 in backend/src/agent/access.py"
+    },
+    {
+      "id": "supoclip:WORKFLOWS_ACCESS=admins",
+      "repo": "supoclip",
+      "entity": "WORKFLOWS_ACCESS",
+      "value": "admins",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads (os.getenv(\"WORKFLOWS_ACCESS\") or \"admins\")"
+    },
+    {
+      "id": "supoclip:CANCELLATION_REVIEW_MODEL=claude-sonnet-5-5",
+      "repo": "supoclip",
+      "entity": "CANCELLATION_REVIEW_MODEL",
+      "value": "claude-sonnet-5-5",
+      "label": 1,
+      "split": "fresh",
+      "note": "DEFAULT_MODEL is claude-sonnet-5-5 in backend/src/cancellation_reviews/judging.py"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_SIGN_IN_RATELIMIT_MAX=4",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_SIGN_IN_RATELIMIT_MAX",
+      "value": "4",
+      "label": 1,
+      "split": "fresh",
+      "note": "auth.ts reads parseInt(env ?? '') || 4"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_SIGN_IN_RATELIMIT_WINDOW=60",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_SIGN_IN_RATELIMIT_WINDOW",
+      "value": "60",
+      "label": 1,
+      "split": "fresh",
+      "note": "auth.ts reads parseInt(env ?? '') || 60"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_API_KEY_RATELIMIT_MAX_REQUESTS=100",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_API_KEY_RATELIMIT_MAX_REQUESTS",
+      "value": "100",
+      "label": 1,
+      "split": "fresh",
+      "note": "auth.ts reads parseInt(env, 10) || 100"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_API_KEY_RATELIMIT_WINDOW_MS=60000",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_API_KEY_RATELIMIT_WINDOW_MS",
+      "value": "60000",
+      "label": 1,
+      "split": "fresh",
+      "note": "auth.ts reads parseInt(env, 10) || 60_000"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_DB_NAME=sparkyfitness_db",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_DB_NAME",
+      "value": "sparkyfitness_db",
+      "label": 1,
+      "split": "fresh",
+      "note": "preflightChecks applies DEFAULTED_VARS to process.env when unset, including SPARKY_FITNESS_DB_NAME"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_DB_HOST=sparkyfitness-db",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_DB_HOST",
+      "value": "sparkyfitness-db",
+      "label": 1,
+      "split": "fresh",
+      "note": "preflightChecks DEFAULTED_VARS applies sparkyfitness-db when unset"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_DB_USER=sparky",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_DB_USER",
+      "value": "sparky",
+      "label": 1,
+      "split": "fresh",
+      "note": "preflightChecks DEFAULTED_VARS applies sparky when unset"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_APP_DB_USER=sparky_app",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_APP_DB_USER",
+      "value": "sparky_app",
+      "label": 1,
+      "split": "fresh",
+      "note": "preflightChecks sets SPARKY_FITNESS_APP_DB_USER = DEFAULT_APP_DB_USER ('sparky_app') when unset"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_TRUSTED_PROXY_HOPS=1",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_TRUSTED_PROXY_HOPS",
+      "value": "1",
+      "label": 1,
+      "split": "fresh",
+      "note": "SparkyFitnessServer.ts falls back to 1 when the parsed hops value is not a non-negative integer"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_SHUTDOWN_TIMEOUT_SECONDS=15",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_SHUTDOWN_TIMEOUT_SECONDS",
+      "value": "15",
+      "label": 1,
+      "split": "fresh",
+      "note": "DEFAULT_SHUTDOWN_TIMEOUT_SECONDS is 15 in utils/gracefulShutdown.ts"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_CUSTOM_UPLOADS_DIRECTORY=uploads/",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_CUSTOM_UPLOADS_DIRECTORY",
+      "value": "uploads/",
+      "label": 1,
+      "split": "fresh",
+      "note": "the server falls back to path.join(__dirname, 'uploads') when unset"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_EMAIL_PORT=587",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_EMAIL_PORT",
+      "value": "587",
+      "label": 1,
+      "split": "fresh",
+      "note": "emailService.ts reads rawPort ? parseInt(rawPort, 10) : 587"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_OIDC_AUTO_REDIRECT=false",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_OIDC_AUTO_REDIRECT",
+      "value": "false",
+      "label": 1,
+      "split": "fresh",
+      "note": "authCoreRoutes.ts reads env === 'true', so unset is false"
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_DEMO_EMAIL=demo@sparkyfitness.com",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_DEMO_EMAIL",
+      "value": "demo@sparkyfitness.com",
+      "label": 1,
+      "split": "fresh",
+      "note": "getDemoEmail falls back to 'demo@sparkyfitness.com'"
+    },
+    {
+      "id": "jcodemunch:JCODEMUNCH_TOOL_SURFACE=full",
+      "repo": "jcodemunch",
+      "entity": "JCODEMUNCH_TOOL_SURFACE",
+      "value": "full",
+      "label": 1,
+      "split": "fresh",
+      "note": "resolve_tool_surface falls back to \"full\" (config default \"full\")"
+    },
+    {
+      "id": "jcodemunch:JCODEMUNCH_HOST=127.0.0.1",
+      "repo": "jcodemunch",
+      "entity": "JCODEMUNCH_HOST",
+      "value": "127.0.0.1",
+      "label": 1,
+      "split": "fresh",
+      "note": "the host chain ends at \"127.0.0.1\" and the config default host is also 127.0.0.1"
+    },
+    {
+      "id": "jcodemunch:JCODEMUNCH_PORT=8901",
+      "repo": "jcodemunch",
+      "entity": "JCODEMUNCH_PORT",
+      "value": "8901",
+      "label": 1,
+      "split": "fresh",
+      "note": "the port chain ends at 8901 and the config default port is also 8901"
+    },
+    {
+      "id": "jcodemunch:JCODEMUNCH_LOCAL_EMBED_MODEL=~/.code-index/models/all-MiniLM-L6-v2/",
+      "repo": "jcodemunch",
+      "entity": "JCODEMUNCH_LOCAL_EMBED_MODEL",
+      "value": "~/.code-index/models/all-MiniLM-L6-v2/",
+      "label": 1,
+      "split": "fresh",
+      "note": "model_dir() is the env override or ~/.code-index/models/<MODEL_NAME>, and MODEL_NAME is all-MiniLM-L6-v2"
+    },
+    {
+      "id": "dsa:MARKET_REVIEW_ENABLED=true",
+      "repo": "dsa",
+      "entity": "MARKET_REVIEW_ENABLED",
+      "value": "true",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('MARKET_REVIEW_ENABLED', 'true')"
+    },
+    {
+      "id": "dsa:REPORT_TEMPLATES_DIR=templates",
+      "repo": "dsa",
+      "entity": "REPORT_TEMPLATES_DIR",
+      "value": "templates",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('REPORT_TEMPLATES_DIR', 'templates')"
+    },
+    {
+      "id": "dsa:REPORT_RENDERER_ENABLED=false",
+      "repo": "dsa",
+      "entity": "REPORT_RENDERER_ENABLED",
+      "value": "false",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('REPORT_RENDERER_ENABLED', 'false')"
+    },
+    {
+      "id": "dsa:REPORT_INTEGRITY_ENABLED=true",
+      "repo": "dsa",
+      "entity": "REPORT_INTEGRITY_ENABLED",
+      "value": "true",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('REPORT_INTEGRITY_ENABLED', 'true')"
+    },
+    {
+      "id": "dsa:REPORT_INTEGRITY_RETRY=1",
+      "repo": "dsa",
+      "entity": "REPORT_INTEGRITY_RETRY",
+      "value": "1",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py parses REPORT_INTEGRITY_RETRY with default 1"
+    },
+    {
+      "id": "dsa:SAVE_CONTEXT_SNAPSHOT=true",
+      "repo": "dsa",
+      "entity": "SAVE_CONTEXT_SNAPSHOT",
+      "value": "true",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('SAVE_CONTEXT_SNAPSHOT', 'true')"
+    },
+    {
+      "id": "dsa:MARKDOWN_TO_IMAGE_MAX_CHARS=15000",
+      "repo": "dsa",
+      "entity": "MARKDOWN_TO_IMAGE_MAX_CHARS",
+      "value": "15000",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py parses MARKDOWN_TO_IMAGE_MAX_CHARS with default 15000"
+    },
+    {
+      "id": "dsa:MD2IMG_ENGINE=wkhtmltoimage",
+      "repo": "dsa",
+      "entity": "MD2IMG_ENGINE",
+      "value": "wkhtmltoimage",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('MD2IMG_ENGINE', 'wkhtmltoimage')"
+    },
+    {
+      "id": "dsa:SEARXNG_TIMEOUT_SECONDS=10",
+      "repo": "dsa",
+      "entity": "SEARXNG_TIMEOUT_SECONDS",
+      "value": "10",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py parses SEARXNG_TIMEOUT_SECONDS with default 10"
+    },
+    {
+      "id": "dsa:TICKPLUS_PRIORITY=0",
+      "repo": "dsa",
+      "entity": "TICKPLUS_PRIORITY",
+      "value": "0",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py parses TICKPLUS_PRIORITY with default 0"
+    },
+    {
+      "id": "dsa:MX_PRIORITY=6",
+      "repo": "dsa",
+      "entity": "MX_PRIORITY",
+      "value": "6",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py parses MX_PRIORITY with default 6"
+    },
+    {
+      "id": "dsa:DISCORD_MAX_WORDS=2000",
+      "repo": "dsa",
+      "entity": "DISCORD_MAX_WORDS",
+      "value": "2000",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py parses DISCORD_MAX_WORDS with default 2000"
+    },
+    {
+      "id": "dsa:FEISHU_SEND_AS_FILE=false",
+      "repo": "dsa",
+      "entity": "FEISHU_SEND_AS_FILE",
+      "value": "false",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('FEISHU_SEND_AS_FILE', '') in ('true', '1', 'yes'), so unset is false"
+    },
+    {
+      "id": "dsa:FEISHU_RECEIVE_ID_TYPE=chat_id",
+      "repo": "dsa",
+      "entity": "FEISHU_RECEIVE_ID_TYPE",
+      "value": "chat_id",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('FEISHU_RECEIVE_ID_TYPE', 'chat_id')"
+    },
+    {
+      "id": "dsa:SOCIAL_SENTIMENT_API_URL=https://api.adanos.org",
+      "repo": "dsa",
+      "entity": "SOCIAL_SENTIMENT_API_URL",
+      "value": "https://api.adanos.org",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('SOCIAL_SENTIMENT_API_URL', 'https://api.adanos.org')"
+    },
+    {
+      "id": "dsa:AGENT_DEBATE_ENABLED=false",
+      "repo": "dsa",
+      "entity": "AGENT_DEBATE_ENABLED",
+      "value": "false",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('AGENT_DEBATE_ENABLED', 'false')"
+    },
+    {
+      "id": "dsa:MARKET_REVIEW_REGION=cn",
+      "repo": "dsa",
+      "entity": "MARKET_REVIEW_REGION",
+      "value": "cn",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py reads os.getenv('MARKET_REVIEW_REGION', 'cn')"
+    },
+    {
+      "id": "dsa:LONGBRIDGE_STATIC_INFO_TTL_SECONDS=86400",
+      "repo": "dsa",
+      "entity": "LONGBRIDGE_STATIC_INFO_TTL_SECONDS",
+      "value": "86400",
+      "label": 1,
+      "split": "fresh",
+      "note": "longbridge_fetcher falls back to _DEFAULT_STATIC_INFO_TTL = 86400 when unset or empty"
+    },
+    {
+      "id": "dsa:LONGBRIDGE_CONNECTION_COOLDOWN_SECONDS=15",
+      "repo": "dsa",
+      "entity": "LONGBRIDGE_CONNECTION_COOLDOWN_SECONDS",
+      "value": "15",
+      "label": 1,
+      "split": "fresh",
+      "note": "longbridge_fetcher falls back to _DEFAULT_CONNECTION_COOLDOWN_SECONDS = 15 when unset or empty"
+    },
+    {
+      "id": "dsa:GENERATION_FALLBACK_BACKEND=litellm",
+      "repo": "dsa",
+      "entity": "GENERATION_FALLBACK_BACKEND",
+      "value": "litellm",
+      "label": 1,
+      "split": "fresh",
+      "note": "config.py resolves unset GENERATION_FALLBACK_BACKEND to LITELLM_BACKEND_ID ('litellm')"
     }
   ]
 }
