@@ -265,6 +265,7 @@ const SURFACE_MANIFESTS = new Set([
   "setup.py",
   "pom.xml",
   "build.gradle",
+  "build.gradle.kts",
   "Chart.yaml",
 ]);
 
@@ -858,10 +859,14 @@ export function buildModel(root: string): RepoModel {
         }
       }
       // A package inside a fixture directory is test data, not a shipped
-      // surface. Its README is deliberately absent in some fixtures.
+      // surface. Its README is deliberately absent in some fixtures. A
+      // directory holding two manifests is one surface, whichever the walk
+      // met first, so the non-package manifest branch below dedupes against
+      // this list and this branch dedupes against it in return.
       if (
         dir !== repoRoot &&
-        !FIXTURE_PATH.test(rel.replace(/\/package\.json$/, ""))
+        !FIXTURE_PATH.test(rel.replace(/\/package\.json$/, "")) &&
+        !surfaces.some((entry) => entry.absolute === dir)
       ) {
         surfaces.push({
           relative: rel.replace(/\/package\.json$/, ""),
@@ -1325,4 +1330,170 @@ export function buildModel(root: string): RepoModel {
       packages: surfaces.length,
     },
   };
+}
+
+/**
+ * The language and layout class of a repository, derived from its model.
+ *
+ * The calibration set is stratified by this class: a threshold distribution
+ * is reported per class before the classes are pooled, so a pooled percentile
+ * never averages away a class the pooled line does not describe. The class is
+ * read off the manifests the model already found, never assigned by hand.
+ *
+ * The rules, in order:
+ *
+ * - A surface under a hidden directory (`.opencode/package.json`) is tool
+ *   configuration, not a shipped package, and does not count.
+ * - The ecosystem is scored, not decided by list order: each visible surface
+ *   votes for its manifest's ecosystem, and a root manifest votes once
+ *   (a root stub beside three packages of another ecosystem loses). The
+ *   highest score wins; a tie breaks on code files under the tied
+ *   ecosystems' own surfaces, counted by extension, so fixtures, tests,
+ *   and hidden directories elsewhere in the tree never vote. A lone root
+ *   `package.json` therefore still reads as a single TypeScript package.
+ * - No surfaces and no root manifest: a shell script at the root, or more
+ *   than one shell script anywhere, makes it `shell`; one stray script in a
+ *   corner does not. Anything else is `docs-only`.
+ * - Surfaces only under `docs/` with no root manifest are a `docs-site`.
+ *   A site whose tooling manifest sits at the root is an ordinary package
+ *   of its ecosystem instead.
+ * - Otherwise the layout is `monorepo` with a workspace signal at the root
+ *   (`pnpm-workspace.yaml`, `go.work`, an npm `workspaces` field, a task
+ *   runner file), or at least three surfaces, and `single-package` below
+ *   that.
+ */
+export function classifyRepository(model: RepoModel): string {
+  const relative = (file: string) =>
+    path.relative(model.root, file).split(path.sep).join("/");
+  const rootFiles = new Set(
+    model.files.map(relative).filter((name) => !name.includes("/")),
+  );
+  const visibleSurfaces = model.surfaces.filter(
+    (surface) =>
+      !surface.relative.split("/").some((segment) => segment.startsWith(".")),
+  );
+
+  const ecosystemOf = (manifest: string): string | null => {
+    const base = manifest.split("/").pop() ?? "";
+    if (base === "package.json") return "typescript";
+    if (base === "go.mod") return "go";
+    if (base === "Cargo.toml") return "rust";
+    if (base === "pyproject.toml" || base === "setup.py") return "python";
+    if (base === "requirements.txt") return "python";
+    if (
+      base === "pom.xml" ||
+      base === "build.gradle" ||
+      base === "build.gradle.kts"
+    )
+      return "java";
+    if (base === "Chart.yaml") return "helm";
+    return null;
+  };
+
+  const rootManifests = [
+    "package.json",
+    "go.mod",
+    "Cargo.toml",
+    "pyproject.toml",
+    "setup.py",
+    "requirements.txt",
+    "pom.xml",
+    "build.gradle",
+    "build.gradle.kts",
+    "Chart.yaml",
+  ];
+  const rootEcosystems = new Set(
+    rootManifests
+      .filter((name) => rootFiles.has(name))
+      .map(ecosystemOf)
+      .filter((name) => name !== null),
+  );
+
+  const shellScripts = model.files
+    .map(relative)
+    .filter((name) => /\.(sh|bash|zsh)$/.test(name));
+  const isShell =
+    shellScripts.some((name) => !name.includes("/")) ||
+    shellScripts.length >= 2;
+
+  if (rootEcosystems.size === 0 && visibleSurfaces.length === 0) {
+    return isShell ? "shell" : "docs-only";
+  }
+
+  if (
+    rootEcosystems.size === 0 &&
+    visibleSurfaces.length > 0 &&
+    visibleSurfaces.every(
+      (surface) =>
+        surface.relative === "docs" || surface.relative.startsWith("docs/"),
+    )
+  ) {
+    return "docs-site";
+  }
+
+  // Scored, never by list order: surfaces vote, a root manifest votes once.
+  // A tie (a Go server beside two TypeScript packages) breaks on code files
+  // under the tied ecosystems' own surfaces, so the class follows where the
+  // code is rather than whichever manifest the walk met first, and examples
+  // or tests elsewhere in the tree cannot flip it.
+  const ecosystemExtensions: Record<string, string[]> = {
+    typescript: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"],
+    go: [".go"],
+    rust: [".rs"],
+    python: [".py"],
+    java: [".java", ".kt", ".kts"],
+    helm: [".yaml", ".yml", ".tpl"],
+  };
+  const scores = new Map<string, number>();
+  for (const surface of visibleSurfaces) {
+    const name = ecosystemOf(surface.manifest);
+    if (name) scores.set(name, (scores.get(name) ?? 0) + 1);
+  }
+  for (const name of rootEcosystems) {
+    scores.set(name, (scores.get(name) ?? 0) + 1);
+  }
+  const surfaceFilesOf = (ecosystem: string): number => {
+    const extensions = ecosystemExtensions[ecosystem] ?? [];
+    const dirs = visibleSurfaces
+      .filter((surface) => ecosystemOf(surface.manifest) === ecosystem)
+      .map((surface) => `${surface.relative}/`);
+    return model.files.filter((file) => {
+      const name = relative(file);
+      return (
+        extensions.includes(path.extname(name)) &&
+        dirs.some((dir) => name.startsWith(dir))
+      );
+    }).length;
+  };
+  const ecosystem =
+    [...scores.keys()].sort(
+      (a, b) =>
+        (scores.get(b) ?? 0) - (scores.get(a) ?? 0) ||
+        surfaceFilesOf(b) - surfaceFilesOf(a) ||
+        a.localeCompare(b),
+    )[0] ?? "other";
+
+  const hasNpmWorkspaces = ((): boolean => {
+    if (!rootFiles.has("package.json")) return false;
+    try {
+      const pkg = JSON.parse(
+        fs.readFileSync(path.join(model.root, "package.json"), "utf8"),
+      ) as { workspaces?: unknown };
+      if (Array.isArray(pkg.workspaces)) return pkg.workspaces.length > 0;
+      const nested = pkg.workspaces as { packages?: unknown } | undefined;
+      return Array.isArray(nested?.packages) && nested.packages.length > 0;
+    } catch {
+      return false;
+    }
+  })();
+
+  const isMonorepo =
+    rootFiles.has("pnpm-workspace.yaml") ||
+    rootFiles.has("go.work") ||
+    rootFiles.has("turbo.json") ||
+    rootFiles.has("nx.json") ||
+    hasNpmWorkspaces ||
+    visibleSurfaces.length >= 3;
+
+  return isMonorepo ? `${ecosystem}-monorepo` : `${ecosystem}-single-package`;
 }

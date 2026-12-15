@@ -120,9 +120,12 @@ per-fixture recall and precision, and fails when a fixture drifts.
 
 ## Working on the tool
 
-- The calibration set is 18 repositories in the `qubitquilt` organisation.
-  When you add one, re-derive the thresholds and update
-  `evals/thresholds.json`.
+- The calibration set is 24 repositories from four organisations
+  (`multi-org-24`), stratified by language/layout class. When you add one,
+  re-derive the thresholds with `pnpm calibrate --write`, which updates
+  `evals/thresholds.json` and regenerates the built-in defaults in
+  `packages/core/src/threshold-defaults.ts` from the same measurement. A
+  test asserts the two agree; update both only through the calibration.
 - The Tier 2 agent pilot has not run yet. The band weights in
   `packages/core/src/score.ts` are priors until it does, and the report says
   so. See [docs/pilot-protocol.md](docs/pilot-protocol.md).

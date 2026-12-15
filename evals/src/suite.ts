@@ -72,6 +72,8 @@ export const FIXTURE_THRESHOLDS: ThresholdSet = {
   probeSuccessMin: 0,
   probeTripMax: 10,
   provenance: {},
+  calibrationSet: "fixtures",
+  calibrationSize: 1,
 };
 
 function sameFinding(a: ExpectedFinding, b: ExpectedFinding): boolean {

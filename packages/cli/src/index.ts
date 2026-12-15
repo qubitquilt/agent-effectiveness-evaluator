@@ -156,8 +156,8 @@ function scanRepository(
     repo,
     analysis,
     thresholds,
-    calibrationSet: "qubitquilt-18",
-    calibrationSize: 18,
+    calibrationSet: thresholds.calibrationSet,
+    calibrationSize: thresholds.calibrationSize,
     ...(extraChecks.length > 0 ? { extraChecks } : {}),
   });
   if (probeEvidence) {

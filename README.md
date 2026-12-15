@@ -123,9 +123,10 @@ must never produce. The suite gates on:
 
 Thresholds in `evals/thresholds.json` are the 75th percentile of the measured
 distribution across the calibration set, with a provenance string recording
-where each number came from. The calibration set is 18 repositories from one
-organisation, so the thresholds carry selection bias and are re-derived as the
-set grows.
+where each number came from. The calibration set is 24 repositories from four
+organisations across six language/layout classes, so the thresholds still
+carry sampling bias (see `docs/calibration.md` for the per-class split and the
+stability ranges) and are re-derived as the set grows.
 
 ## Documentation
 

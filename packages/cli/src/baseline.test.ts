@@ -34,8 +34,8 @@ function scorecard(
       { id: "comprehension", score: null },
     ],
     calibration: {
-      calibrationSet: "qubitquilt-18",
-      calibrationSize: 18,
+      calibrationSet: "multi-org-24",
+      calibrationSize: 24,
       priors: [],
       weightSensitivityPoints: 0,
     },

@@ -17,6 +17,8 @@ const thresholds: ThresholdSet = {
   probeSuccessMin: 0,
   probeTripMax: 10,
   provenance: {},
+  calibrationSet: "test",
+  calibrationSize: 0,
 };
 
 const tempDirs: string[] = [];

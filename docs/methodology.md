@@ -224,7 +224,7 @@ Two checks are registered blockers: `entry-present` and `setup-commands-resolve`
 
 Every report carries a calibration block. It states four things.
 
-**Which set the numbers came from.** `calibrationSet` and `calibrationSize`. The CLI tags every scan with `qubitquilt-18` and 18.
+**Which set the numbers came from.** `calibrationSet` and `calibrationSize`. The CLI tags every scan with the set named in the shipped calibration file (`multi-org-24`, 24 repositories across four organisations), read from the thresholds in force rather than hardcoded. A scan that falls back to the built-in defaults because the calibration file is missing carries `thresholdSource: "built-in-defaults"` in its thresholds block and names the fallback in the Markdown calibration section, so a fallback scan never reads as a calibrated one.
 
 **Which parameters are still priors.** The `priors` array names each weight that is an estimate and the experiment that will replace it:
 
@@ -248,6 +248,6 @@ The evaluation suite scans every fixture three times and fails on any score spre
 
 Two facts bound how much the numbers depend on the choices in the model.
 
-**Fact 1, pillar weights.** Moving any single pillar weight by plus or minus 20 percent changes the score by at most 4 points on the 18-repository calibration set. The ranking of repositories does not depend on the exact weight split. Both directions are measured, matching the two factors the code applies.
+**Fact 1, pillar weights.** Moving any single pillar weight by plus or minus 20 percent changes the score by at most 4 points on the 24-repository calibration set (remeasured on the widened set, 2026-12-15). The ranking of repositories does not depend on the exact weight split. Both directions are measured, matching the two factors the code applies.
 
 **Fact 2, band weights.** The archive band carries roughly a third of the raw defect count and an exposure weight of 0.05. The number of defects in a repository and the number that weigh on the score disagree by design, and that disagreement is the reason the band model exists. The same reasoning puts the surface and active weights below the always and repo weights, and those two numbers are the ones the pilot replaces.

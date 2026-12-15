@@ -1,0 +1,54 @@
+{
+  "schema": "aee-probes/v1",
+  "repo": "palletsmith",
+  "probes": [
+    {
+      "id": "command-test",
+      "kind": "command",
+      "surface": ".",
+      "prompt": "In this repository, How do you run the test suite? Answer with the exact command only.",
+      "gold": [
+        {
+          "any": [
+            "pnpm test",
+            "pnpm run test",
+            "npm test",
+            "npm run test",
+            "yarn test",
+            "bun test",
+            "bun run test",
+            "make test",
+            "just test"
+          ]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 8,
+      "origin": "derived"
+    },
+    {
+      "id": "command-build",
+      "kind": "command",
+      "surface": ".",
+      "prompt": "In this repository, How do you build this project? Answer with the exact command only.",
+      "gold": [
+        {
+          "any": [
+            "pnpm build",
+            "pnpm run build",
+            "npm run build",
+            "yarn build",
+            "bun run build",
+            "make build",
+            "just build"
+          ]
+        }
+      ],
+      "forbiddenEntities": [],
+      "requiredReads": [],
+      "maxTurns": 8,
+      "origin": "derived"
+    }
+  ]
+}
