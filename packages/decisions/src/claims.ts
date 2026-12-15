@@ -224,6 +224,69 @@ const UNIT_BYTES: Record<string, number> = {
   GiB: 1024 * 1024 * 1024,
 };
 
+/** One value the code resolves for a variable, and where it is written. */
+export interface ResolvedCodeValue {
+  value: string;
+  file: string;
+  line: number;
+}
+
+/** Every resolved value for a claim: its fallbacks, plus its default constant. */
+function resolvedValues(
+  entry: ClaimCase,
+): (ResolvedCodeValue & { token: string })[] {
+  return [
+    ...entry.fallbacks
+      .filter((fallback) => fallback.value !== null)
+      .map((fallback) => ({
+        token: fallback.token,
+        value: fallback.value as string,
+        file: fallback.file,
+        line: fallback.line,
+      })),
+    ...(entry.defaultConstant
+      ? [
+          {
+            token: entry.defaultConstant.name,
+            value: entry.defaultConstant.value,
+            file: entry.defaultConstant.file,
+            line: entry.defaultConstant.line,
+          },
+        ]
+      : []),
+  ];
+}
+
+/**
+ * The one code value a claim verdict is about, and where it is written.
+ *
+ * The selection is the baseline's, so the value an artifact publishes can
+ * never disagree with the verdict beside it. A resolved value that matches
+ * the documented value wins, wherever it sits among the fallbacks. Failing
+ * that, a single distinct resolved value is the code value. Anything else
+ * has no single code value: no live read, no resolved value, or several
+ * distinct values, which is the unsettled case the baseline answers 0.5.
+ * Presenting the first fallback there would name a value the verdict does
+ * not stand behind.
+ */
+export function codeValueForClaim(entry: ClaimCase): ResolvedCodeValue | null {
+  const live = entry.sites.filter((site) => !site.testOnly);
+  if (live.length === 0) return null;
+  const resolved = resolvedValues(entry);
+  const match = resolved.find((fallback) =>
+    sameValue(fallback.value, entry.value, entry.variable),
+  );
+  if (match) {
+    return { value: match.value, file: match.file, line: match.line };
+  }
+  const distinct = [...new Set(resolved.map((fallback) => fallback.value))];
+  if (distinct.length !== 1) return null;
+  const only = resolved.find(
+    (fallback) => fallback.value === distinct[0],
+  ) as ResolvedCodeValue;
+  return { value: only.value, file: only.file, line: only.line };
+}
+
 /**
  * The deterministic answer to "does the code agree with this claim".
  *
@@ -245,19 +308,7 @@ export function baselineClaimTruth(cases: ClaimCase[]): ClaimVerdict[] {
         reason: "the code does not read the variable",
       };
     }
-    const resolved = [
-      ...entry.fallbacks.filter((fallback) => fallback.value !== null),
-      ...(entry.defaultConstant
-        ? [
-            {
-              token: entry.defaultConstant.name,
-              value: entry.defaultConstant.value,
-              file: entry.defaultConstant.file,
-              line: entry.defaultConstant.line,
-            },
-          ]
-        : []),
-    ];
+    const resolved = resolvedValues(entry);
     if (resolved.length === 0) {
       return {
         probability: 0.5,

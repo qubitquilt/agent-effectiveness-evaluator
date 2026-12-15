@@ -319,13 +319,15 @@ The check does not exist in a scan without a claim report. The claim tier writes
 
 **Where the answer comes from.** The claim report carries the verdicts and the answerer, because a verdict without an answerer is not a measurement. On the claim truth decision the model lost to the deterministic baseline (`docs/claim-truth.md`), so the baseline answers, no model is asked, and the repository costs nothing. The report says how the answerer was chosen: by the labelled set, when the router ran, or by default, when it did not.
 
+**Freshness is the caller's job.** `scan` reads the artifact, it does not recompute it. Reading pins the measurement: the same artifact merged twice gives the same check, whatever changed in the extractor since the artifact was written. The cost of that pin is staleness. A code change to a default after generation leaves the scan citing the old value and line, or passing a default the code no longer uses. Unlike the decision tier, regeneration here is free, so generate the artifact in the same invocation as the `scan`, `baseline` or `diff` that consumes it. A committed artifact, like the fixtures, demonstrates the shape; it is not a measurement of the current tree.
+
 **A separate artifact, not the decision report.** A claim verdict says what a document claims a variable defaults to, what the code uses instead, and where each of those is written. A config-requirement verdict says whether a variable is required, with a probability and the files that read it. The two shapes are not interchangeable, so they travel under different flags and different schemas. Passing a config-requirement artifact to `--claims`, or a claim artifact to `--decisions`, is refused with a message naming the expected schema and the schema that was supplied.
 
 **Each finding names both places.** The finding sits on the document file and line that make the claim, and its detail names the code file and line holding the real value, so the fix is a correction to one sentence with the evidence beside it.
 
 **No threshold is invented here.** The pass condition is absolute, the same rule the static checks use: every documented default the code contradicts is a defect, one or twenty. No ratio, so nothing here needs calibration.
 
-**Unsettled is not contradicted.** A verdict where the code shows no default, or more than one, does not fail the check. A defect has to be a claim the code proves wrong, not a claim nobody could answer.
+**Unsettled is not contradicted.** A verdict where the code shows no default, or more than one, does not fail the check. A defect has to be a claim the code proves wrong, not a claim nobody could answer. The detail counts them apart from the agreeing ones, so a pass never claims agreement nobody measured. When no verdict is about a variable the code reads, the check is not applicable and is excluded from the accuracy pillar rather than scored as a pass.
 
 **A variable the code does not read is not a claim.** The claim grammar binds a value only to a variable the code reads in non-test code, because a capitalised word in backticks is as often a keyword as a configuration variable. The merge holds an artifact to the same rule, so a verdict about a variable this repository does not read produces no finding.
 

@@ -320,6 +320,31 @@ describe("aee claims and scan --claims through the command line", () => {
     expect(result.stderr).toContain(
       'expected a claim report with schema "aee-claims/v1", got "aee-decisions/v1"',
     );
+    expect(result.stderr).not.toContain("claimEvidenceFrom");
+    expect(result.stdout).toBe("");
+  }, 60_000);
+
+  it("refuses a malformed claim artifact by name, without a stack trace", () => {
+    const malformedFile = path.join(dir, "malformed-claims.json");
+    fs.writeFileSync(
+      malformedFile,
+      `${JSON.stringify({
+        schema: "aee-claims/v1",
+        repo: "repo",
+        decision: "claim-truth",
+        model: "",
+        answeredBy: "baseline",
+        routedBy: "default",
+        claims: 1,
+        cost: 0,
+      })}\n`,
+    );
+    const result = runCli(["scan", repo, "--claims", malformedFile]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("the claim report has no verdicts array");
+    expect(result.stderr).not.toContain("claimEvidenceFrom");
+    expect(result.stderr).not.toContain("TypeError");
+    expect(result.stdout).toBe("");
   }, 60_000);
 
   it("names a missing claims file instead of treating it as no evidence", () => {

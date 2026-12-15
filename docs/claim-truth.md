@@ -144,7 +144,9 @@ is a finding, one or twenty, and each finding names the document line that
 makes the claim and the code line holding the real value. The artifact is
 separate from the config-requirement report by design. Passing one kind of
 artifact to the other flag is refused, naming the expected schema and the
-schema supplied.
+schema supplied. The scan reads the artifact rather than recomputing it, so
+generate it in the same run as the scan that consumes it: a default changed
+in the code afterwards leaves the findings citing the old value and line.
 
 ## The grammar
 

@@ -42,7 +42,9 @@ their evidence.
 `claims` lists the documented defaults and what the code says beside them.
 With `--json <file>` it writes the claim artifact (`aee-claims/v1`) that
 `scan --claims` merges, answered by the deterministic baseline, so it needs
-no model and no key.
+no model and no key. Generate the artifact in the same run as the scan that
+consumes it: the scan reads the artifact rather than recomputing it, so a
+default changed in the code afterwards leaves its findings stale.
 
 `eval` runs the fixture suite through the same module the test suite uses, so
 the number a human reads in a terminal and the number CI enforces are the same

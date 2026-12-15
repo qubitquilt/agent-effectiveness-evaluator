@@ -71,10 +71,13 @@ export function computeInputDigest(
  */
 export function recordEvidenceCalibration(
   scorecard: Scorecard,
-  probeEvidence: ProbeEvidence | null | undefined,
-  decisionEvidence: DecisionEvidence | null | undefined,
-  claimEvidence?: ClaimEvidence | null,
+  evidence: {
+    probeEvidence?: ProbeEvidence | null;
+    decisionEvidence?: DecisionEvidence | null;
+    claimEvidence?: ClaimEvidence | null;
+  } = {},
 ): Scorecard {
+  const { probeEvidence, decisionEvidence, claimEvidence } = evidence;
   if (probeEvidence) {
     scorecard.calibration.probeEvidence = {
       models: probeEvidence.models,
@@ -101,6 +104,7 @@ export function recordEvidenceCalibration(
       routedBy: claimEvidence.routedBy,
       claims: claimEvidence.claims,
       contradicted: claimEvidence.contradicted,
+      unsettled: claimEvidence.unsettled,
       cost: claimEvidence.cost,
     };
   }

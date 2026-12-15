@@ -252,6 +252,8 @@ export interface CalibrationInfo {
     claims: number;
     /** The ones of those the code contradicts. */
     contradicted: number;
+    /** The ones of those nobody could settle. */
+    unsettled: number;
     /** The cost of the decision, in dollars. */
     cost: number;
   };

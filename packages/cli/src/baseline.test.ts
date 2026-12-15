@@ -93,6 +93,7 @@ function withClaims(
         ...claims,
         claims: 1,
         contradicted: 0,
+        unsettled: 0,
         cost: 0,
       },
     },

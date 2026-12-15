@@ -264,9 +264,7 @@ export function evaluateFixture(
       calibrationSize: 1,
       ...(extraChecks.length > 0 ? { extraChecks } : {}),
     }),
-    probeEvidence,
-    decisionEvidence,
-    claimEvidence,
+    { probeEvidence, decisionEvidence, claimEvidence },
   );
 
   if (gold.expectedError !== undefined) {

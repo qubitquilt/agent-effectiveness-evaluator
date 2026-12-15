@@ -75,6 +75,7 @@ describe("claimChecksFromReport", () => {
     expect(check.findings[0]!.evidence).toBe("the code falls back to 3");
     expect(evidence.claims).toBe(2);
     expect(evidence.contradicted).toBe(1);
+    expect(evidence.unsettled).toBe(0);
   });
 
   it("names the document and the code in the finding detail", () => {
@@ -138,6 +139,10 @@ describe("claimChecksFromReport", () => {
     const evidence = claimChecksFromReport(unsettled, repo(["SERVICE_MODE"]));
     expect(evidence.checks[0]!.pass).toBe(true);
     expect(evidence.checks[0]!.findings).toHaveLength(0);
+    expect(evidence.unsettled).toBe(1);
+    expect(evidence.checks[0]!.detail).toBe(
+      "no documented default is contradicted: 0 agree with the code and 1 could not be settled, of 1 checked",
+    );
   });
 
   it("emits no finding for a claim about a variable the code does not read", () => {
@@ -155,6 +160,56 @@ describe("claimChecksFromReport", () => {
     const evidence = claimChecksFromReport(report(), testOnlyRepo);
     expect(evidence.checks[0]!.pass).toBe(true);
     expect(evidence.claims).toBe(0);
+  });
+
+  it("is not applicable when no verdict is about a variable the code reads", () => {
+    const evidence = claimChecksFromReport(report(), repo([]));
+    const check = evidence.checks[0]!;
+    expect(check.applicable).toBe(false);
+    expect(check.pass).toBe(true);
+    expect(check.detail).toBe(
+      "no documented defaults to check against variables the code reads",
+    );
+    expect(evidence.claims).toBe(0);
+    expect(evidence.unsettled).toBe(0);
+  });
+
+  it("refuses a report with no verdicts array, naming the shape", () => {
+    expect(() =>
+      claimChecksFromReport(
+        report({ verdicts: undefined as never }),
+        repo(["SERVICE_RETRIES"]),
+      ),
+    ).toThrow("the claim report has no verdicts array");
+  });
+
+  it("refuses a report whose cost is not a number", () => {
+    expect(() =>
+      claimChecksFromReport(
+        report({ cost: "free" as never }),
+        repo(["SERVICE_RETRIES"]),
+      ),
+    ).toThrow('the claim report cost must be a number, got "free"');
+  });
+
+  it("refuses a verdict with a missing field instead of crashing", () => {
+    const broken = report({
+      verdicts: [
+        {
+          id: "docs/config.md:10:SERVICE_RETRIES",
+          variable: "SERVICE_RETRIES",
+          documentedValue: "5",
+          codeValue: "3",
+          contradicted: true,
+          probability: 0.05,
+          reason: "the code falls back to 3",
+          // file deliberately missing
+        } as never,
+      ],
+    });
+    expect(() =>
+      claimChecksFromReport(broken, repo(["SERVICE_RETRIES"])),
+    ).toThrow(/malformed verdict/);
   });
 
   it("records who answered and how that was decided", () => {

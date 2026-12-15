@@ -130,6 +130,46 @@ function decisionsDescription(
   return `a decision report (model: ${decisions.model}; answered by: ${decisions.answeredBy}; routed by: ${decisions.routedBy})`;
 }
 
+/**
+ * What differs between two routed evidence identities, model aside.
+ *
+ * The decision and claim tiers carry the same identity (model, answerer,
+ * routing), so the comparison is written once. An empty model prints as
+ * `(none)` in both: the baseline that answered by default asked no model,
+ * and a blank in the message reads as a missing word.
+ */
+function routedDifferences(
+  kind: "decision" | "claim",
+  baseline: {
+    model: string;
+    answeredBy: "model" | "baseline";
+    routedBy: "labelled set" | "default";
+  },
+  current: {
+    model: string;
+    answeredBy: "model" | "baseline";
+    routedBy: "labelled set" | "default";
+  },
+): string[] {
+  const differences: string[] = [];
+  if (baseline.model !== current.model) {
+    differences.push(
+      `${kind} evidence differs: the baseline was built with model ${baseline.model || "(none)"} but this scan used ${current.model || "(none)"}; the ${kind} model is part of the measurement`,
+    );
+  }
+  if (baseline.answeredBy !== current.answeredBy) {
+    differences.push(
+      `${kind} evidence differs: the baseline was answered by the ${baseline.answeredBy} but this scan was answered by the ${current.answeredBy}`,
+    );
+  }
+  if (baseline.routedBy !== current.routedBy) {
+    differences.push(
+      `${kind} evidence differs: the baseline answerer was routed by the ${baseline.routedBy} but this scan's was routed by the ${current.routedBy}`,
+    );
+  }
+  return differences;
+}
+
 function claimsDescription(claims: BaselineEvidence["claims"]): string {
   if (!claims) return "no claim report";
   return claims.model
@@ -183,21 +223,9 @@ export function evidenceDifferences(
       `decision evidence differs: the baseline was built with no decision report but this scan has ${decisionsDescription(current.decisions)}; drop --decisions, or regenerate the baseline`,
     );
   } else if (baseline.decisions && current.decisions) {
-    if (baseline.decisions.model !== current.decisions.model) {
-      differences.push(
-        `decision evidence differs: the baseline was built with model ${baseline.decisions.model} but this scan used ${current.decisions.model}; the decision model is part of the measurement`,
-      );
-    }
-    if (baseline.decisions.answeredBy !== current.decisions.answeredBy) {
-      differences.push(
-        `decision evidence differs: the baseline was answered by the ${baseline.decisions.answeredBy} but this scan was answered by the ${current.decisions.answeredBy}`,
-      );
-    }
-    if (baseline.decisions.routedBy !== current.decisions.routedBy) {
-      differences.push(
-        `decision evidence differs: the baseline answerer was routed by the ${baseline.decisions.routedBy} but this scan's was routed by the ${current.decisions.routedBy}`,
-      );
-    }
+    differences.push(
+      ...routedDifferences("decision", baseline.decisions, current.decisions),
+    );
   }
 
   const baselineClaims = baseline.claims ?? null;
@@ -211,21 +239,9 @@ export function evidenceDifferences(
       `claim evidence differs: the baseline was built with no claim report but this scan has ${claimsDescription(currentClaims)}; drop --claims, or regenerate the baseline`,
     );
   } else if (baselineClaims && currentClaims) {
-    if (baselineClaims.model !== currentClaims.model) {
-      differences.push(
-        `claim evidence differs: the baseline was built with model ${baselineClaims.model || "(none)"} but this scan used ${currentClaims.model || "(none)"}; the claim model is part of the measurement`,
-      );
-    }
-    if (baselineClaims.answeredBy !== currentClaims.answeredBy) {
-      differences.push(
-        `claim evidence differs: the baseline was answered by the ${baselineClaims.answeredBy} but this scan was answered by the ${currentClaims.answeredBy}`,
-      );
-    }
-    if (baselineClaims.routedBy !== currentClaims.routedBy) {
-      differences.push(
-        `claim evidence differs: the baseline answerer was routed by the ${baselineClaims.routedBy} but this scan's was routed by the ${currentClaims.routedBy}`,
-      );
-    }
+    differences.push(
+      ...routedDifferences("claim", baselineClaims, currentClaims),
+    );
   }
 
   return differences;

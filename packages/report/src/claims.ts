@@ -38,6 +38,8 @@ export interface ClaimEvidence {
   claims: number;
   /** The ones of those the code contradicts. */
   contradicted: number;
+  /** The ones of those nobody could settle: no visible default, or several. */
+  unsettled: number;
   /** The cost of the decision, in dollars. */
   cost: number;
 }
@@ -58,7 +60,11 @@ export interface ClaimEvidence {
  * ratio, so no threshold is invented here. A verdict the answerer could not
  * settle, where the code shows no default or more than one, is not a
  * contradiction and does not fail the check: a defect has to be a claim the
- * code proves wrong, not a claim nobody could answer.
+ * code proves wrong, not a claim nobody could answer. The detail says how
+ * many were unsettled, because a pass that counted them as agreeing would
+ * assert agreement nobody measured. When no verdict survives the read rule
+ * below there is nothing to check, so the check is not applicable and is
+ * excluded from its pillar rather than scored as a pass.
  *
  * A verdict about a variable the code does not read is not a finding. The
  * claim grammar binds a value only to a variable the code reads, because a
@@ -91,6 +97,38 @@ export function claimChecksFromReport(
     );
   }
 
+  // An artifact with the right schema and repository but a broken shape is
+  // refused by name, not left to fail on a missing field partway through the
+  // merge or the rendering. The schema string alone is not the shape.
+  if (!Array.isArray(report.verdicts)) {
+    throw new Error("the claim report has no verdicts array");
+  }
+  if (typeof report.cost !== "number" || !Number.isFinite(report.cost)) {
+    throw new Error(
+      `the claim report cost must be a number, got ${JSON.stringify(report.cost)}`,
+    );
+  }
+  for (const verdict of report.verdicts) {
+    const malformed =
+      !verdict ||
+      typeof verdict !== "object" ||
+      typeof verdict.variable !== "string" ||
+      typeof verdict.documentedValue !== "string" ||
+      !(verdict.codeValue === null || typeof verdict.codeValue === "string") ||
+      typeof verdict.contradicted !== "boolean" ||
+      typeof verdict.probability !== "number" ||
+      typeof verdict.reason !== "string" ||
+      typeof verdict.file !== "string" ||
+      typeof verdict.line !== "number" ||
+      !(verdict.codeFile === null || typeof verdict.codeFile === "string") ||
+      !(verdict.codeLine === null || typeof verdict.codeLine === "number");
+    if (malformed) {
+      throw new Error(
+        "the claim report carries a malformed verdict: expected variable, documentedValue, codeValue, contradicted, probability, reason, file, line, codeFile and codeLine",
+      );
+    }
+  }
+
   const read = new Set(
     repo.configVars
       .filter((variable) => !variable.testOnly)
@@ -100,6 +138,12 @@ export function claimChecksFromReport(
     read.has(verdict.variable),
   );
   const contradicted = considered.filter((verdict) => verdict.contradicted);
+  // Unsettled is the answerer's coin flip: a probability of exactly one
+  // half, which the baseline gives when no default is visible or several
+  // distinct ones are. Those verdicts neither agree nor contradict.
+  const unsettled = considered.filter(
+    (verdict) => !verdict.contradicted && verdict.probability === 0.5,
+  ).length;
 
   const findings: Finding[] = contradicted.map((verdict) => ({
     check: "env-defaults-accurate",
@@ -116,17 +160,23 @@ export function claimChecksFromReport(
     band: "repo",
   }));
 
+  const applicable = considered.length > 0;
+  const unsettledNote =
+    unsettled > 0 ? `; ${unsettled} could not be settled` : "";
   const check: CheckResult = {
     id: "env-defaults-accurate" as CheckResult["id"],
     pillar: "accuracy",
     title: "Every documented default matches the code",
     band: "repo",
-    applicable: true,
-    pass: contradicted.length === 0,
-    detail:
-      contradicted.length === 0
-        ? `every one of the ${considered.length} documented defaults agrees with the code`
-        : `${contradicted.length} of the ${considered.length} documented defaults are contradicted by the code: ${contradicted.map((verdict) => verdict.variable).join(", ")}`,
+    applicable,
+    pass: applicable ? contradicted.length === 0 : true,
+    detail: !applicable
+      ? "no documented defaults to check against variables the code reads"
+      : contradicted.length > 0
+        ? `${contradicted.length} of the ${considered.length} documented defaults are contradicted by the code: ${contradicted.map((verdict) => verdict.variable).join(", ")}${unsettledNote}`
+        : unsettled > 0
+          ? `no documented default is contradicted: ${considered.length - unsettled} agree with the code and ${unsettled} could not be settled, of ${considered.length} checked`
+          : `every one of the ${considered.length} documented defaults agrees with the code`,
     findings,
   };
 
@@ -137,6 +187,7 @@ export function claimChecksFromReport(
     model: report.model,
     claims: considered.length,
     contradicted: contradicted.length,
+    unsettled,
     cost: report.cost,
   };
 }

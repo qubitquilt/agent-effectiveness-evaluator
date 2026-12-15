@@ -222,6 +222,13 @@ export function renderMarkdown(scorecard: Scorecard): string {
           : `${claim.contradicted} of the ${claim.claims} documented defaults are contradicted by the code, at a cost of $${claim.cost.toFixed(4)}.`,
       ),
     );
+    if (claim.unsettled > 0) {
+      out.push(
+        line(
+          `${claim.unsettled} could not be settled: the code shows no single default for them.`,
+        ),
+      );
+    }
   }
 
   return out.join("\n");
