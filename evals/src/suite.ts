@@ -1,8 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { CheckId, Scorecard, ThresholdSet } from "@aee/core";
-import { buildModel } from "@aee/discover";
-import { buildScorecard } from "@aee/report";
+import { buildModel, type RepoModel } from "@aee/discover";
+import {
+  buildScorecard,
+  decisionChecksFromReport,
+  probeChecksFromReport,
+  type DecisionEvidence,
+  type DecisionReportLike,
+  type ProbeEvidence,
+  type ProbeReportLike,
+} from "@aee/report";
 import { runStaticAnalysis } from "@aee/static";
 
 export interface ExpectedFinding {
@@ -16,6 +24,14 @@ export interface FixtureGold {
   expectedFindings: ExpectedFinding[];
   forbiddenFindings?: ExpectedFinding[];
   expectedScore?: number;
+  /**
+   * Substring the merged-evidence refusal must contain.
+   *
+   * Set only on refusal fixtures: a decision report about another
+   * repository, or an artifact of the wrong schema. The fixture passes when
+   * the merge refuses with that message and fails when it does not refuse.
+   */
+  expectedError?: string;
 }
 
 export interface FixtureResult {
@@ -76,6 +92,44 @@ export const FIXTURE_THRESHOLDS: ThresholdSet = {
   calibrationSize: 1,
 };
 
+/**
+ * The probe evidence a fixture carries, merged the way the CLI merges it.
+ *
+ * A fixture directory may hold a `probe.json` pilot report next to its
+ * `gold.json`. The harness turns it into checks with
+ * `probeChecksFromReport`, the same function `aee scan --probe` uses, so a
+ * fixture score and a CLI score over the same inputs come from the same path.
+ */
+function probeEvidenceOf(fixtureDir: string): ProbeEvidence | null {
+  const file = path.join(fixtureDir, "probe.json");
+  if (!fs.existsSync(file)) return null;
+  return probeChecksFromReport(
+    JSON.parse(fs.readFileSync(file, "utf8")) as ProbeReportLike,
+    FIXTURE_THRESHOLDS,
+  );
+}
+
+/**
+ * The decision evidence a fixture carries, merged the way the CLI merges it.
+ *
+ * A fixture directory may hold a `decisions.json` decision report next to its
+ * `gold.json`. The harness turns it into the `env-required-documented` check
+ * with `decisionChecksFromReport`, the same function
+ * `aee scan --decisions` uses. A report about another repository, or one
+ * with the wrong schema, is refused there and surfaces here as an error.
+ */
+function decisionEvidenceOf(
+  fixtureDir: string,
+  repo: RepoModel,
+): DecisionEvidence | null {
+  const file = path.join(fixtureDir, "decisions.json");
+  if (!fs.existsSync(file)) return null;
+  return decisionChecksFromReport(
+    JSON.parse(fs.readFileSync(file, "utf8")) as DecisionReportLike,
+    repo,
+  );
+}
+
 function sameFinding(a: ExpectedFinding, b: ExpectedFinding): boolean {
   return (
     a.check === b.check &&
@@ -95,14 +149,94 @@ export function evaluateFixture(
   ) as FixtureGold;
 
   const repo = buildModel(repoDir);
-  const analysis = runStaticAnalysis(repo, FIXTURE_THRESHOLDS);
-  const scorecard: Scorecard = buildScorecard({
-    repo,
-    analysis,
-    thresholds: FIXTURE_THRESHOLDS,
-    calibrationSet: "fixtures",
-    calibrationSize: 1,
-  });
+
+  let scorecard: Scorecard;
+  try {
+    const probeEvidence = probeEvidenceOf(fixtureDir);
+    const decisionEvidence = decisionEvidenceOf(fixtureDir, repo);
+    const analysis = runStaticAnalysis(repo, FIXTURE_THRESHOLDS);
+    const extraChecks = [
+      ...(probeEvidence ? probeEvidence.checks : []),
+      ...(decisionEvidence ? decisionEvidence.checks : []),
+    ];
+    scorecard = buildScorecard({
+      repo,
+      analysis,
+      thresholds: FIXTURE_THRESHOLDS,
+      calibrationSet: "fixtures",
+      calibrationSize: 1,
+      ...(extraChecks.length > 0 ? { extraChecks } : {}),
+    });
+    if (probeEvidence) {
+      scorecard.calibration.probeEvidence = {
+        models: probeEvidence.models,
+        repeats: probeEvidence.repeats,
+        successRate: probeEvidence.successRate,
+        surfaceCoverage: probeEvidence.surfaceCoverage,
+        documentationContribution: probeEvidence.contribution,
+      };
+    }
+    if (decisionEvidence) {
+      scorecard.calibration.decisionEvidence = {
+        model: decisionEvidence.model,
+        answeredBy: decisionEvidence.answeredBy,
+        routedBy: decisionEvidence.routedBy,
+        required: decisionEvidence.required,
+        documented: decisionEvidence.documented,
+        cost: decisionEvidence.cost,
+      };
+    }
+  } catch (error) {
+    // A refused artifact is a result on a refusal fixture and a failure on
+    // any other. Either way it is reported against this fixture, so one bad
+    // artifact does not stop the rest of the suite from being measured.
+    const message = error instanceof Error ? error.message : String(error);
+    if (gold.expectedError !== undefined) {
+      const matched = message.includes(gold.expectedError);
+      return {
+        name,
+        passed: matched,
+        failures: matched
+          ? []
+          : [
+              `expected refusal containing "${gold.expectedError}" but got: ${message}`,
+            ],
+        score: 0,
+        expectedScore: gold.expectedScore,
+        recall: matched ? 1 : 0,
+        precision: matched ? 1 : 0,
+        missing: [],
+        unexpected: [],
+      };
+    }
+    return {
+      name,
+      passed: false,
+      failures: [`merged evidence failed: ${message}`],
+      score: 0,
+      expectedScore: gold.expectedScore,
+      recall: 0,
+      precision: 0,
+      missing: [],
+      unexpected: [],
+    };
+  }
+
+  if (gold.expectedError !== undefined) {
+    return {
+      name,
+      passed: false,
+      failures: [
+        `expected refusal containing "${gold.expectedError}" but the fixture evaluated`,
+      ],
+      score: scorecard.score,
+      expectedScore: gold.expectedScore,
+      recall: 0,
+      precision: 0,
+      missing: [],
+      unexpected: [],
+    };
+  }
 
   const failures: string[] = [];
 

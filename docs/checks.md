@@ -299,6 +299,8 @@ The check does not exist in a scan without a decision report. The static tier ca
 
 **What a failure means for an agent.** The agent follows the documentation, sets up the environment, and the work stops because a variable nobody wrote down was missing. Unlike the static check, this one names the variables and the files that read them, so the finding says what to write down and where.
 
+**Fixture coverage.** The fixture harness merges a `decisions.json` report through `decisionChecksFromReport`, the same function `aee scan --decisions` uses, so a fixture score and a CLI score come from the same path. The pass fixture has every required variable documented, one in the guide and one in `.env.example`, and an undocumented optional variable as a forbidden finding. The fail fixture has one required variable named nowhere, and the documented required variable and the optional variable as forbidden findings. Two refusal fixtures pin the merges that must not happen: a report about another repository, and an artifact with the wrong schema. Each names the refusal the harness must produce. A `probe.json` pilot report merges through `probeChecksFromReport` the same way, pinned by the `probe-evidence` fixture.
+
 ## `setup-commands-resolve`
 
 |                     |                                                                                                                  |
