@@ -38,6 +38,12 @@ import {
   type ProbeReportLike,
 } from "@aee/report";
 import { runStaticAnalysis } from "@aee/static";
+import {
+  baselineOf,
+  buildDiff,
+  diffFailed,
+  type BaselineFile,
+} from "./baseline.js";
 import { CLI_OPTIONS } from "./options.js";
 import { NO_CREDENTIAL_MESSAGE, openRouterApiKey } from "./credentials.js";
 import { loadThresholds } from "./thresholds.js";
@@ -47,9 +53,12 @@ const HELP = `aee - agent effectiveness evaluator
 Usage:
   aee scan <repo> [--json <file>] [--md <file>]      Scan a repository and write a scorecard
   aee scan <repo> --decisions <file>                 Scan a repository with the decision tier merged in
+  aee scan <repo> --probe <file>                     Scan a repository with the probe tier merged in
   aee report <report.json> [--md <file>]            Re-render a scorecard as Markdown
-  aee diff <repo> --baseline <file>                 Compare a scan against a committed baseline
-  aee baseline <repo> --out <file>                  Write a baseline for CI to diff against
+  aee diff <repo> --baseline <file> [--probe <file>] [--decisions <file>]
+                                                     Compare a scan against a committed baseline
+  aee baseline <repo> --out <file> [--probe <file>] [--decisions <file>]
+                                                     Write a baseline for CI to diff against
   aee probe <repo> [--suite <file>] [--model <id>]  Run a probe suite against an agent
   aee pilot <repo> [--suite <file>] [--model <id>]  Run a probe suite once per documentation arm
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
@@ -65,6 +74,7 @@ Options:
   --out <file>       Where to write the baseline or the probe suite
   --fixtures <dir>   The fixture directory (default: evals/fixtures)
   --suite <file>     A probe suite (default: the probes the repository can answer alone)
+  --probe <file>     A probe report to merge into the scorecard
   --decisions <file> A decision report to merge into the scorecard
   --labels <file>    A labelled decision set, used to choose who answers
   --model <id>       The model, in the provider/model form the agent expects
@@ -173,6 +183,29 @@ function scanRepository(
 }
 
 /**
+ * Read a probe report and turn it into the checks it fills.
+ *
+ * The artifact is read, not recomputed, so a scan, a baseline and a diff over
+ * the same report measure the repository the same way.
+ */
+function probeEvidenceFrom(
+  values: Record<string, unknown>,
+  toolRoot: string,
+): ProbeEvidence | null {
+  if (typeof values.probe !== "string") return null;
+  // A supplied flag whose file is missing is an error, not "no evidence":
+  // silently dropping the tier would report a measurement taken without it
+  // as if it were taken with it.
+  if (!fs.existsSync(values.probe)) {
+    throw new Error(`--probe file not found: ${values.probe}`);
+  }
+  return probeChecksFromReport(
+    JSON.parse(fs.readFileSync(values.probe, "utf8")) as ProbeReportLike,
+    loadThresholds(toolRoot),
+  );
+}
+
+/**
  * Read a decision report and turn it into the check it fills.
  *
  * The artifact is read, not recomputed, so a scan is reproducible and a
@@ -183,7 +216,10 @@ function decisionEvidenceFrom(
   file: string | undefined,
   root: string,
 ): DecisionEvidence | null {
-  if (!file || !fs.existsSync(file)) return null;
+  if (!file) return null;
+  if (!fs.existsSync(file)) {
+    throw new Error(`--decisions file not found: ${file}`);
+  }
   const repo = buildModel(path.resolve(root));
   const report = JSON.parse(
     fs.readFileSync(file, "utf8"),
@@ -200,13 +236,7 @@ function scan(
     process.stderr.write("scan needs a repository path\n");
     return 1;
   }
-  const probeEvidence =
-    typeof values.probe === "string" && fs.existsSync(values.probe)
-      ? probeChecksFromReport(
-          JSON.parse(fs.readFileSync(values.probe, "utf8")) as ProbeReportLike,
-          loadThresholds(toolRoot),
-        )
-      : null;
+  const probeEvidence = probeEvidenceFrom(values, toolRoot);
   const decisionEvidence = decisionEvidenceFrom(
     typeof values.decisions === "string" ? values.decisions : undefined,
     root,
@@ -258,13 +288,7 @@ function baseline(
     process.stderr.write("baseline needs a repository path\n");
     return 1;
   }
-  const probeEvidence =
-    typeof values.probe === "string" && fs.existsSync(values.probe)
-      ? probeChecksFromReport(
-          JSON.parse(fs.readFileSync(values.probe, "utf8")) as ProbeReportLike,
-          loadThresholds(toolRoot),
-        )
-      : null;
+  const probeEvidence = probeEvidenceFrom(values, toolRoot);
   const decisionEvidence = decisionEvidenceFrom(
     typeof values.decisions === "string" ? values.decisions : undefined,
     root,
@@ -287,6 +311,14 @@ function baseline(
   return 0;
 }
 
+/**
+ * Compare a scan against a committed baseline.
+ *
+ * The scan reads the same probe and decision artifacts the baseline was
+ * built from, and the comparison is refused when the evidence sets differ:
+ * a score computed from different evidence reports a measurement change as
+ * if the repository had changed.
+ */
 function diff(
   root: string,
   values: Record<string, unknown>,
@@ -304,40 +336,28 @@ function diff(
     process.stderr.write(`no baseline at ${baselineFile}\n`);
     return 1;
   }
-  const current = scanRepository(root, toolRoot);
+  const probeEvidence = probeEvidenceFrom(values, toolRoot);
+  const decisionEvidence = decisionEvidenceFrom(
+    typeof values.decisions === "string" ? values.decisions : undefined,
+    root,
+  );
+  const current = scanRepository(
+    root,
+    toolRoot,
+    probeEvidence,
+    decisionEvidence,
+  );
   const previous = JSON.parse(
     fs.readFileSync(baselineFile, "utf8"),
-  ) as ReturnType<typeof baselineOf>;
-  const delta = current.score - previous.score;
-  const pillarDeltas = current.pillars
-    .map((pillar, index) => ({
-      id: pillar.id,
-      delta: (pillar.score ?? 0) - (previous.pillars[index]?.score ?? 0),
-    }))
-    .filter((p) => p.delta !== 0);
-  const report = {
-    repo: current.repo.name,
-    previousScore: previous.score,
-    score: current.score,
-    delta,
-    level: { previous: previous.level, current: current.level },
-    pillarDeltas,
-    newBlockers: current.blockers.filter((b) => !previous.blockers.includes(b)),
-  };
+  ) as BaselineFile;
+  const report = buildDiff(previous, current);
+  if (!report.comparable) {
+    for (const difference of report.evidenceDifferences) {
+      process.stderr.write(`diff refused: ${difference}\n`);
+    }
+  }
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
-  return delta < 0 ? 1 : 0;
-}
-
-function baselineOf(scorecard: ReturnType<typeof scanRepository>) {
-  return {
-    schema: "aee-baseline/v1" as const,
-    repo: scorecard.repo.name,
-    inputDigest: scorecard.inputDigest,
-    score: scorecard.score,
-    level: scorecard.level,
-    blockers: scorecard.blockers,
-    pillars: scorecard.pillars.map((p) => ({ id: p.id, score: p.score })),
-  };
+  return diffFailed(report) ? 1 : 0;
 }
 
 /**

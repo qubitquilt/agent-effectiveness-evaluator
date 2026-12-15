@@ -31,6 +31,10 @@ describe("the command line options", () => {
       "f",
       "--suite",
       "s.json",
+      "--probe",
+      "p.json",
+      "--decisions",
+      "d.json",
       "--model",
       "m",
       "--limit",
@@ -51,6 +55,8 @@ describe("the command line options", () => {
     expect(values.out).toBe("o.json");
     expect(values.fixtures).toBe("f");
     expect(values.suite).toBe("s.json");
+    expect(values.probe).toBe("p.json");
+    expect(values.decisions).toBe("d.json");
     expect(values.model).toBe("m");
     expect(values.limit).toBe("3");
     expect(values.repeat).toBe("5");
