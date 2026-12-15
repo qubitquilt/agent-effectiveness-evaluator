@@ -199,6 +199,27 @@ export function commandsIn(line: string): string[] {
   return out;
 }
 
+/** One command-looking line, with where it was written. */
+export interface ExtractedCommandLine {
+  text: string;
+  source: "fenced" | "inline";
+  /**
+   * The fenced block the command sits in, or null for an inline command.
+   *
+   * A block is one setup narrative: clone, enter, install, run. The block
+   * is the scope at which an external clone suppresses the commands that
+   * belong to the cloned repository, and no wider.
+   */
+  blockId: number | null;
+  /**
+   * The targets cloned by `git clone` commands in the same fenced block.
+   *
+   * Empty for inline commands: a clone mentioned in prose is not a setup
+   * block, and it suppresses nothing.
+   */
+  cloneTargets: string[];
+}
+
 /** Pull every command-looking line out of a document. */
 export function extractCommandLines(text: string): string[] {
   return extractCommandLinesWithSource(text).map((entry) => entry.text);
@@ -207,20 +228,29 @@ export function extractCommandLines(text: string): string[] {
 /** Every command-looking line, with the place it was written. */
 export function extractCommandLinesWithSource(
   text: string,
-): { text: string; source: "fenced" | "inline" }[] {
-  const blocks: { text: string; source: "fenced" | "inline" }[] = [];
+): ExtractedCommandLine[] {
+  const blocks: ExtractedCommandLine[] = [];
   FENCE_PATTERN.lastIndex = 0;
   let match: RegExpExecArray | null;
+  let blockId = 0;
   while ((match = FENCE_PATTERN.exec(text)) !== null) {
     if (!isShellBlock(match[3] ?? "")) continue;
-    for (const line of (match[4] ?? "").split("\n")) {
+    const body = match[4] ?? "";
+    const cloneTargets = gitCloneTargets(body);
+    const id = blockId++;
+    for (const line of body.split("\n")) {
       const trimmed = line.trim();
       if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith("$"))
         continue;
       // A compound line is several commands. Each one is verified on its own:
       // `cd repo && pnpm run build` says two things, and only one names a script.
       for (const command of commandsIn(trimmed)) {
-        blocks.push({ text: command, source: "fenced" });
+        blocks.push({
+          text: command,
+          source: "fenced",
+          blockId: id,
+          cloneTargets,
+        });
       }
     }
   }
@@ -228,9 +258,154 @@ export function extractCommandLinesWithSource(
   while ((match = BACKTICK_PATTERN.exec(text)) !== null) {
     const value = (match[1] ?? "").trim();
     if (INLINE_COMMAND_START.test(value))
-      blocks.push({ text: value, source: "inline" });
+      blocks.push({
+        text: value,
+        source: "inline",
+        blockId: null,
+        cloneTargets: [],
+      });
   }
   return blocks;
+}
+
+/** Flags that take the following token as their value. */
+const CLONE_VALUE_FLAGS = new Set([
+  "-b",
+  "--branch",
+  "--depth",
+  "-o",
+  "--origin",
+  "-u",
+  "--upload-pack",
+  "--template",
+  "-c",
+  "--config",
+  "--reference",
+  "--separate-git-dir",
+  "--filter",
+  "-j",
+  "--jobs",
+  "--bundle-uri",
+  "--revision",
+  "--server-option",
+  "--recurse-submodules-path",
+]);
+
+/** Global `git` options that take the following token as their value. */
+const GIT_GLOBAL_VALUE_FLAGS = new Set([
+  "-C",
+  "-c",
+  "--config-env",
+  "--exec-path",
+  "--git-dir",
+  "--namespace",
+  "--super-prefix",
+  "--work-tree",
+]);
+
+/**
+ * The target of every `git clone` in a piece of shell text.
+ *
+ * A clone names the repository the block operates on. The target is the
+ * first token that is not a flag, with flags that take a value skipped
+ * along with the value. A bare `git clone` with no target names nothing.
+ */
+export function gitCloneTargets(text: string): string[] {
+  const targets: string[] = [];
+  // A backslash at the end of a line continues the command on the next.
+  const joined = text.replace(/\\[ \t]*\r?\n/g, " ");
+  for (const line of joined.split("\n")) {
+    const trimmed = line.trim().replace(/^\$\s+/, "");
+    if (!trimmed || trimmed.startsWith("#")) continue;
+    for (const segment of commandsIn(trimmed)) {
+      const tokens = segment.trim().split(/\s+/).filter(Boolean);
+      // A clone may sit behind env assignments or sudo, like the command
+      // grammar's own stripping in classifyCommand.
+      let index = 0;
+      let droppedSudo = false;
+      while (index < tokens.length) {
+        const token = tokens[index] as string;
+        if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(token)) {
+          index++;
+          continue;
+        }
+        if (token === "sudo") {
+          droppedSudo = true;
+          index++;
+          continue;
+        }
+        if (droppedSudo && token.startsWith("-")) {
+          index++;
+          continue;
+        }
+        break;
+      }
+      if (tokens[index] !== "git") continue;
+      // Skip global git options (`git -C parent clone …`) to the subcommand.
+      index++;
+      let cloning = false;
+      for (; index < tokens.length; index++) {
+        const token = tokens[index] as string;
+        if (token === "clone") {
+          cloning = true;
+          index++;
+          break;
+        }
+        if (token.startsWith("-")) {
+          if (!token.includes("=") && GIT_GLOBAL_VALUE_FLAGS.has(token))
+            index++;
+          continue;
+        }
+        break;
+      }
+      if (!cloning) continue;
+      for (; index < tokens.length; index++) {
+        const token = tokens[index] as string;
+        if (token === "--") continue;
+        if (token.startsWith("-")) {
+          if (!token.includes("=") && CLONE_VALUE_FLAGS.has(token)) index++;
+          continue;
+        }
+        const target = token
+          .replace(/^["'`]+|["'`]+$/g, "")
+          .replace(/[)\];,]+$/, "");
+        if (target) targets.push(target);
+        break;
+      }
+    }
+  }
+  return targets;
+}
+
+/**
+ * The repository a clone target names, or null when it names none.
+ *
+ * `https://github.com/owner/repo.git`, `git@github.com:owner/repo.git` and
+ * `../repo` all name `repo`. The owner is not part of the name: clone
+ * instructions are routinely written with a placeholder owner. A
+ * placeholder target such as `<repo-url>` names no repository, and a
+ * variable or glob names none either.
+ */
+export function cloneRepositoryName(target: string): string | null {
+  const cleaned = target
+    .trim()
+    .replace(/^["'`]+|["'`]+$/g, "")
+    .replace(/\/+$/, "");
+  if (!cleaned || /[<>\${}*?]/.test(cleaned)) return null;
+  let pathPart = cleaned;
+  const scheme = cleaned.indexOf("://");
+  if (scheme >= 0) {
+    const afterHost = cleaned.slice(scheme + 3);
+    const slash = afterHost.indexOf("/");
+    if (slash < 0) return null;
+    pathPart = afterHost.slice(slash + 1);
+  } else if (/^[^/\s]+@[^/\s:]+:/.test(cleaned)) {
+    pathPart = cleaned.slice(cleaned.indexOf(":") + 1);
+  }
+  const last = pathPart.split("/").filter(Boolean).pop() ?? "";
+  const name = last.replace(/\.git$/i, "");
+  if (!name || /[<>\${}*?]/.test(name)) return null;
+  return name;
 }
 
 /**
@@ -363,9 +538,10 @@ function classifyOne(
 /**
  * Whether a target name resolves in this repository.
  *
- * `run` scope and external scope are separate concerns: a document that
- * clones another repository and then runs commands inside it is not making a
- * false claim about this repository.
+ * External scope is separate, and narrower than it was: a command in the
+ * same fenced block as a clone of another repository is not making a false
+ * claim about this repository. The caller applies that scope; this
+ * function only answers whether the name resolves here.
  */
 export function targetExists(repo: RepoModel, claim: CommandClaim): boolean {
   switch (claim.kind) {

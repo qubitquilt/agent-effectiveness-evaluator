@@ -28,8 +28,8 @@ These are the values in `evals/thresholds.json`, with the provenance string the 
 
 | Threshold             | Value | Provenance                                                                                  |
 | --------------------- | ----- | ------------------------------------------------------------------------------------------- |
-| `pathMissingPer1k`    | 320   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-05)             |
-| `pathAmbiguousPer1k`  | 114   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-05)             |
+| `pathMissingPer1k`    | 320   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-15)             |
+| `pathAmbiguousPer1k`  | 114   | p75 of the measured distribution across 18 qubitquilt repositories (2026-12-15)             |
 | `entryMinLines`       | 15    | measured root document sizes: median 107 lines, largest 300 across the calibration set      |
 | `entryMaxLines`       | 300   | measured root document sizes: median 107 lines, largest 300 across the calibration set      |
 | `entryDuplicateRatio` | 0.9   | overlap coefficient; SupaControl CLAUDE.md and GEMINI.md measured at 99.3 percent identical |
@@ -37,7 +37,7 @@ These are the values in `evals/thresholds.json`, with the provenance string the 
 
 The two entry line bounds share one provenance key, `entryLines`, and the Markdown report prints them as one row.
 
-The two rate thresholds were first derived on 2026-12-03 and re-derived on 2026-12-05 after the path label and command group fixes, with the same rule and the same values. `pnpm calibrate` runs the measurement and prints the per-repository distribution, the percentile, and the score of every repository under the thresholds it derives.
+The two rate thresholds were first derived on 2026-12-03 and re-derived on 2026-12-05 after the path label and command group fixes, with the same rule and the same values. They were re-derived again on 2026-12-15 after the git clone scope fix (#37), again with the same rule and the same values: the fix moves command scores, and no rate threshold depends on a command count. `pnpm calibrate` runs the measurement and prints the per-repository distribution, the percentile, and the score of every repository under the thresholds it derives.
 
 The percentile is the value at the rank `floor(0.75 * n)`, one-based, so the threshold is always a value that was measured. With eighteen repositories the rank is the thirteenth, and the threshold is the thirteenth smallest value in the set.
 
@@ -45,7 +45,7 @@ The CLI reads this file through `loadThresholds` in `packages/cli/src/thresholds
 
 ## The measured scores
 
-These are the scores the 18 calibration repositories scored on 2026-12-05, with the thresholds in the table above in force.
+These are the scores the 18 calibration repositories scored on 2026-12-15, with the thresholds in the table above in force. The set was re-measured after the git clone scope fix (#37) under the re-derivation rule below; the two rate thresholds held their values, and three scores moved.
 
 | Repository               | Score | Level |
 | ------------------------ | ----- | ----- |
@@ -61,16 +61,18 @@ These are the scores the 18 calibration repositories scored on 2026-12-05, with 
 | booppr-web               | 65    | L1    |
 | career-canvas            | 65    | L2    |
 | ai-investment-calculator | 61    | L1    |
-| chore-tracker            | 57    | L1    |
 | runpacks                 | 56    | L2    |
-| mindful-mosaic           | 54    | L1    |
 | nvr-backup               | 54    | L1    |
-| dayone-monorepo          | 53    | L2    |
+| chore-tracker            | 47    | L1    |
+| dayone-monorepo          | 46    | L2    |
+| mindful-mosaic           | 44    | L1    |
 | simple-scavenger-hunt    | 43    | L1    |
 
-Derived from the table above: the lowest score is 43, the highest is 87, the mean is 66.1, and the median is 67. The spread matters more than the mean. A 44-point gap means the tool separates a well-documented repository from a poorly documented one, which is the behaviour it needs to rank work.
+Derived from the table above: the lowest score is 43, the highest is 87, the mean is 64.6, and the median is 67. The spread matters more than the mean. A 44-point gap means the tool separates a well-documented repository from a poorly documented one, which is the behaviour it needs to rank work.
 
 Two repositories moved when the path label and command group fixes landed: `boop` went from 78 to 87 and `wave-1-finding-identity` went from 78 to 87. Both carried the same two false positives, the same defect class in two repositories. The thresholds did not move, because the fixes change the per-repository rates without changing where the distribution falls.
+
+Three repositories moved when the git clone scope fix landed: `chore-tracker` went from 57 to 47, `dayone-monorepo` from 53 to 46, and `mindful-mosaic` from 54 to 44. Seven repositories carry a `git clone` line in an always-loaded document; in the other four, no command outside a clone block newly failed, so their scores held. The thresholds did not move, because no rate threshold counts commands.
 
 The score is a statement about the documentation, not about how an agent behaves on it. The agent behaviour tier has not run. See [pilot-protocol.md](pilot-protocol.md).
 
@@ -172,7 +174,7 @@ The calibration run produced the concrete findings that the thresholds were deri
 
 Each of these is a case where an agent following the documentation does something the documentation does not describe. The finding that set the duplicate threshold is the SupaControl pair, and the anchor case is the boop rename.
 
-The chore-tracker case is documented and not reported. Its README carries a `git clone` line, and a document that clones another repository is treated as operating on that repository, so its command claims are cosmetic findings and never fail a check. Seven of the eighteen repositories in the set carry a `git clone` line in an always-loaded document, and the rule silences every command claim in that document. See [tickets.md](tickets.md).
+The chore-tracker case is now reported. Its README clones `chore-tracker` itself, which is a setup instruction, so the testing block that follows is checked: `npm run test`, `npm run test:watch` and `npm run test:coverage` do not resolve, because the package declares no `test` script at all. Before the fix (#37), any `git clone` line made the whole document external scope, and seven of the eighteen repositories carried such a line in an always-loaded document, so every command claim in those documents was cosmetic and never failed a check. The scope is now the fenced block that holds the clone, and only when the clone names another repository.
 
 ## The re-derivation rule
 
