@@ -97,16 +97,22 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Build
         run: pnpm build
+      # Reports go to .aee/, which the repository walk skips, so the diff
+      # below measures the repository and not the scan's own output. The
+      # diff runs last, after the scorecard is published, so the report
+      # reaches the job summary either way.
       - name: Scan
-        run: node packages/cli/dist/index.js scan . --md aee-report.md --json aee-report.json
+        run: |
+          mkdir -p .aee
+          node packages/cli/dist/index.js scan . --md .aee/aee-report.md --json .aee/aee-report.json
       - name: Publish the scorecard to the job summary
         if: always()
         run: |
-          if [ -f aee-report.md ]; then
+          if [ -f .aee/aee-report.md ]; then
             {
               echo "## Agent effectiveness"
               echo
-              cat aee-report.md
+              cat .aee/aee-report.md
             } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "The scan did not produce a report." >> "$GITHUB_STEP_SUMMARY"
@@ -117,6 +123,8 @@ jobs:
         with:
           name: aee-report
           path: |
-            aee-report.md
-            aee-report.json
+            .aee/aee-report.md
+            .aee/aee-report.json
           if-no-files-found: ignore
+      - name: Diff against the committed baseline
+        run: node packages/cli/dist/index.js diff . --baseline aee-baseline.json

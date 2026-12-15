@@ -29,6 +29,7 @@ coverage/
 *.tsbuildinfo
 
 # AEE output
+.aee/
 aee-report.json
 aee-report.md
 aee-probe-report.json
