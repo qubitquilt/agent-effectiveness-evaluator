@@ -13,8 +13,10 @@ actually ran.
   database that belongs to the measurement.
 - `src/session.ts` - one probe: a session, a prompt, and the events it
   produced.
-- `src/parse.ts` - the event stream as a trajectory. Pure, so it is tested
-  against a recorded stream without running an agent.
+- `src/parse.ts` - the event stream as a trajectory with its observation.
+  Pure, so it is tested against a recorded stream without running an agent.
+- `src/observe.ts` - recordings: redaction, truncation, the NDJSON stream
+  and its manifest.
 - `src/index.ts` - the driver, and the checks it makes.
 
 ## The measurement does not write to the user's OpenCode
@@ -66,6 +68,27 @@ a directory is the proof, and it lands on the trajectory as `rootVerified`.
 A run that cannot be shown to have measured the target repository is excluded
 from the metrics rather than averaged in, because a harness fault is not a
 finding about the repository.
+
+## Observability
+
+A run produces more than a trajectory. The parser keeps every model request
+with its tokens by kind, its timing and its time to first token, the
+reasoning the assistant produced, tool timing and payload bytes, retries,
+compactions, the server's usage snapshots, and a count of every event type
+it does not interpret. The result rides on the trajectory as `observation`;
+the contract and the monitoring sink live in `@aee/core`
+(`src/observability.ts` there).
+
+`recordDir` writes the captured stream per task as redacted NDJSON beside a
+`<task>.meta.json` manifest carrying that observation and the stream's
+hash. Set `recordRaw` to record payloads verbatim. The directory check is a
+run too: it is recorded and reported under the `directory-probe` phase, and
+its observation is available from `directoryProbeObservation(cwd)`.
+Recording and observer failures never cost a measurement; they are reported
+on the observation and through `getObservabilityErrors()`.
+
+See [docs/observability.md](../../docs/observability.md) for the full
+picture.
 
 ## What a failed read is not
 

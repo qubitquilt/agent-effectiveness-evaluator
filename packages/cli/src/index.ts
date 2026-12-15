@@ -71,7 +71,9 @@ Options:
   --limit <n>        Stop after n probes
   --repeat <n>       Run the suite n times per arm and report the spread
   --with-derived     Add the probes the repository can answer on its own
-  --record <dir>     Write the raw event stream of every run
+  --record <dir>     Write the event stream of every run (redacted, with a manifest)
+  --record-raw       Record payloads verbatim: no redaction, no truncation
+  --observe          Print per-probe token, request and payload lines as runs finish
   --timeout <ms>     The wall clock for one agent run (default: 300000)
   --quiet            Print only the score and the verdict
   -h, --help         Show this message
@@ -353,6 +355,86 @@ async function evalFixtureSuite(fixturesDir: string): Promise<number> {
 }
 
 /**
+ * The observability slice of one probe outcome, as the reports carry it.
+ *
+ * The full observation stays in the recording; the report carries the
+ * numbers a reader acts on, without the payloads themselves.
+ */
+function outcomeObservability(o: {
+  tokenBreakdown?: unknown;
+  requestCount?: number;
+  toolCallCount?: number;
+  toolErrors?: number;
+  retries?: number;
+  payloadBytes?: number;
+  medianTimeToFirstTokenMs?: number | null;
+  observation?: {
+    eventCount: number;
+    eventsByType: Record<string, number>;
+    unknownEventTypes: string[];
+    compactions: unknown[];
+    usageSnapshots: number;
+    droppedForeignEvents?: number;
+    errors: unknown[];
+    requests: unknown[];
+  };
+}) {
+  return {
+    tokens: o.tokenBreakdown ?? null,
+    requests: o.requestCount ?? 0,
+    toolCalls: o.toolCallCount ?? 0,
+    toolErrors: o.toolErrors ?? 0,
+    retries: o.retries ?? 0,
+    payloadBytes: o.payloadBytes ?? 0,
+    medianTimeToFirstTokenMs: o.medianTimeToFirstTokenMs ?? null,
+    events: o.observation?.eventCount ?? 0,
+    eventsByType: o.observation?.eventsByType ?? {},
+    unknownEventTypes: o.observation?.unknownEventTypes ?? [],
+    compactions: o.observation?.compactions.length ?? 0,
+    usageSnapshots: o.observation?.usageSnapshots ?? 0,
+    droppedForeignEvents: o.observation?.droppedForeignEvents ?? 0,
+    errors: o.observation?.errors ?? [],
+  };
+}
+
+/** One line of live observability for a finished probe, when `--observe` is on. */
+function observeLine(
+  probeId: string,
+  o: {
+    tokenBreakdown?: {
+      input: number;
+      output: number;
+      reasoning: number;
+      cacheRead: number;
+      cacheWrite: number;
+    } | null;
+    requestCount?: number;
+    toolCallCount?: number;
+    toolErrors?: number;
+    retries?: number;
+    payloadBytes?: number;
+    medianTimeToFirstTokenMs?: number | null;
+    cost: number;
+    durationMs: number;
+  },
+): string {
+  const t = o.tokenBreakdown;
+  const ttft =
+    o.medianTimeToFirstTokenMs !== null &&
+    o.medianTimeToFirstTokenMs !== undefined
+      ? ` ttft=${Math.round(o.medianTimeToFirstTokenMs)}ms`
+      : "";
+  return (
+    `${probeId}: requests=${o.requestCount ?? 0}` +
+    ` in=${t?.input ?? 0} out=${t?.output ?? 0} reasoning=${t?.reasoning ?? 0}` +
+    ` cacheRead=${t?.cacheRead ?? 0} cacheWrite=${t?.cacheWrite ?? 0}` +
+    ` tools=${o.toolCallCount ?? 0} toolErrors=${o.toolErrors ?? 0}` +
+    ` retries=${o.retries ?? 0} payload=${o.payloadBytes ?? 0}B` +
+    ` cost=$${o.cost.toFixed(4)} ${o.durationMs}ms${ttft}\n`
+  );
+}
+
+/**
  * Run a probe suite against an agent and report what it cost to understand
  * the repository.
  */
@@ -390,6 +472,7 @@ async function probe(
     timeoutMs:
       typeof values.timeout === "string" ? Number(values.timeout) : 300_000,
     ...(typeof values.record === "string" ? { recordDir: values.record } : {}),
+    ...(values["record-raw"] === true ? { recordRaw: true } : {}),
   });
 
   const limit = values.limit !== undefined ? Number(values.limit) : undefined;
@@ -402,10 +485,27 @@ async function probe(
         if (values.quiet === true) return;
         process.stderr.write(`[${index + 1}/${suite.probes.length}] ${p.id}\n`);
       },
+      onFinish: (outcome) => {
+        if (values.observe !== true || values.quiet === true) return;
+        process.stderr.write(
+          `  ${observeLine(outcome.probeId, {
+            tokenBreakdown: outcome.tokenBreakdown ?? null,
+            requestCount: outcome.requestCount,
+            toolCallCount: outcome.toolCallCount,
+            toolErrors: outcome.toolErrors,
+            retries: outcome.retries,
+            payloadBytes: outcome.payloadBytes,
+            medianTimeToFirstTokenMs: outcome.medianTimeToFirstTokenMs,
+            cost: outcome.cost,
+            durationMs: outcome.durationMs,
+          })}`,
+        );
+      },
     });
   } finally {
     await driver.stop();
   }
+  await driver.flushObservers();
 
   const report = {
     schema: "aee-probe-report/v1" as const,
@@ -434,8 +534,28 @@ async function probe(
       guidanceTokens: o.guidanceTokens,
       durationMs: o.durationMs,
       finalAnswer: o.trajectory.finalAnswer,
+      observability: outcomeObservability(o),
       ...(o.error ? { error: o.error } : {}),
     })),
+    observability: {
+      model,
+      recorded: typeof values.record === "string",
+      recordDir: typeof values.record === "string" ? values.record : null,
+      // Null when nothing was recorded: there is nothing to have redacted.
+      redacted:
+        typeof values.record === "string"
+          ? values["record-raw"] !== true
+          : null,
+      observabilityErrors: [...driver.getObservabilityErrors()],
+      directoryProbe: driver.directoryProbeObservation(absolute)
+        ? {
+            tokens: driver.directoryProbeObservation(absolute)?.tokens,
+            cost: driver.directoryProbeObservation(absolute)?.cost,
+            requests:
+              driver.directoryProbeObservation(absolute)?.requests.length,
+          }
+        : null,
+    },
   };
 
   const out =
@@ -504,6 +624,7 @@ async function pilot(
     ...(typeof values.record === "string"
       ? { recordDir: path.join(values.record, "runs") }
       : {}),
+    ...(values["record-raw"] === true ? { recordRaw: true } : {}),
   });
 
   let result;
@@ -515,10 +636,27 @@ async function pilot(
         if (values.quiet === true) return;
         process.stderr.write(`arm ${arm.name}: ${arm.description}\n`);
       },
+      onProbeFinish: (outcome, arm) => {
+        if (values.observe !== true || values.quiet === true) return;
+        process.stderr.write(
+          `  [${arm.name}] ${observeLine(outcome.probeId, {
+            tokenBreakdown: outcome.tokenBreakdown ?? null,
+            requestCount: outcome.requestCount,
+            toolCallCount: outcome.toolCallCount,
+            toolErrors: outcome.toolErrors,
+            retries: outcome.retries,
+            payloadBytes: outcome.payloadBytes,
+            medianTimeToFirstTokenMs: outcome.medianTimeToFirstTokenMs,
+            cost: outcome.cost,
+            durationMs: outcome.durationMs,
+          })}`,
+        );
+      },
     });
   } finally {
     await driver.stop();
   }
+  await driver.flushObservers();
 
   // The report holds the numbers, not the trajectories. A trajectory carries
   // the contents of every file the agent read, which is the whole repository.
@@ -552,9 +690,31 @@ async function pilot(
         guidanceTokens: o.guidanceTokens,
         durationMs: o.durationMs,
         finalAnswer: o.trajectory.finalAnswer,
+        observability: outcomeObservability(o),
         ...(o.error ? { error: o.error } : {}),
       })),
     })),
+    observability: {
+      model,
+      recorded: typeof values.record === "string",
+      recordDir:
+        typeof values.record === "string"
+          ? path.join(values.record, "runs")
+          : null,
+      redacted:
+        typeof values.record === "string"
+          ? values["record-raw"] !== true
+          : null,
+      observabilityErrors: [...driver.getObservabilityErrors()],
+      directoryProbes: driver
+        .directoryProbeObservations()
+        .map(({ cwd, observation }) => ({
+          cwd,
+          tokens: observation.tokens,
+          cost: observation.cost,
+          requests: observation.requests.length,
+        })),
+    },
     contribution: result.contribution,
     cost: result.cost,
     durationMs: result.durationMs,

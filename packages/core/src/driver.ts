@@ -46,6 +46,12 @@ export interface ProbeTask {
   maxTurns: number;
 }
 
+import type {
+  ModelObservation,
+  StructuredErrorObservation,
+  TrajectoryObservation,
+} from "./observability.js";
+
 export interface ToolCall {
   tool: string;
   /** The arguments the agent passed. */
@@ -53,6 +59,24 @@ export interface ToolCall {
   /** What the tool returned. */
   output: string;
   status: string;
+  /** The call's id, when the adapter reports one. */
+  id?: string;
+  /** Epoch milliseconds when the call started, when the adapter reports one. */
+  startedAt?: number;
+  /** Epoch milliseconds when the call finished, when the adapter reports one. */
+  endedAt?: number;
+  /** Wall clock of the call in milliseconds, when both ends are known. */
+  durationMs?: number;
+  /** UTF-8 bytes of the serialised input. */
+  inputBytes?: number;
+  /** UTF-8 bytes of the output text. */
+  outputBytes?: number;
+  /** Tool-reported metadata (exit codes, progress), when the adapter reports any. */
+  metadata?: Record<string, unknown>;
+  /** The structured error, when the call failed. */
+  error?: StructuredErrorObservation;
+  /** Whether the tool actually executed, when the adapter reports it. */
+  executed?: boolean;
   /**
    * The directory the tool ran in, when the tool reports one.
    *
@@ -82,6 +106,30 @@ export interface TrajectoryTurn {
   tokens: StepTokens | null;
   /** What the step cost, in the provider's currency. */
   cost: number | null;
+  /** The assistant message this step belongs to, when the adapter reports one. */
+  messageId?: string;
+  /** The agent that produced this step, when the adapter reports one. */
+  agent?: string;
+  /** The model that served this step, when the adapter reports one. */
+  model?: ModelObservation;
+  /** Epoch milliseconds when the step started, when the adapter reports one. */
+  startedAt?: number;
+  /** Epoch milliseconds when the step ended, when the adapter reports one. */
+  endedAt?: number;
+  /** Wall clock of the step in milliseconds, when both ends are known. */
+  durationMs?: number;
+  /** Epoch milliseconds of the first streamed token, when reported. */
+  firstTokenAt?: number;
+  /** Milliseconds from step start to the first token, when both are known. */
+  timeToFirstTokenMs?: number;
+  /** Why the step ended (`stop`, `tool-calls`, ...), when reported. */
+  finish?: string;
+  /** The provider's own finish wording, when it differs from `finish`. */
+  rawFinish?: string;
+  /** The reasoning the assistant produced in this step, when it reported any. */
+  reasoningText?: string;
+  /** The structured error, when the step failed. */
+  error?: StructuredErrorObservation;
 }
 
 export interface Trajectory {
@@ -105,6 +153,18 @@ export interface Trajectory {
   rootVerified: boolean;
   /** The directory the first tool call ran in. */
   firstWorkdir: string | null;
+  /** The session the run happened in, when the adapter reports one. */
+  sessionId?: string;
+  /** The agent that ran, when the adapter reports one. */
+  agent?: string;
+  /** The model that served the run, when the adapter reports one. */
+  model?: ModelObservation;
+  /**
+   * What the run cost beyond the trajectory: per-request tokens, timing,
+   * payload bytes, retries and compactions. Present when the adapter
+   * observes its agent; absent is not zero, it is unmeasured.
+   */
+  observation?: TrajectoryObservation;
 }
 
 export interface DriverOptions {
@@ -112,6 +172,12 @@ export interface DriverOptions {
   signal?: AbortSignal;
   /** Provider key. Never logged, never written to the repository. */
   apiKey?: string;
+  /**
+   * Where run observability goes: every event, request and tool call, as it
+   * happens. A driver may also carry its own sink from construction; this
+   * one is per run and wins for the runs it covers.
+   */
+  observer?: import("./observability.js").ObservationSink;
 }
 
 export interface AgentDriver {

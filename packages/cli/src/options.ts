@@ -16,6 +16,8 @@ export const CLI_OPTIONS = {
   model: { type: "string" },
   "with-derived": { type: "boolean" },
   record: { type: "string" },
+  "record-raw": { type: "boolean" },
+  observe: { type: "boolean" },
   limit: { type: "string" },
   repeat: { type: "string" },
   probe: { type: "string" },

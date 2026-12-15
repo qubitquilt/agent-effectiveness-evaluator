@@ -5,6 +5,24 @@ Keep a Changelog, and the project uses semantic versioning.
 
 ## [Unreleased]
 
+### Added
+
+- Full run observability for the OpenCode driver. The parser now keeps every
+  model request with its tokens by kind (cache reported separately, never
+  folded into the total), timing and time to first token, the assistant's
+  reasoning, tool timing and payload bytes, retries, compactions, usage
+  snapshots, and a count of every event type it does not interpret. The
+  result rides on the trajectory as `observation`, and probe and pilot
+  reports carry per-probe and suite totals by token kind.
+- An `ObservationSink` contract in `@aee/core`: a driver reports every
+  event, request, tool call and completed run to a monitoring hook,
+  including the directory check, which is a billable run of its own.
+- Recordings with manifests. `--record <dir>` writes each run's event
+  stream as redacted, size-capped NDJSON beside a manifest carrying the
+  observation and the stream's SHA-256; `--record-raw` records payloads
+  verbatim. `--observe` prints per-probe token, request and payload lines
+  live. See `docs/observability.md`.
+
 ## [0.1.0] - 2026-12-03
 
 ### Added
