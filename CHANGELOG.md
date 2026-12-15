@@ -5,6 +5,28 @@ Keep a Changelog, and the project uses semantic versioning.
 
 ## [Unreleased]
 
+### Changed
+
+- The calibration set grew from 18 `qubitquilt` repositories to 24 across four
+  organisations and six language/layout classes (`multi-org-24`), stratified
+  by a class derived from each repository model. Thresholds were re-derived
+  over the full set (`pathMissingPer1k` 320 to 200, `pathAmbiguousPer1k`
+  held at 114) with leave-one-out and bootstrap stability ranges published
+  beside them in `evals/thresholds.json` and every scorecard. The per-class
+  distribution is reported before pooling; the pooled missing-path line sits
+  well below the `typescript-monorepo` class percentile, which
+  `docs/calibration.md` now states plainly.
+- The built-in threshold defaults are generated from the same calibration
+  output as `evals/thresholds.json` (`pnpm calibrate --write` rewrites both),
+  a test asserts the two agree including provenance, and a scan that falls
+  back to the defaults names the fallback in its scorecard
+  (`thresholdSource: "built-in-defaults"`).
+- The probe thresholds are re-derived from five committed runs on three
+  repositories (boop pilots plus new openchamber and palletsmith probe runs)
+  instead of three runs on one. Every run measured full success and
+  coverage with no trips, so the values stay at 1/1/0 until a run measures
+  less.
+
 ### Added
 
 - Full run observability for the OpenCode driver. The parser now keeps every

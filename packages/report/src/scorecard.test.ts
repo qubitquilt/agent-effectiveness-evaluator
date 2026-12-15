@@ -14,6 +14,8 @@ const thresholds: ThresholdSet = {
   probeSuccessMin: 1,
   probeTripMax: 0,
   provenance: {},
+  calibrationSet: "test",
+  calibrationSize: 0,
 };
 
 function repo(overrides: {

@@ -1,3 +1,7 @@
+import {
+  DEFAULT_THRESHOLD_PROVENANCE,
+  DEFAULT_THRESHOLD_VALUES,
+} from "./threshold-defaults.js";
 import type {
   Band,
   CalibrationInfo,
@@ -327,19 +331,32 @@ export function buildCalibration(
   };
 }
 
+/**
+ * The thresholds a scan falls back to when the calibration file is missing.
+ *
+ * The numbers come from `threshold-defaults.ts`, which the calibration writes
+ * from the same measurement as `evals/thresholds.json`, so the fallback and
+ * the shipped file are one calibration output in two places, not two
+ * calibrations. A test asserts they agree, provenance strings included.
+ */
 export function defaultThresholds(
-  provenance: Record<string, string>,
+  provenance?: Record<string, string>,
 ): ThresholdSet {
   return {
-    pathMissingPer1k: 320,
-    pathAmbiguousPer1k: 114,
-    entryMinLines: 15,
-    entryMaxLines: 300,
-    entryDuplicateRatio: 0.9,
-    envBlockerPercent: 50,
-    probeCoverageMin: 1,
-    probeSuccessMin: 1,
-    probeTripMax: 0,
-    provenance,
+    pathMissingPer1k: DEFAULT_THRESHOLD_VALUES.pathMissingPer1k,
+    pathAmbiguousPer1k: DEFAULT_THRESHOLD_VALUES.pathAmbiguousPer1k,
+    entryMinLines: DEFAULT_THRESHOLD_VALUES.entryMinLines,
+    entryMaxLines: DEFAULT_THRESHOLD_VALUES.entryMaxLines,
+    entryDuplicateRatio: DEFAULT_THRESHOLD_VALUES.entryDuplicateRatio,
+    envBlockerPercent: DEFAULT_THRESHOLD_VALUES.envBlockerPercent,
+    probeCoverageMin: DEFAULT_THRESHOLD_VALUES.probeCoverageMin,
+    probeSuccessMin: DEFAULT_THRESHOLD_VALUES.probeSuccessMin,
+    probeTripMax: DEFAULT_THRESHOLD_VALUES.probeTripMax,
+    calibrationSet: DEFAULT_THRESHOLD_VALUES.calibrationSet,
+    calibrationSize: DEFAULT_THRESHOLD_VALUES.calibrationSize,
+    provenance:
+      provenance && Object.keys(provenance).length > 0
+        ? provenance
+        : { ...DEFAULT_THRESHOLD_PROVENANCE },
   };
 }

@@ -169,6 +169,37 @@ export interface ThresholdSet {
   probeTripMax: number;
   /** Where each threshold came from. */
   provenance: Record<string, string>;
+  /** The calibration set these thresholds were derived from. */
+  calibrationSet: string;
+  /** How many repositories the calibration set holds. */
+  calibrationSize: number;
+  /**
+   * How far a single repository can move each percentile threshold.
+   *
+   * `leaveOneOutMin`/`leaveOneOutMax` bound the derived threshold when one
+   * repository at a time is removed. `bootstrapLow`/`bootstrapHigh` bound it
+   * over resamples of the set. Published beside the thresholds so a reader
+   * can tell a stable line from one that a single repository decides.
+   */
+  stability?: Record<
+    string,
+    {
+      leaveOneOutMin: number;
+      leaveOneOutMax: number;
+      bootstrapLow: number;
+      bootstrapHigh: number;
+    }
+  >;
+  /**
+   * Where this set came from at scan time.
+   *
+   * `"calibration-file"` is the shipped `evals/thresholds.json`.
+   * `"built-in-defaults"` means the file was missing and the scan fell back
+   * to the defaults shipped in `packages/core`. The scorecard names the
+   * fallback whenever this is set, so a fallback scan never reads as a
+   * calibrated one.
+   */
+  thresholdSource?: "calibration-file" | "built-in-defaults";
 }
 
 /** Declares which parameters are measured and which are still priors. */

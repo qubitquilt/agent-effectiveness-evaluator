@@ -1326,3 +1326,126 @@ export function buildModel(root: string): RepoModel {
     },
   };
 }
+
+/**
+ * The language and layout class of a repository, derived from its model.
+ *
+ * The calibration set is stratified by this class: a threshold distribution
+ * is reported per class before the classes are pooled, so a pooled percentile
+ * never averages away a class the pooled line does not describe. The class is
+ * read off the manifests the model already found, never assigned by hand.
+ *
+ * The rules, in order:
+ *
+ * - A surface under a hidden directory (`.opencode/package.json`) is tool
+ *   configuration, not a shipped package, and does not count.
+ * - The ecosystem comes from the root manifest when there is one, else from
+ *   the surface manifests: the ecosystem with the most surfaces wins, and a
+ *   tie breaks on code-file counts by extension. A root `package.json` with
+ *   no other manifest is a single TypeScript package, because the root
+ *   package is not a surface.
+ * - No surfaces and no root manifest: shell scripts make it `shell`,
+ *   anything else is `docs-only`.
+ * - Surfaces only under `docs/` with no root manifest are a `docs-site`.
+ * - Otherwise the layout is `monorepo` with a workspace or task-runner file
+ *   at the root, or at least three surfaces, and `single-package` below that.
+ */
+export function classifyRepository(model: RepoModel): string {
+  const relative = (file: string) =>
+    path.relative(model.root, file).split(path.sep).join("/");
+  const rootFiles = new Set(
+    model.files.map(relative).filter((name) => !name.includes("/")),
+  );
+  const visibleSurfaces = model.surfaces.filter(
+    (surface) =>
+      !surface.relative.split("/").some((segment) => segment.startsWith(".")),
+  );
+
+  const ecosystemOf = (manifest: string): string | null => {
+    const base = manifest.split("/").pop() ?? "";
+    if (base === "package.json") return "typescript";
+    if (base === "go.mod") return "go";
+    if (base === "Cargo.toml") return "rust";
+    if (base === "pyproject.toml" || base === "setup.py") return "python";
+    if (base === "pom.xml" || base === "build.gradle") return "java";
+    if (base === "Chart.yaml") return "helm";
+    return null;
+  };
+
+  const rootManifests = [
+    "package.json",
+    "go.mod",
+    "Cargo.toml",
+    "pyproject.toml",
+    "setup.py",
+    "pom.xml",
+    "build.gradle",
+    "Chart.yaml",
+  ];
+  const rootEcosystem =
+    rootManifests
+      .filter((name) => rootFiles.has(name))
+      .map(ecosystemOf)
+      .find((name) => name !== null) ?? null;
+
+  const hasShellScript = model.files.some((file) =>
+    /\.(sh|bash|zsh)$/.test(file),
+  );
+
+  if (!rootEcosystem && visibleSurfaces.length === 0) {
+    return hasShellScript ? "shell" : "docs-only";
+  }
+
+  if (
+    !rootEcosystem &&
+    visibleSurfaces.every(
+      (surface) =>
+        surface.relative === "docs" || surface.relative.startsWith("docs/"),
+    )
+  ) {
+    return "docs-site";
+  }
+
+  // Without a root manifest the ecosystem is the one with the most surfaces.
+  // A tie (a Go server beside two TypeScript packages) breaks on the code
+  // files themselves, counted by extension, so the class follows where the
+  // code is rather than whichever manifest the walk met first.
+  const ecosystemExtensions: Record<string, string[]> = {
+    typescript: [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"],
+    go: [".go"],
+    rust: [".rs"],
+    python: [".py"],
+    java: [".java", ".kt"],
+    helm: [],
+  };
+  const surfaceCounts = new Map<string, number>();
+  for (const surface of visibleSurfaces) {
+    const name = ecosystemOf(surface.manifest);
+    if (name) surfaceCounts.set(name, (surfaceCounts.get(name) ?? 0) + 1);
+  }
+  const fileCounts = new Map<string, number>();
+  for (const [name, extensions] of Object.entries(ecosystemExtensions)) {
+    fileCounts.set(
+      name,
+      model.files.filter((file) => extensions.includes(path.extname(file)))
+        .length,
+    );
+  }
+  const ecosystem =
+    rootEcosystem ??
+    [...surfaceCounts.keys()].sort(
+      (a, b) =>
+        (surfaceCounts.get(b) ?? 0) - (surfaceCounts.get(a) ?? 0) ||
+        (fileCounts.get(b) ?? 0) - (fileCounts.get(a) ?? 0) ||
+        a.localeCompare(b),
+    )[0] ??
+    "other";
+
+  const isMonorepo =
+    rootFiles.has("pnpm-workspace.yaml") ||
+    rootFiles.has("turbo.json") ||
+    rootFiles.has("nx.json") ||
+    visibleSurfaces.length >= 3;
+
+  return isMonorepo ? `${ecosystem}-monorepo` : `${ecosystem}-single-package`;
+}

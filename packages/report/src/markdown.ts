@@ -127,6 +127,13 @@ export function renderMarkdown(scorecard: Scorecard): string {
       `Calibration set \`${scorecard.calibration.calibrationSet}\` (${scorecard.calibration.calibrationSize} repositories).`,
     ),
   );
+  if (scorecard.thresholds.thresholdSource === "built-in-defaults") {
+    out.push(
+      line(
+        "Thresholds fell back to the built-in defaults because `evals/thresholds.json` was not found. The values are generated from the same calibration output, but this scan did not read the shipped calibration file.",
+      ),
+    );
+  }
   out.push(
     line(
       `Moving any single pillar weight by +/-20% changes the score by at most ${scorecard.calibration.weightSensitivityPoints} points.`,
@@ -138,6 +145,12 @@ export function renderMarkdown(scorecard: Scorecard): string {
     );
   }
 
+  const stabilityOf = (key: string): string => {
+    const stability = scorecard.thresholds.stability?.[key];
+    if (!stability) return "";
+    return ` Stability: leave-one-out ${stability.leaveOneOutMin}-${stability.leaveOneOutMax}, bootstrap 95% ${stability.bootstrapLow}-${stability.bootstrapHigh}.`;
+  };
+
   out.push("\n## Thresholds\n");
   out.push(
     table(
@@ -146,12 +159,12 @@ export function renderMarkdown(scorecard: Scorecard): string {
         [
           "missing paths per 1000",
           String(scorecard.thresholds.pathMissingPer1k),
-          scorecard.thresholds.provenance.pathMissingPer1k ?? "calibration",
+          `${scorecard.thresholds.provenance.pathMissingPer1k ?? "calibration"}${stabilityOf("pathMissingPer1k")}`,
         ],
         [
           "ambiguous paths per 1000",
           String(scorecard.thresholds.pathAmbiguousPer1k),
-          scorecard.thresholds.provenance.pathAmbiguousPer1k ?? "calibration",
+          `${scorecard.thresholds.provenance.pathAmbiguousPer1k ?? "calibration"}${stabilityOf("pathAmbiguousPer1k")}`,
         ],
         [
           "entry file lines",

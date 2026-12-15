@@ -1,21 +1,37 @@
 {
-  "pathMissingPer1k": 320,
+  "pathMissingPer1k": 200,
   "pathAmbiguousPer1k": 114,
   "entryMinLines": 15,
   "entryMaxLines": 300,
   "entryDuplicateRatio": 0.9,
   "envBlockerPercent": 50,
   "provenance": {
-    "pathMissingPer1k": "p75 of the measured distribution across 18 qubitquilt repositories (2026-12-15)",
-    "pathAmbiguousPer1k": "p75 of the measured distribution across 18 qubitquilt repositories (2026-12-15)",
-    "entryLines": "measured root document sizes: median 107 lines, largest 300 across the calibration set",
-    "entryDuplicateRatio": "overlap coefficient; SupaControl CLAUDE.md and GEMINI.md measured at 99.3 percent identical",
-    "envBlockerPercent": "policy: an undocumented majority of configuration makes setup impossible",
-    "probeCoverageMin": "p75 of the measured surface coverage across the three pilot runs on one repository (2026-12-04)",
-    "probeSuccessMin": "p75 of the measured full arm success rate across the three pilot runs on one repository (2026-12-04); with three observations the percentile is one value, so it moves as the set grows",
-    "probeTripMax": "the maximum trip rate observed across the three pilot runs on one repository (2026-12-04)"
+    "pathMissingPer1k": "p75 of the measured distribution across the multi-org-24 calibration set (24 repositories: Crosstalk-Solutions 1, LukasNiessen 1, michaelruelas 4, qubitquilt 18; measured 2026-12-15)",
+    "pathAmbiguousPer1k": "p75 of the measured distribution across the multi-org-24 calibration set (24 repositories: Crosstalk-Solutions 1, LukasNiessen 1, michaelruelas 4, qubitquilt 18; measured 2026-12-15)",
+    "entryLines": "measured agent entry sizes across the multi-org-24 calibration set (24 repositories: Crosstalk-Solutions 1, LukasNiessen 1, michaelruelas 4, qubitquilt 18; measured 2026-12-15): median 122 lines, largest 301 across 12 agent entry files; bounds 15-300 retained from the original calibration",
+    "entryDuplicateRatio": "overlap coefficient; SupaControl CLAUDE.md and GEMINI.md measured at 99.3 percent identical in the original calibration (2026-12-03); the pair is still in the multi-org-24 calibration set (24 repositories: Crosstalk-Solutions 1, LukasNiessen 1, michaelruelas 4, qubitquilt 18; measured 2026-12-15)",
+    "envBlockerPercent": "policy: an undocumented majority of configuration makes setup impossible; unchanged across the multi-org-24 calibration set (24 repositories: Crosstalk-Solutions 1, LukasNiessen 1, michaelruelas 4, qubitquilt 18; measured 2026-12-15)",
+    "probeCoverageMin": "p75 of the measured surface coverage across 5 probe runs on 3 repositories (boop, openchamber, palletsmith, measured 2026-12-15); every run measured full success and coverage with no trips, so the thresholds stay at the ceiling until a run measures less",
+    "probeSuccessMin": "p75 of the measured full-arm success rate across 5 probe runs on 3 repositories (boop, openchamber, palletsmith, measured 2026-12-15); every run measured full success and coverage with no trips, so the thresholds stay at the ceiling until a run measures less; the percentile moves as the run set grows",
+    "probeTripMax": "the maximum trip rate observed across 5 probe runs on 3 repositories (boop, openchamber, palletsmith, measured 2026-12-15); every run measured full success and coverage with no trips, so the thresholds stay at the ceiling until a run measures less"
   },
   "probeCoverageMin": 1,
   "probeSuccessMin": 1,
-  "probeTripMax": 0
+  "probeTripMax": 0,
+  "calibrationSet": "multi-org-24",
+  "calibrationSize": 24,
+  "stability": {
+    "pathMissingPer1k": {
+      "leaveOneOutMin": 200,
+      "leaveOneOutMax": 200,
+      "bootstrapLow": 133,
+      "bootstrapHigh": 500
+    },
+    "pathAmbiguousPer1k": {
+      "leaveOneOutMin": 102,
+      "leaveOneOutMax": 114,
+      "bootstrapLow": 77,
+      "bootstrapHigh": 383
+    }
+  }
 }
