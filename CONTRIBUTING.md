@@ -51,6 +51,13 @@ weight by 20 percent changes the score by at most 4 points across the
 calibration set. If you change a weight, re-run that measurement and update
 `docs/calibration.md`.
 
+That change will also move this repository's own score, and the self-scan
+job fails when the score drops below the committed baseline in
+`aee-baseline.json` or a new blocker appears. If the drop is intended,
+regenerate the baseline with `aee baseline . --out aee-baseline.json` (then
+`npx prettier --write aee-baseline.json`) and commit it in the same pull
+request.
+
 ## Style
 
 No emoji. No em dash or en dash. Plain technical prose. Short sentences.
