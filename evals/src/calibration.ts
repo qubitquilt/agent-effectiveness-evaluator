@@ -263,12 +263,14 @@ export function leaveOneOutRange(
  *
  * Resamples the distribution with replacement and takes the 2.5th and 97.5th
  * percentile of the derived thresholds. The seed is fixed, so the range is a
- * repeatable measurement of the same set, not a fresh draw on every run.
+ * repeatable measurement of the same set, not a fresh draw on every run. The
+ * iteration count is high enough that the interval bounds sit at the true
+ * bootstrap percentiles rather than one Monte Carlo step away from them.
  */
 export function bootstrapRange(
   values: number[],
   p: number,
-  iterations = 2000,
+  iterations = 20_000,
   seed = 0x5eed,
 ): { low: number; high: number } {
   if (values.length === 0) throw new Error("a bootstrap needs observations");
@@ -281,6 +283,16 @@ export function bootstrapRange(
     derived.push(percentile(sample, p));
   }
   return { low: percentile(derived, 2.5), high: percentile(derived, 97.5) };
+}
+
+/** The conventional median: the middle value, or the mean of the middle two. */
+function medianOf(values: number[]): number {
+  if (values.length === 0) throw new Error("a median needs observations");
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1
+    ? (sorted[middle] as number)
+    : ((sorted[middle - 1] as number) + (sorted[middle] as number)) / 2;
 }
 
 /** Both stability ranges for one derived threshold. */
@@ -385,7 +397,7 @@ export function measureCalibrationSet(
     },
     entryLines: {
       files: entryLineCounts.length,
-      median: percentile(entryLineCounts, 50),
+      median: medianOf(entryLineCounts),
       largest: Math.max(...entryLineCounts),
     },
   };
@@ -405,8 +417,16 @@ export interface ProbeObservation {
   tripRate: number;
 }
 
+/** One committed file that contributed no observation, and why. */
+export interface ProbeExclusion {
+  file: string;
+  reason: string;
+}
+
 export interface ProbeThresholdMeasurement {
   observations: ProbeObservation[];
+  /** Files excluded from the derivation, counted and named. */
+  excluded: ProbeExclusion[];
   /** The 75th percentile of the measured surface coverage. */
   probeCoverageMin: number;
   /** The 75th percentile of the measured full-arm success rate. */
@@ -436,6 +456,7 @@ function surfaceCoverageOf(
 }
 
 interface ReportLike {
+  schema?: unknown;
   repo?: unknown;
   model?: unknown;
   arms?: {
@@ -444,6 +465,7 @@ interface ReportLike {
       successRate?: unknown;
       coverage?: unknown;
       tripRate?: unknown;
+      unverified?: unknown;
     };
     outcomes?: { surface: string; success: boolean }[];
   }[];
@@ -451,6 +473,7 @@ interface ReportLike {
     successRate?: unknown;
     coverage?: unknown;
     tripRate?: unknown;
+    unverified?: unknown;
   };
   outcomes?: { surface: string; success: boolean }[];
 }
@@ -462,64 +485,106 @@ function numberOrNull(value: unknown): number | null {
 /**
  * Read every probe observation committed under the given directories.
  *
- * A pilot report contributes its full arm, the arm that measures the
- * repository as it is. A probe report contributes its single run. Files
- * that are neither are skipped, so a directory may hold unrelated JSON.
+ * Reports are discriminated on the schema field every writer stamps, not on
+ * shape-sniffing: `aee-pilot-report/v1` contributes its full arm (the arm
+ * that measures the repository as it is), `aee-probe-report/v1` contributes
+ * its single run, and any other JSON (a suite file written beside its
+ * report, say) is excluded by name. Every exclusion is counted and carried
+ * with its reason: a measurement run in the wrong repository must never
+ * vanish from the pool silently, and neither must a corrupt file.
+ *
+ * A run with unverified outcomes is excluded whole. The suite metrics count
+ * success, coverage, and trips over verified outcomes only, while coverage
+ * here is recomputed from the outcomes; with an unverified outcome present
+ * the two disagree, and the recomputed figure would credit surfaces the
+ * verified metrics never counted.
  */
-export function readProbeObservations(dirs: string[]): ProbeObservation[] {
+export function readProbeObservations(dirs: string[]): {
+  observations: ProbeObservation[];
+  excluded: ProbeExclusion[];
+} {
   const observations: ProbeObservation[] = [];
+  const excluded: ProbeExclusion[] = [];
   for (const dir of dirs) {
-    if (!fs.existsSync(dir)) continue;
+    if (!fs.existsSync(dir)) {
+      excluded.push({ file: dir, reason: "directory not found" });
+      continue;
+    }
     const files = fs
       .readdirSync(dir)
       .filter((name) => name.endsWith(".json"))
       .sort();
     for (const file of files) {
+      const filePath = path.join(dir, file);
       let parsed: ReportLike;
       try {
-        parsed = JSON.parse(
-          fs.readFileSync(path.join(dir, file), "utf8"),
-        ) as ReportLike;
+        parsed = JSON.parse(fs.readFileSync(filePath, "utf8")) as ReportLike;
       } catch {
+        excluded.push({ file: filePath, reason: "unreadable JSON" });
         continue;
       }
-      const repo = typeof parsed.repo === "string" ? parsed.repo : file;
-      const model = typeof parsed.model === "string" ? parsed.model : null;
-
-      const full = parsed.arms?.find((arm) => arm.arm === "full");
-      if (full) {
-        const successRate = numberOrNull(full.metrics?.successRate);
-        const tripRate = numberOrNull(full.metrics?.tripRate);
-        if (successRate === null || tripRate === null) continue;
-        observations.push({
-          repo,
-          model,
-          source: "pilot",
-          successRate,
-          coverage: full.outcomes
-            ? surfaceCoverageOf(full.outcomes)
-            : (numberOrNull(full.metrics?.coverage) ?? 0),
-          tripRate,
+      const schema = typeof parsed.schema === "string" ? parsed.schema : null;
+      const isPilot = schema === "aee-pilot-report/v1";
+      const isProbe = schema === "aee-probe-report/v1";
+      if (!isPilot && !isProbe) {
+        excluded.push({
+          file: filePath,
+          reason: `unrecognized schema ${schema ?? "(none)"}`,
         });
         continue;
       }
+      if (typeof parsed.repo !== "string" || parsed.repo.length === 0) {
+        excluded.push({
+          file: filePath,
+          reason: "report names no repository",
+        });
+        continue;
+      }
+      const repo = parsed.repo;
+      const model = typeof parsed.model === "string" ? parsed.model : null;
 
-      const successRate = numberOrNull(parsed.metrics?.successRate);
-      const tripRate = numberOrNull(parsed.metrics?.tripRate);
-      if (successRate === null || tripRate === null) continue;
+      const full = isPilot
+        ? parsed.arms?.find((arm) => arm.arm === "full")
+        : undefined;
+      if (isPilot && !full) {
+        excluded.push({
+          file: filePath,
+          reason: "pilot report has no full arm",
+        });
+        continue;
+      }
+      const metrics = isPilot ? full?.metrics : parsed.metrics;
+      const outcomes = isPilot ? full?.outcomes : parsed.outcomes;
+      const unverified = numberOrNull(metrics?.unverified) ?? 0;
+      if (unverified > 0) {
+        excluded.push({
+          file: filePath,
+          reason: `${unverified} unverified outcome(s)`,
+        });
+        continue;
+      }
+      const successRate = numberOrNull(metrics?.successRate);
+      const tripRate = numberOrNull(metrics?.tripRate);
+      if (successRate === null || tripRate === null) {
+        excluded.push({
+          file: filePath,
+          reason: "missing success or trip metrics",
+        });
+        continue;
+      }
       observations.push({
         repo,
         model,
-        source: "probe",
+        source: isPilot ? "pilot" : "probe",
         successRate,
-        coverage: parsed.outcomes
-          ? surfaceCoverageOf(parsed.outcomes)
-          : (numberOrNull(parsed.metrics?.coverage) ?? 0),
+        coverage: outcomes
+          ? surfaceCoverageOf(outcomes)
+          : (numberOrNull(metrics?.coverage) ?? 0),
         tripRate,
       });
     }
   }
-  return observations;
+  return { observations, excluded };
 }
 
 /**
@@ -530,18 +595,27 @@ export function readProbeObservations(dirs: string[]): ProbeObservation[] {
  * for trips. A threshold derived from three runs on one repository is a
  * perfection bar; deriving it over every repository with a committed run is
  * what keeps it a measurement.
+ *
+ * The pool is runs, not repositories: a repository with three committed
+ * runs weighs three times a repository with one, and re-committing a rerun
+ * of the same repository and model weighs it again. The provenance counts
+ * runs and repositories separately so the weighting is visible. At small
+ * counts the percentile rank absorbs imperfect runs (at five runs the p75
+ * is the third value, so two imperfect runs still derive the ceiling);
+ * only the trip maximum moves on the first imperfect run.
  */
 export function measureProbeThresholds(
   dirs: string[],
 ): ProbeThresholdMeasurement {
-  const observations = readProbeObservations(dirs);
+  const { observations, excluded } = readProbeObservations(dirs);
   if (observations.length === 0) {
     throw new Error(
-      "no probe observations found: the probe thresholds need a multi-repository pilot run",
+      `no probe observations found (${excluded.length} file(s) excluded): the probe thresholds need a multi-repository pilot run`,
     );
   }
   return {
     observations,
+    excluded,
     probeCoverageMin: percentile(
       observations.map((observation) => observation.coverage),
       75,

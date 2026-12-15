@@ -149,6 +149,18 @@ export interface CoverageStats {
   findingsByBand: Record<Band, number>;
 }
 
+/** Percentile stability ranges for one derived threshold. */
+export interface ThresholdStability {
+  /** Smallest derived threshold over every leave-one-out set. */
+  leaveOneOutMin: number;
+  /** Largest derived threshold over every leave-one-out set. */
+  leaveOneOutMax: number;
+  /** Lower bound of the bootstrap interval. */
+  bootstrapLow: number;
+  /** Upper bound of the bootstrap interval. */
+  bootstrapHigh: number;
+}
+
 export interface ThresholdSet {
   /** Max missing-path rate per 1000 path claims before the check fails. */
   pathMissingPer1k: number;
@@ -179,17 +191,11 @@ export interface ThresholdSet {
    * `leaveOneOutMin`/`leaveOneOutMax` bound the derived threshold when one
    * repository at a time is removed. `bootstrapLow`/`bootstrapHigh` bound it
    * over resamples of the set. Published beside the thresholds so a reader
-   * can tell a stable line from one that a single repository decides.
+   * can tell a stable line from one that a single repository decides. Part of
+   * the calibration output: the built-in defaults carry the same ranges, so a
+   * fallback scan loses none of them.
    */
-  stability?: Record<
-    string,
-    {
-      leaveOneOutMin: number;
-      leaveOneOutMax: number;
-      bootstrapLow: number;
-      bootstrapHigh: number;
-    }
-  >;
+  stability?: Record<string, ThresholdStability>;
   /**
    * Where this set came from at scan time.
    *

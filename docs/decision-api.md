@@ -23,7 +23,7 @@ Tier 1 build starts from facts rather than from a price list.
 
 The cost per call is the number that decides the design. At 2,244 input
 tokens a call costs about $0.000094. Verifying all 807 findings in the
-18-repository calibration set costs about $0.08. The decision tier is never
+24-repository calibration set costs about $0.08. The decision tier is never
 the expensive part of this tool.
 
 ## The request shape

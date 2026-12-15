@@ -48,7 +48,7 @@ function readThresholds(): ThresholdSet {
   return {
     ...defaultThresholds(parsed.provenance),
     ...parsed,
-    provenance: parsed.provenance ?? {},
+    provenance: parsed.provenance ?? defaultThresholds().provenance,
   };
 }
 
@@ -92,12 +92,22 @@ function renderDefaults(next: ThresholdSet): string {
     calibrationSize: next.calibrationSize,
   };
   // Wrapped the way Prettier wraps, so a regenerated file already passes
-  // `pnpm format:check` without a formatting pass in between.
-  const renderEntries = (record: Record<string, number | string>): string[] =>
+  // `pnpm format:check` without a formatting pass in between. Keys are
+  // quoted when they are not plain identifiers, so a provenance key with a
+  // hyphen can never emit invalid TypeScript.
+  const renderKey = (key: string): string =>
+    /^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
+  const renderEntries = (
+    record: Record<string, number | string>,
+    indent = "  ",
+  ): string[] =>
     Object.entries(record).flatMap(([key, value]) => {
       const rendered = JSON.stringify(value);
-      const line = `  ${key}: ${rendered},`;
-      return line.length > 80 ? [`  ${key}:`, `    ${rendered},`] : [line];
+      const renderedKey = renderKey(key);
+      const line = `${indent}${renderedKey}: ${rendered},`;
+      return line.length > 80
+        ? [`${indent}${renderedKey}:`, `${indent}  ${rendered},`]
+        : [line];
     });
   const lines = [
     "/**",
@@ -109,12 +119,25 @@ function renderDefaults(next: ThresholdSet): string {
     " * so the fallback values and the shipped calibration output cannot drift",
     " * apart. A test asserts the two files agree, provenance strings included.",
     " */",
+    'import type { ThresholdStability } from "./types.js";',
+    "",
     "export const DEFAULT_THRESHOLD_VALUES = {",
     ...renderEntries(values),
     "} as const;",
     "",
     "export const DEFAULT_THRESHOLD_PROVENANCE: Record<string, string> = {",
     ...renderEntries(next.provenance),
+    "};",
+    "",
+    "export const DEFAULT_THRESHOLD_STABILITY: Record<string, ThresholdStability> = {",
+    ...Object.entries(next.stability ?? {}).flatMap(([key, value]) => [
+      `  ${renderKey(key)}: {`,
+      ...renderEntries(
+        value as unknown as Record<string, number | string>,
+        "    ",
+      ),
+      "  },",
+    ]),
     "};",
     "",
   ];
@@ -189,6 +212,10 @@ function main(argv: string[]): number {
   process.stdout.write(
     `\nDerived probe thresholds: coverageMin ${probes.probeCoverageMin}, successMin ${probes.probeSuccessMin}, tripMax ${probes.probeTripMax}\n`,
   );
+  process.stdout.write(`Excluded probe files: ${probes.excluded.length}\n`);
+  for (const exclusion of probes.excluded) {
+    process.stdout.write(`  ${exclusion.file}: ${exclusion.reason}\n`);
+  }
 
   const allPerfect = probes.observations.every(
     (observation) =>
@@ -197,7 +224,7 @@ function main(argv: string[]): number {
       observation.tripRate === 0,
   );
   const probeNote = allPerfect
-    ? "; every run measured full success and coverage with no trips, so the thresholds stay at the ceiling until a run measures less"
+    ? "; every run measured full success and coverage with no trips, so the p75s sit at the ceiling (at this run count the percentile rank absorbs imperfect runs; only the trip maximum moves on the first one)"
     : "";
   const probeSetDescription = `across ${probes.observations.length} probe runs on ${probes.repositories.length} repositories (${probes.repositories.join(", ")}, measured ${date})${probeNote}`;
 

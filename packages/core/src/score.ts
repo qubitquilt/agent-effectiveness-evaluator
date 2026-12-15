@@ -1,5 +1,6 @@
 import {
   DEFAULT_THRESHOLD_PROVENANCE,
+  DEFAULT_THRESHOLD_STABILITY,
   DEFAULT_THRESHOLD_VALUES,
 } from "./threshold-defaults.js";
 import type {
@@ -354,6 +355,12 @@ export function defaultThresholds(
     probeTripMax: DEFAULT_THRESHOLD_VALUES.probeTripMax,
     calibrationSet: DEFAULT_THRESHOLD_VALUES.calibrationSet,
     calibrationSize: DEFAULT_THRESHOLD_VALUES.calibrationSize,
+    stability: Object.fromEntries(
+      Object.entries(DEFAULT_THRESHOLD_STABILITY).map(([key, value]) => [
+        key,
+        { ...value },
+      ]),
+    ),
     provenance:
       provenance && Object.keys(provenance).length > 0
         ? provenance

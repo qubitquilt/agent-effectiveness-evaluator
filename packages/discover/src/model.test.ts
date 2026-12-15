@@ -94,4 +94,90 @@ describe("classifyRepository", () => {
     });
     expect(classifyRepository(buildModel(root))).toBe("docs-only");
   });
+
+  it("does not let one stray nested script flip a docs repo to shell", () => {
+    const root = tempRepo({
+      "README.md": "# hi\n",
+      "notes/run.sh": "echo hi\n",
+    });
+    expect(classifyRepository(buildModel(root))).toBe("docs-only");
+  });
+
+  it("scores ecosystems instead of list order: a root stub loses to three packages", () => {
+    const root = tempRepo({
+      "go.mod": "module example.com/stub\n",
+      "packages/a/package.json": pkg("a"),
+      "packages/b/package.json": pkg("b"),
+      "packages/c/package.json": pkg("c"),
+    });
+    expect(classifyRepository(buildModel(root))).toBe("typescript-monorepo");
+  });
+
+  it("breaks an ecosystem tie on files under the tied surfaces only", () => {
+    const files: Record<string, string> = {
+      "svc/go.mod": "module example.com/svc\n",
+      "svc/main.go": "package main\n",
+      "web/package.json": pkg("web"),
+      "web/index.ts": "export {};\n",
+    };
+    for (let i = 0; i < 50; i++) files[`examples/f${i}.ts`] = "export {};\n";
+    const root = tempRepo(files);
+    expect(classifyRepository(buildModel(root))).toBe("go-single-package");
+  });
+
+  it("does not let a tooling root package.json outrank a Rust service", () => {
+    const root = tempRepo({
+      "package.json": pkg("tooling"),
+      "crates/svc/Cargo.toml": '[package]\nname = "svc"\n',
+      "crates/svc/src/main.rs": "fn main() {}\n",
+    });
+    expect(classifyRepository(buildModel(root))).toBe("rust-single-package");
+  });
+
+  it("classifies a Kotlin Gradle service as Java", () => {
+    const root = tempRepo({
+      "app/build.gradle.kts": 'plugins { kotlin("jvm") }\n',
+      "app/src/Main.kt": "fun main() {}\n",
+    });
+    expect(classifyRepository(buildModel(root))).toBe("java-single-package");
+  });
+
+  it("classifies a requirements.txt repository as Python", () => {
+    const root = tempRepo({
+      "requirements.txt": "requests==2.32\n",
+      "app.py": "print('hi')\n",
+    });
+    expect(classifyRepository(buildModel(root))).toBe("python-single-package");
+  });
+
+  it("reads an npm workspaces field as a monorepo signal", () => {
+    const root = tempRepo({
+      "package.json": JSON.stringify({
+        name: "root-ws",
+        private: true,
+        workspaces: ["packages/*"],
+      }),
+      "packages/a/package.json": pkg("a"),
+    });
+    expect(classifyRepository(buildModel(root))).toBe("typescript-monorepo");
+  });
+
+  it("reads go.work as a monorepo signal", () => {
+    const root = tempRepo({
+      "go.work": "go 1.26\nuse ./svc\n",
+      "svc/go.mod": "module example.com/svc\n",
+      "svc/main.go": "package main\n",
+    });
+    expect(classifyRepository(buildModel(root))).toBe("go-monorepo");
+  });
+
+  it("classifies three or more surfaces as a monorepo without workspace files", () => {
+    const root = tempRepo({
+      "package.json": pkg("root-pkg"),
+      "a/package.json": pkg("a"),
+      "b/package.json": pkg("b"),
+      "c/package.json": pkg("c"),
+    });
+    expect(classifyRepository(buildModel(root))).toBe("typescript-monorepo");
+  });
 });

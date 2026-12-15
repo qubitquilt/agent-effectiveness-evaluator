@@ -147,7 +147,14 @@ export function renderMarkdown(scorecard: Scorecard): string {
 
   const stabilityOf = (key: string): string => {
     const stability = scorecard.thresholds.stability?.[key];
-    if (!stability) return "";
+    const fields = [
+      stability?.leaveOneOutMin,
+      stability?.leaveOneOutMax,
+      stability?.bootstrapLow,
+      stability?.bootstrapHigh,
+    ];
+    if (!stability || fields.some((field) => typeof field !== "number"))
+      return "";
     return ` Stability: leave-one-out ${stability.leaveOneOutMin}-${stability.leaveOneOutMax}, bootstrap 95% ${stability.bootstrapLow}-${stability.bootstrapHigh}.`;
   };
 

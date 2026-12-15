@@ -8,14 +8,14 @@ The calibration set is 24 repositories from four organisations (`qubitquilt` 18,
 
 The set is stratified by language and layout class. The class is read off each repository model by `classifyRepository` in `packages/discover`, never assigned by hand, and the threshold distribution is reported per class before the classes are pooled:
 
-| Class                       | Repositories         | Organisations                                   |
-| --------------------------- | -------------------- | ----------------------------------------------- |
-| `typescript-monorepo`       | 8                    | qubitquilt, michaelruelas                       |
-| `typescript-single-package` | 11                   | qubitquilt, michaelruelas, Crosstalk-Solutions  |
-| `go-monorepo`               | 1 (SupaControl)      | qubitquilt                                      |
-| `docs-site`                 | 1 (kubernetes-skill) | LukasNiessen                                    |
-| `docs-only`                 | 1 (i-have-adhd)      | michaelruelas                                   |
-| `shell`                     | 2                    | qubitquilt (runpacks), michaelruelas (dotfiles) |
+| Class                       | Repositories         | Organisations                                      |
+| --------------------------- | -------------------- | -------------------------------------------------- |
+| `typescript-monorepo`       | 8                    | qubitquilt, michaelruelas                          |
+| `typescript-single-package` | 11                   | qubitquilt, michaelruelas, Crosstalk-Solutions     |
+| `go-monorepo`               | 1 (SupaControl)      | qubitquilt                                         |
+| `docs-site`                 | 1 (kubernetes-skill) | LukasNiessen                                       |
+| `docs-only`                 | 2                    | qubitquilt (runpacks), michaelruelas (i-have-adhd) |
+| `shell`                     | 1 (dotfiles)         | michaelruelas                                      |
 
 The set is still not a random sample of software. TypeScript dominates it, four of the six classes hold one or two repositories, and several repositories carry so few path claims that a per-1000 rate moves in coarse steps. The widening removes the single-organisation bias; it does not make the set representative, and the limitation below says what remains.
 
@@ -41,10 +41,10 @@ These are the values in `evals/thresholds.json`, with the provenance string the 
 
 | Threshold             | Value | Stability (leave-one-out / bootstrap 95%) | Provenance                                                                                                                                                                   |
 | --------------------- | ----- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pathMissingPer1k`    | 200   | 200-200 / 133-500                         | p75 of the measured distribution across the multi-org-24 calibration set (2026-12-15)                                                                                        |
-| `pathAmbiguousPer1k`  | 114   | 102-114 / 77-383                          | p75 of the measured distribution across the multi-org-24 calibration set (2026-12-15)                                                                                        |
-| `entryMinLines`       | 15    | not a percentile                          | measured agent entry sizes across the multi-org-24 calibration set: median 122 lines, largest 301 across 12 agent entry files; bounds retained from the original calibration |
-| `entryMaxLines`       | 300   | not a percentile                          | measured agent entry sizes across the multi-org-24 calibration set: median 122 lines, largest 301 across 12 agent entry files; bounds retained from the original calibration |
+| `pathMissingPer1k`    | 200   | 200-200 / 133-483                         | p75 of the measured distribution across the multi-org-24 calibration set (2026-12-15)                                                                                        |
+| `pathAmbiguousPer1k`  | 114   | 102-114 / 77-286                          | p75 of the measured distribution across the multi-org-24 calibration set (2026-12-15)                                                                                        |
+| `entryMinLines`       | 15    | not a percentile                          | measured agent entry sizes across the multi-org-24 calibration set: median 136 lines, largest 301 across 12 agent entry files; bounds retained from the original calibration |
+| `entryMaxLines`       | 300   | not a percentile                          | measured agent entry sizes across the multi-org-24 calibration set: median 136 lines, largest 301 across 12 agent entry files; bounds retained from the original calibration |
 | `entryDuplicateRatio` | 0.9   | not a percentile                          | overlap coefficient; SupaControl CLAUDE.md and GEMINI.md measured at 99.3 percent identical in the original calibration (2026-12-03), both still in the multi-org-24 set     |
 | `envBlockerPercent`   | 50    | not a percentile                          | policy: an undocumented majority of configuration makes setup impossible                                                                                                     |
 
@@ -54,7 +54,9 @@ The two rate thresholds were first derived on 2026-12-03 over 18 `qubitquilt` re
 
 The percentile is the value at the rank `floor(0.75 * n)`, one-based, so the threshold is always a value that was measured. With twenty-four repositories the rank is the eighteenth, and the threshold is the eighteenth smallest value in the set.
 
-Read the stability ranges before quoting a threshold. `pathMissingPer1k` at 200 does not move under any single removal (leave-one-out 200-200), but its bootstrap interval runs 133-500: resampled sets regularly derive a materially different line. `pathAmbiguousPer1k` at 114 moves to 102 when one repository leaves, with a bootstrap interval of 77-383. Both thresholds are one measured distribution apart from looking different, which is what a sample of 24 with several tiny claim counts buys.
+Read the stability ranges before quoting a threshold. `pathMissingPer1k` at 200 does not move under any single removal (leave-one-out 200-200), but its bootstrap interval runs 133-483: resampled sets regularly derive a materially different line. `pathAmbiguousPer1k` at 114 moves to 102 when one repository leaves, with a bootstrap interval of 77-286. Both thresholds are one measured distribution apart from looking different, which is what a sample of 24 with several tiny claim counts buys.
+
+One transparency note on the entry bounds: the largest measured agent entry file, SupaControl's `CLAUDE.md` at 301 lines, sits one line past the retained maximum of 300, so that repository fails `entry-size` by a line under thresholds calibrated partly on it. The bound is not chased upward to absorb it (see the re-derivation rule). The check also examines `README.md` and `CONTRIBUTING.md`, whose sizes were not the measured set for the bound: SupaControl's are 616 and 1029 lines and fail it too. That is the check working as written, recorded here so the retained bound is never mistaken for a description of every root document in the set.
 
 The CLI reads this file through `loadThresholds` in `packages/cli/src/thresholds.ts`, which merges the file over the built-in defaults from `defaultThresholds()` in `packages/core/src/score.ts`. The built-in defaults are generated from the same calibration output into `packages/core/src/threshold-defaults.ts` by `pnpm calibrate --write`, which rewrites both files together, and a test asserts they agree, provenance strings included. When `evals/thresholds.json` is missing the scan falls back to those defaults, and the scorecard says so (`thresholdSource: "built-in-defaults"`, named in the Markdown calibration block). There is no second calibration hiding in the fallback.
 
@@ -198,8 +200,19 @@ coverage, and no trips. The derived thresholds therefore stay at the
 ceiling: 1, 1, and 0. They are no longer a perfection bar read off three
 runs on one repository, but the measured distribution so far is genuinely
 perfect, and a threshold below the measured distribution would be a policy
-choice wearing a measurement's clothes. The first imperfect run moves
-them, and the provenance string in `evals/thresholds.json` says so.
+choice wearing a measurement's clothes.
+
+Two properties of the pooling are worth stating because they decide when
+the ceiling breaks. The pool is runs, not repositories: the three boop
+pilots are three of the five observations, so boop weighs three times the
+others, and committing a rerun of the same repository and model weighs it
+again. And at five runs the p75 rank is the third value, so one imperfect
+run (even two) is absorbed and the coverage and success thresholds stay at
+1; it takes three imperfect runs in five before the p75 drops. Only the
+trip maximum moves on the first imperfect run. Excluded files (a suite
+file beside its report, a run with unverified outcomes, an unreadable
+report) are counted and named by `pnpm calibrate` on every run, so the
+pool cannot shrink silently.
 
 ## What the calibration run found
 
@@ -241,7 +254,7 @@ The widened set removes the single-organisation bias and keeps three others.
 
 **One pooled threshold set does not describe every class.** Measured on 2026-12-15, the per-class 75th percentile for missing paths is 483 per 1000 for `typescript-monorepo` (8 repositories) against 158 for `typescript-single-package` (11), with the pooled line at 200. The pooled threshold therefore sits inside the single-package class's typical range and well below the monorepo class's: a monorepo fails `path-missing-rate` at a rate a single-package repository passes with. The pooled line is kept, because the alternative on eight and eleven observations is two thresholds fitted to samples too small to trust, but it is a compromise across classes, not a description of each. The ambiguous-path rates are closer (156 monorepo, 77 single-package, 114 pooled) and carry the same caveat in weaker form.
 
-**Several classes are single repositories.** `go-monorepo`, `docs-site`, and `docs-only` hold one repository each, and `shell` holds two. Their per-class percentiles are single values, reported so the pooling is visible, not because one repository defines a class.
+**Several classes are single repositories.** `go-monorepo`, `docs-site`, and `shell` hold one repository each, and `docs-only` holds two. Their per-class percentiles are single values (or two), reported so the pooling is visible, not because one repository defines a class.
 
 **Small claim counts make coarse rates.** A repository with three path claims reports a missing rate of 0, 333, or 667 per 1000 and nothing between. Several calibration repositories sit in that range, and they pull the percentile in steps. The bootstrap intervals in the thresholds table are wide for exactly this reason.
 

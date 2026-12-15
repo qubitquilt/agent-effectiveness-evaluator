@@ -85,6 +85,18 @@ describe("renderMarkdown calibration block", () => {
     expect(markdown).not.toContain("fell back to the built-in defaults");
   });
 
+  it("renders no stability text for a partial stability record", () => {
+    const markdown = renderMarkdown(
+      scorecard({
+        stability: {
+          pathMissingPer1k: { leaveOneOutMin: 100 },
+        } as unknown as Scorecard["thresholds"]["stability"],
+      }),
+    );
+    expect(markdown).not.toContain("undefined");
+    expect(markdown).not.toContain("Stability:");
+  });
+
   it("publishes the stability ranges beside the thresholds", () => {
     const markdown = renderMarkdown(
       scorecard({

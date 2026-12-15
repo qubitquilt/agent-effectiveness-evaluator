@@ -7,6 +7,8 @@
  * so the fallback values and the shipped calibration output cannot drift
  * apart. A test asserts the two files agree, provenance strings included.
  */
+import type { ThresholdStability } from "./types.js";
+
 export const DEFAULT_THRESHOLD_VALUES = {
   pathMissingPer1k: 200,
   pathAmbiguousPer1k: 114,
@@ -27,15 +29,30 @@ export const DEFAULT_THRESHOLD_PROVENANCE: Record<string, string> = {
   pathAmbiguousPer1k:
     "p75 of the measured distribution across the multi-org-24 calibration set (24 repositories: Crosstalk-Solutions 1, LukasNiessen 1, michaelruelas 4, qubitquilt 18; measured 2026-12-15)",
   entryLines:
-    "measured agent entry sizes across the multi-org-24 calibration set (24 repositories: Crosstalk-Solutions 1, LukasNiessen 1, michaelruelas 4, qubitquilt 18; measured 2026-12-15): median 122 lines, largest 301 across 12 agent entry files; bounds 15-300 retained from the original calibration",
+    "measured agent entry sizes across the multi-org-24 calibration set (24 repositories: Crosstalk-Solutions 1, LukasNiessen 1, michaelruelas 4, qubitquilt 18; measured 2026-12-15): median 136 lines, largest 301 across 12 agent entry files; bounds 15-300 retained from the original calibration",
   entryDuplicateRatio:
     "overlap coefficient; SupaControl CLAUDE.md and GEMINI.md measured at 99.3 percent identical in the original calibration (2026-12-03); the pair is still in the multi-org-24 calibration set (24 repositories: Crosstalk-Solutions 1, LukasNiessen 1, michaelruelas 4, qubitquilt 18; measured 2026-12-15)",
   envBlockerPercent:
     "policy: an undocumented majority of configuration makes setup impossible; unchanged across the multi-org-24 calibration set (24 repositories: Crosstalk-Solutions 1, LukasNiessen 1, michaelruelas 4, qubitquilt 18; measured 2026-12-15)",
   probeCoverageMin:
-    "p75 of the measured surface coverage across 5 probe runs on 3 repositories (boop, openchamber, palletsmith, measured 2026-12-15); every run measured full success and coverage with no trips, so the thresholds stay at the ceiling until a run measures less",
+    "p75 of the measured surface coverage across 5 probe runs on 3 repositories (boop, openchamber, palletsmith, measured 2026-12-15); every run measured full success and coverage with no trips, so the p75s sit at the ceiling (at this run count the percentile rank absorbs imperfect runs; only the trip maximum moves on the first one)",
   probeSuccessMin:
-    "p75 of the measured full-arm success rate across 5 probe runs on 3 repositories (boop, openchamber, palletsmith, measured 2026-12-15); every run measured full success and coverage with no trips, so the thresholds stay at the ceiling until a run measures less; the percentile moves as the run set grows",
+    "p75 of the measured full-arm success rate across 5 probe runs on 3 repositories (boop, openchamber, palletsmith, measured 2026-12-15); every run measured full success and coverage with no trips, so the p75s sit at the ceiling (at this run count the percentile rank absorbs imperfect runs; only the trip maximum moves on the first one); the percentile moves as the run set grows",
   probeTripMax:
-    "the maximum trip rate observed across 5 probe runs on 3 repositories (boop, openchamber, palletsmith, measured 2026-12-15); every run measured full success and coverage with no trips, so the thresholds stay at the ceiling until a run measures less",
+    "the maximum trip rate observed across 5 probe runs on 3 repositories (boop, openchamber, palletsmith, measured 2026-12-15); every run measured full success and coverage with no trips, so the p75s sit at the ceiling (at this run count the percentile rank absorbs imperfect runs; only the trip maximum moves on the first one)",
+};
+
+export const DEFAULT_THRESHOLD_STABILITY: Record<string, ThresholdStability> = {
+  pathMissingPer1k: {
+    leaveOneOutMin: 200,
+    leaveOneOutMax: 200,
+    bootstrapLow: 133,
+    bootstrapHigh: 483,
+  },
+  pathAmbiguousPer1k: {
+    leaveOneOutMin: 102,
+    leaveOneOutMax: 114,
+    bootstrapLow: 77,
+    bootstrapHigh: 286,
+  },
 };

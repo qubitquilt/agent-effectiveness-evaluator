@@ -34,12 +34,24 @@ describe("percentile", () => {
 
 describe("percentile stability", () => {
   it("brackets the pooled percentile under leave-one-out", () => {
-    // Twenty-four observations, p75 rank 18.
+    // Twenty-four observations, p75 rank 18. Removing any one observation
+    // leaves 23, whose p75 rank is 17: the derived threshold is 17 or 18.
     const values = Array.from({ length: 24 }, (_, index) => index + 1);
     expect(percentile(values, 75)).toBe(18);
-    const range = leaveOneOutRange(values, 75);
-    expect(range.min).toBeLessThanOrEqual(18);
-    expect(range.max).toBeGreaterThanOrEqual(18);
+    expect(leaveOneOutRange(values, 75)).toEqual({ min: 17, max: 18 });
+  });
+
+  it("pins the seeded bootstrap interval exactly", () => {
+    // The seed and iteration count are part of the measurement: a change to
+    // either re-derives different bounds and must show up here.
+    expect(bootstrapRange([3, 9, 27, 41, 55, 80, 120, 320], 75)).toEqual({
+      low: 27,
+      high: 320,
+    });
+    expect(leaveOneOutRange([3, 9, 27, 41, 55, 80, 120, 320], 75)).toEqual({
+      min: 55,
+      max: 80,
+    });
   });
 
   it("is a single point when every observation agrees", () => {
@@ -87,8 +99,17 @@ describe("measureProbeThresholds", () => {
       path.join(evalsRoot, "pilots"),
       path.join(evalsRoot, "probe-runs"),
     ]);
-    expect(measurement.repositories.length).toBeGreaterThanOrEqual(2);
-    expect(measurement.observations.length).toBeGreaterThanOrEqual(2);
+    expect(measurement.repositories).toEqual([
+      "boop",
+      "openchamber",
+      "palletsmith",
+    ]);
+    expect(measurement.observations).toHaveLength(5);
+    // The suite file written beside its report is excluded by schema, by
+    // name, so a dropped or renamed report cannot vanish from the pool.
+    expect(measurement.excluded).toHaveLength(1);
+    expect(measurement.excluded[0]?.file).toContain("palletsmith-suite.json");
+    expect(measurement.excluded[0]?.reason).toContain("aee-probes/v1");
     for (const observation of measurement.observations) {
       expect(observation.successRate).toBeGreaterThanOrEqual(0);
       expect(observation.successRate).toBeLessThanOrEqual(1);
