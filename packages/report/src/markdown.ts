@@ -207,5 +207,29 @@ export function renderMarkdown(scorecard: Scorecard): string {
     );
   }
 
+  const claim = scorecard.calibration.claimEvidence;
+  if (claim) {
+    out.push("\n## Claim tier\n");
+    out.push(
+      line(
+        `The ${claim.answeredBy === "model" ? "decision model" : "deterministic baseline"} answered, chosen by the ${claim.routedBy}.`,
+      ),
+    );
+    out.push(
+      line(
+        claim.model
+          ? `${claim.contradicted} of the ${claim.claims} documented defaults are contradicted by the code. The model was ${claim.model}, and the decision cost $${claim.cost.toFixed(4)}.`
+          : `${claim.contradicted} of the ${claim.claims} documented defaults are contradicted by the code, at a cost of $${claim.cost.toFixed(4)}.`,
+      ),
+    );
+    if (claim.unsettled > 0) {
+      out.push(
+        line(
+          `${claim.unsettled} could not be settled: the code shows no single default for them.`,
+        ),
+      );
+    }
+  }
+
   return out.join("\n");
 }

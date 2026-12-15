@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { OpenCodeDriver } from "@aee/driver-opencode";
-import { buildModel } from "@aee/discover";
+import { buildModel, type RepoModel } from "@aee/discover";
 import { isContinuousIntegrationName } from "@aee/decisions";
 import { runPilot } from "@aee/pilot";
 import {
@@ -14,6 +14,7 @@ import {
   renderEvaluation,
 } from "./decide.js";
 import {
+  claimReport,
   evaluateClaims,
   renderClaimEvaluation,
   renderRepositoryClaims,
@@ -29,10 +30,13 @@ import {
 } from "@aee/probe";
 import {
   buildScorecard,
+  claimChecksFromReport,
   decisionChecksFromReport,
   probeChecksFromReport,
   recordEvidenceCalibration,
   renderMarkdown,
+  type ClaimEvidence,
+  type ClaimReportLike,
   type DecisionEvidence,
   type DecisionReportLike,
   type ProbeEvidence,
@@ -55,17 +59,18 @@ Usage:
   aee scan <repo> [--json <file>] [--md <file>]      Scan a repository and write a scorecard
   aee scan <repo> --decisions <file>                 Scan a repository with the decision tier merged in
   aee scan <repo> --probe <file>                     Scan a repository with the probe tier merged in
+  aee scan <repo> --claims <file>                    Scan a repository with the claim tier merged in
   aee report <report.json> [--md <file>]            Re-render a scorecard as Markdown
-  aee diff <repo> --baseline <file> [--probe <file>] [--decisions <file>]
+  aee diff <repo> --baseline <file> [--probe <file>] [--decisions <file>] [--claims <file>]
                                                      Compare a scan against a committed baseline
-  aee baseline <repo> --out <file> [--probe <file>] [--decisions <file>]
+  aee baseline <repo> --out <file> [--probe <file>] [--decisions <file>] [--claims <file>]
                                                      Write a baseline for CI to diff against
   aee probe <repo> [--suite <file>] [--model <id>]  Run a probe suite against an agent
   aee pilot <repo> [--suite <file>] [--model <id>]  Run a probe suite once per documentation arm
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
   aee decide <repo> [--json <file>]            Decide which configuration variables are required
   aee decide-eval --labels <file> --repo <name=path> Measure the decision model against the baseline
-  aee claims <repo>                            List the documented defaults and what the code says
+  aee claims <repo> [--json <file>] [--out <file>] List the documented defaults and what the code says, and write the claim artifact with --json
   aee claim-eval --labels <file> --repo <name=path> Measure the claim decision against the baseline
 
 Options:
@@ -77,6 +82,7 @@ Options:
   --suite <file>     A probe suite (default: the probes the repository can answer alone)
   --probe <file>     A probe report to merge into the scorecard
   --decisions <file> A decision report to merge into the scorecard
+  --claims <file>    A claim report to merge into the scorecard
   --labels <file>    A labelled decision set, used to choose who answers
   --model <id>       The model, in the provider/model form the agent expects
   --limit <n>        Stop after n probes
@@ -144,14 +150,20 @@ function scanRepository(
   toolRoot: string,
   probeEvidence?: ProbeEvidence | null,
   decisionEvidence?: DecisionEvidence | null,
+  claimEvidence?: ClaimEvidence | null,
+  prebuiltModel?: RepoModel | null,
 ) {
   const absolute = path.resolve(root);
-  const repo = buildModel(absolute);
+  // The evidence loaders need the same model the scan scores, so the caller
+  // builds it once and passes it in. Building it per loader meant three
+  // walks of the tree for one scan.
+  const repo = prebuiltModel ?? buildModel(absolute);
   const thresholds = loadThresholds(toolRoot);
   const analysis = runStaticAnalysis(repo, thresholds);
   const extraChecks = [
     ...(probeEvidence ? probeEvidence.checks : []),
     ...(decisionEvidence ? decisionEvidence.checks : []),
+    ...(claimEvidence ? claimEvidence.checks : []),
   ];
   const scorecard = buildScorecard({
     repo,
@@ -161,11 +173,18 @@ function scanRepository(
     calibrationSize: thresholds.calibrationSize,
     ...(extraChecks.length > 0 ? { extraChecks } : {}),
   });
-  return recordEvidenceCalibration(scorecard, probeEvidence, decisionEvidence);
+  return recordEvidenceCalibration(scorecard, {
+    probeEvidence,
+    decisionEvidence,
+    claimEvidence,
+  });
 }
 
 /** A supplied artifact flag whose file does not exist. */
 class MissingArtifactError extends Error {}
+
+/** An artifact the merge refused: wrong schema, wrong repository, bad shape. */
+class ArtifactRefusalError extends Error {}
 
 /**
  * Read a probe report and turn it into the checks it fills.
@@ -199,17 +218,56 @@ function probeEvidenceFrom(
  */
 function decisionEvidenceFrom(
   file: string | undefined,
-  root: string,
+  repoModel: RepoModel | null,
 ): DecisionEvidence | null {
   if (!file) return null;
   if (!fs.existsSync(file)) {
     throw new MissingArtifactError(`--decisions file not found: ${file}`);
   }
-  const repo = buildModel(path.resolve(root));
+  if (!repoModel) {
+    throw new Error("decision evidence needs the repository model");
+  }
   const report = JSON.parse(
     fs.readFileSync(file, "utf8"),
   ) as DecisionReportLike;
-  return decisionChecksFromReport(report, repo);
+  try {
+    return decisionChecksFromReport(report, repoModel);
+  } catch (error) {
+    throw new ArtifactRefusalError(
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
+/**
+ * Read a claim report and turn it into the check it fills.
+ *
+ * The artifact is read, not recomputed. Reading pins the measurement, so the
+ * same artifact merged twice gives the same check; the tradeoff is freshness.
+ * The baseline answers for free, so regenerate the artifact in the same run
+ * as the scan that consumes it rather than reusing one a code change has
+ * left stale. A report of another kind, or one about another repository, is
+ * refused by the check builder.
+ */
+function claimEvidenceFrom(
+  file: string | undefined,
+  repoModel: RepoModel | null,
+): ClaimEvidence | null {
+  if (!file) return null;
+  if (!fs.existsSync(file)) {
+    throw new MissingArtifactError(`--claims file not found: ${file}`);
+  }
+  if (!repoModel) {
+    throw new Error("claim evidence needs the repository model");
+  }
+  const report = JSON.parse(fs.readFileSync(file, "utf8")) as ClaimReportLike;
+  try {
+    return claimChecksFromReport(report, repoModel);
+  } catch (error) {
+    throw new ArtifactRefusalError(
+      error instanceof Error ? error.message : String(error),
+    );
+  }
 }
 
 /**
@@ -226,17 +284,35 @@ function evidenceFromValues(
 ): {
   probeEvidence: ProbeEvidence | null;
   decisionEvidence: DecisionEvidence | null;
+  claimEvidence: ClaimEvidence | null;
+  repoModel: RepoModel | null;
 } | null {
   try {
+    // The decision and claim merges read the repository model, and the scan
+    // that follows scores the same model. Build it once here, when either
+    // artifact needs it, and hand it to both the loaders and the scan.
+    const needsModel =
+      typeof values.decisions === "string" || typeof values.claims === "string";
+    const repoModel = needsModel ? buildModel(path.resolve(root)) : null;
     return {
       probeEvidence: probeEvidenceFrom(values, toolRoot),
       decisionEvidence: decisionEvidenceFrom(
         typeof values.decisions === "string" ? values.decisions : undefined,
-        root,
+        repoModel,
       ),
+      claimEvidence: claimEvidenceFrom(
+        typeof values.claims === "string" ? values.claims : undefined,
+        repoModel,
+      ),
+      repoModel,
     };
   } catch (error) {
-    if (!(error instanceof MissingArtifactError)) throw error;
+    if (
+      !(error instanceof MissingArtifactError) &&
+      !(error instanceof ArtifactRefusalError)
+    ) {
+      throw error;
+    }
     process.stderr.write(`${error.message}\n`);
     return null;
   }
@@ -253,12 +329,15 @@ function scan(
   }
   const evidence = evidenceFromValues(values, toolRoot, root);
   if (!evidence) return 1;
-  const { probeEvidence, decisionEvidence } = evidence;
+  const { probeEvidence, decisionEvidence, claimEvidence, repoModel } =
+    evidence;
   const scorecard = scanRepository(
     root,
     toolRoot,
     probeEvidence,
     decisionEvidence,
+    claimEvidence,
+    repoModel,
   );
   if (typeof values.json === "string") {
     fs.writeFileSync(values.json, `${JSON.stringify(scorecard, null, 2)}\n`);
@@ -303,12 +382,15 @@ function baseline(
   }
   const evidence = evidenceFromValues(values, toolRoot, root);
   if (!evidence) return 1;
-  const { probeEvidence, decisionEvidence } = evidence;
+  const { probeEvidence, decisionEvidence, claimEvidence, repoModel } =
+    evidence;
   const scorecard = scanRepository(
     root,
     toolRoot,
     probeEvidence,
     decisionEvidence,
+    claimEvidence,
+    repoModel,
   );
   const target =
     typeof values.out === "string"
@@ -325,8 +407,8 @@ function baseline(
 /**
  * Compare a scan against a committed baseline.
  *
- * The scan reads the same probe and decision artifacts the baseline was
- * built from, and the comparison is refused when the evidence sets differ:
+ * The scan reads the same probe, decision and claim artifacts the baseline
+ * was built from, and the comparison is refused when the evidence sets differ:
  * a score computed from different evidence reports a measurement change as
  * if the repository had changed.
  */
@@ -349,12 +431,15 @@ function diff(
   }
   const evidence = evidenceFromValues(values, toolRoot, root);
   if (!evidence) return 1;
-  const { probeEvidence, decisionEvidence } = evidence;
+  const { probeEvidence, decisionEvidence, claimEvidence, repoModel } =
+    evidence;
   const current = scanRepository(
     root,
     toolRoot,
     probeEvidence,
     decisionEvidence,
+    claimEvidence,
+    repoModel,
   );
   const previous = JSON.parse(
     fs.readFileSync(baselineFile, "utf8"),
@@ -985,6 +1070,10 @@ async function decideCommand(
 
 /**
  * List the documented defaults of a repository and what the code says.
+ *
+ * With `--json <file>` the claim artifact is written beside the Markdown
+ * report, for `aee scan --claims` to merge. The baseline answers every
+ * verdict, so no model and no key are needed.
  */
 async function claimsCommand(
   root: string,
@@ -1000,6 +1089,13 @@ async function claimsCommand(
   const out = typeof values.out === "string" ? values.out : "aee-claims.md";
   fs.writeFileSync(out, markdown);
   process.stdout.write(`${markdown}report: ${out}\n`);
+  if (typeof values.json === "string") {
+    fs.writeFileSync(
+      values.json,
+      `${JSON.stringify(claimReport(repo, claims), null, 2)}\n`,
+    );
+    process.stdout.write(`claims: ${values.json}\n`);
+  }
   return 0;
 }
 

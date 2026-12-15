@@ -106,6 +106,17 @@ describe("decisionChecksFromReport", () => {
     );
   });
 
+  it("refuses a claim report, naming both schemas", () => {
+    expect(() =>
+      decisionChecksFromReport(
+        report({ schema: "aee-claims/v1" }),
+        repo("nothing here"),
+      ),
+    ).toThrow(
+      'expected a decision report with schema "aee-decisions/v1", got "aee-claims/v1"',
+    );
+  });
+
   it("refuses a null report with the schema message, not a TypeError", () => {
     expect(() =>
       decisionChecksFromReport(

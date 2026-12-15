@@ -136,6 +136,18 @@ runner's own configuration holds 3.
 `aee claims <repo>` lists every documented default and what the code says
 beside it. It needs no model and no key.
 
+With `--json <file>` it also writes the claim artifact, under its own schema
+(`aee-claims/v1`), answered by the baseline. `aee scan --claims <file>` merges
+that artifact into the scorecard as the `env-defaults-accurate` check in the
+accuracy pillar, band `repo`: every documented default the code contradicts
+is a finding, one or twenty, and each finding names the document line that
+makes the claim and the code line holding the real value. The artifact is
+separate from the config-requirement report by design. Passing one kind of
+artifact to the other flag is refused, naming the expected schema and the
+schema supplied. The scan reads the artifact rather than recomputing it, so
+generate it in the same run as the scan that consumes it: a default changed
+in the code afterwards leaves the findings citing the old value and line.
+
 ## The grammar
 
 The grammar looks for a documented default of a configuration variable, and

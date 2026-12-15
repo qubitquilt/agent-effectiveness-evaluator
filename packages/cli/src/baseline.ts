@@ -4,9 +4,10 @@ import type { CheckId, PillarId, Scorecard } from "@aee/core";
  * The evidence a scan was built from, as a baseline records it.
  *
  * A score is a statement about a measurement, not only about a repository:
- * the same repository scores differently with and without the probe and
- * decision tiers merged in. Recording what produced the number is what lets
- * a later `diff` tell a repository change from a measurement change.
+ * the same repository scores differently with and without the probe,
+ * decision and claim tiers merged in. Recording what produced the number is
+ * what lets a later `diff` tell a repository change from a measurement
+ * change.
  *
  * Only the identity of each artifact is recorded, not its results. The probe
  * results (success rate, coverage) and the decision verdicts are the
@@ -21,6 +22,16 @@ export interface BaselineEvidence {
     repeats: number;
   } | null;
   decisions: {
+    model: string;
+    answeredBy: "model" | "baseline";
+    routedBy: "labelled set" | "default";
+  } | null;
+  /**
+   * The claim evidence, when recorded. Optional because baselines written
+   * before the claim tier merged carry no field for it and read back as
+   * built with none.
+   */
+  claims?: {
     model: string;
     answeredBy: "model" | "baseline";
     routedBy: "labelled set" | "default";
@@ -60,6 +71,7 @@ export function evidenceOf(
 ): BaselineEvidence {
   const probe = calibration.probeEvidence;
   const decisions = calibration.decisionEvidence;
+  const claims = calibration.claimEvidence;
   return {
     probe: probe
       ? { models: [...probe.models].sort(), repeats: probe.repeats }
@@ -71,6 +83,13 @@ export function evidenceOf(
           routedBy: decisions.routedBy,
         }
       : null,
+    claims: claims
+      ? {
+          model: claims.model,
+          answeredBy: claims.answeredBy,
+          routedBy: claims.routedBy,
+        }
+      : null,
   };
 }
 
@@ -79,14 +98,14 @@ export function evidenceOf(
  * was recorded.
  *
  * `aee-baseline/v1` gained the `evidence` field without a schema change, so
- * a file with no field is read as built with no probe and no decision
+ * a file with no field is read as built with no probe, decision or claim
  * evidence, which is how every pre-existing baseline was diffed. Regenerating
  * such a baseline records the evidence it was built from.
  */
 export function normalizeEvidence(
   evidence: BaselineEvidence | undefined | null,
 ): BaselineEvidence {
-  if (!evidence) return { probe: null, decisions: null };
+  if (!evidence) return { probe: null, decisions: null, claims: null };
   return {
     probe: evidence.probe
       ? {
@@ -95,6 +114,7 @@ export function normalizeEvidence(
         }
       : null,
     decisions: evidence.decisions ? { ...evidence.decisions } : null,
+    claims: evidence.claims ? { ...evidence.claims } : null,
   };
 }
 
@@ -108,6 +128,53 @@ function decisionsDescription(
 ): string {
   if (!decisions) return "no decision report";
   return `a decision report (model: ${decisions.model}; answered by: ${decisions.answeredBy}; routed by: ${decisions.routedBy})`;
+}
+
+/**
+ * What differs between two routed evidence identities, model aside.
+ *
+ * The decision and claim tiers carry the same identity (model, answerer,
+ * routing), so the comparison is written once. An empty model prints as
+ * `(none)` in both: the baseline that answered by default asked no model,
+ * and a blank in the message reads as a missing word.
+ */
+function routedDifferences(
+  kind: "decision" | "claim",
+  baseline: {
+    model: string;
+    answeredBy: "model" | "baseline";
+    routedBy: "labelled set" | "default";
+  },
+  current: {
+    model: string;
+    answeredBy: "model" | "baseline";
+    routedBy: "labelled set" | "default";
+  },
+): string[] {
+  const differences: string[] = [];
+  if (baseline.model !== current.model) {
+    differences.push(
+      `${kind} evidence differs: the baseline was built with model ${baseline.model || "(none)"} but this scan used ${current.model || "(none)"}; the ${kind} model is part of the measurement`,
+    );
+  }
+  if (baseline.answeredBy !== current.answeredBy) {
+    differences.push(
+      `${kind} evidence differs: the baseline was answered by the ${baseline.answeredBy} but this scan was answered by the ${current.answeredBy}`,
+    );
+  }
+  if (baseline.routedBy !== current.routedBy) {
+    differences.push(
+      `${kind} evidence differs: the baseline answerer was routed by the ${baseline.routedBy} but this scan's was routed by the ${current.routedBy}`,
+    );
+  }
+  return differences;
+}
+
+function claimsDescription(claims: BaselineEvidence["claims"]): string {
+  if (!claims) return "no claim report";
+  return claims.model
+    ? `a claim report (model: ${claims.model}; answered by: ${claims.answeredBy}; routed by: ${claims.routedBy})`
+    : `a claim report (answered by: ${claims.answeredBy}; routed by: ${claims.routedBy})`;
 }
 
 /**
@@ -156,21 +223,25 @@ export function evidenceDifferences(
       `decision evidence differs: the baseline was built with no decision report but this scan has ${decisionsDescription(current.decisions)}; drop --decisions, or regenerate the baseline`,
     );
   } else if (baseline.decisions && current.decisions) {
-    if (baseline.decisions.model !== current.decisions.model) {
-      differences.push(
-        `decision evidence differs: the baseline was built with model ${baseline.decisions.model} but this scan used ${current.decisions.model}; the decision model is part of the measurement`,
-      );
-    }
-    if (baseline.decisions.answeredBy !== current.decisions.answeredBy) {
-      differences.push(
-        `decision evidence differs: the baseline was answered by the ${baseline.decisions.answeredBy} but this scan was answered by the ${current.decisions.answeredBy}`,
-      );
-    }
-    if (baseline.decisions.routedBy !== current.decisions.routedBy) {
-      differences.push(
-        `decision evidence differs: the baseline answerer was routed by the ${baseline.decisions.routedBy} but this scan's was routed by the ${current.decisions.routedBy}`,
-      );
-    }
+    differences.push(
+      ...routedDifferences("decision", baseline.decisions, current.decisions),
+    );
+  }
+
+  const baselineClaims = baseline.claims ?? null;
+  const currentClaims = current.claims ?? null;
+  if (baselineClaims && !currentClaims) {
+    differences.push(
+      `claim evidence differs: the baseline was built with ${claimsDescription(baselineClaims)} but this scan has none; pass the same --claims <file> to diff, or regenerate the baseline`,
+    );
+  } else if (!baselineClaims && currentClaims) {
+    differences.push(
+      `claim evidence differs: the baseline was built with no claim report but this scan has ${claimsDescription(currentClaims)}; drop --claims, or regenerate the baseline`,
+    );
+  } else if (baselineClaims && currentClaims) {
+    differences.push(
+      ...routedDifferences("claim", baselineClaims, currentClaims),
+    );
   }
 
   return differences;

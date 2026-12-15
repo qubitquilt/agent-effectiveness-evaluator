@@ -4,11 +4,13 @@ import { buildModel, type RepoModel } from "@aee/discover";
 import { extractClaims, type DocClaim } from "@aee/static";
 import {
   baselineClaimVerdicts,
+  codeValueForClaim,
   decideClaims,
   measure,
   route,
   OpenRouterDecisionClient,
   type ClaimCase,
+  type ClaimReport,
   type LabelledCase,
   type Measurement,
 } from "@aee/decisions";
@@ -71,6 +73,54 @@ export function claimCases(repo: RepoModel): ClaimCase[] {
 /** Every claim a repository's documents make, one per distinct fact. */
 export function repositoryClaims(repo: RepoModel): ClaimCase[] {
   return claimCases(repo);
+}
+
+/**
+ * The claim artifact for a repository, answered by the deterministic
+ * baseline.
+ *
+ * The claim truth decision was measured and the model lost it
+ * (`docs/claim-truth.md`), so the baseline answers and the repository costs
+ * nothing: no model is asked, and the artifact says so. `model` is empty
+ * because no model was asked, and `routedBy` is "default" because no router
+ * ran in this invocation. A claim is contradicted when the probability that
+ * the code agrees falls below one half, which is the baseline's answer for
+ * a value the code uses instead of the documented one. The published code
+ * value is the baseline's own selection (`codeValueForClaim`): the matching
+ * resolved value, or the single distinct one, and null when the verdict is
+ * unsettled, so `codeValue` can never contradict `contradicted`.
+ */
+export function claimReport(repo: RepoModel, cases: ClaimCase[]): ClaimReport {
+  const baselines = baselineClaimVerdicts(cases);
+  return {
+    schema: "aee-claims/v1",
+    repo: repo.name,
+    decision: "claim-truth",
+    model: "",
+    answeredBy: "baseline",
+    routedBy: "default",
+    claims: cases.length,
+    cost: 0,
+    verdicts: cases.map((claim, index) => {
+      const baseline = baselines[index] ?? { probability: 0.5, reason: "" };
+      const code = codeValueForClaim(claim);
+      return {
+        id: claim.id,
+        variable: claim.variable,
+        documentedValue: claim.value,
+        codeValue: code?.value ?? null,
+        contradicted: baseline.probability < 0.5,
+        probability: baseline.probability,
+        reason: baseline.reason,
+        file: claim.file,
+        line: claim.line,
+        codeFile: code?.file ?? null,
+        codeLine: code?.line ?? null,
+        baselineProbability: baseline.probability,
+        baselineReason: baseline.reason,
+      };
+    }),
+  };
 }
 
 /**
@@ -251,12 +301,10 @@ export function renderRepositoryClaims(
   lines.push("| Variable | Documented | The code | Agrees |");
   lines.push("| --- | --- | --- | --- |");
   for (const claim of cases) {
-    const fallback = claim.fallbacks.find((entry) => entry.value !== null);
-    const code = fallback
-      ? `${fallback.value} (${fallback.file}:${fallback.line})`
-      : claim.defaultConstant
-        ? `${claim.defaultConstant.value} (${claim.defaultConstant.file}:${claim.defaultConstant.line})`
-        : "no visible default";
+    const answer = codeValueForClaim(claim);
+    const code = answer
+      ? `${answer.value} (${answer.file}:${answer.line})`
+      : "no single visible default";
     lines.push(
       `| \`${claim.variable}\` | ${claim.value} | ${code} | ${claim.file}:${claim.line} |`,
     );

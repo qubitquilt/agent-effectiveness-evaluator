@@ -1,0 +1,36 @@
+{
+  "expectedChecks": {
+    "entry-present": "pass",
+    "agent-entry-file": "pass",
+    "entry-size": "pass",
+    "entry-duplication": "n/a",
+    "entry-reachability": "pass",
+    "link-integrity-always": "pass",
+    "link-anchor-always": "pass",
+    "path-missing-always": "pass",
+    "command-claim-always": "pass",
+    "env-documented": "pass",
+    "env-defaults-accurate": "fail",
+    "setup-commands-resolve": "pass",
+    "build-test-targets": "pass",
+    "lint-command-declared": "pass",
+    "service-documented": "n/a",
+    "surface-documented": "n/a",
+    "assumption-register": "pass"
+  },
+  "expectedFindings": [
+    {
+      "check": "env-defaults-accurate",
+      "file": "AGENTS.md",
+      "evidence": "the code falls back to 3"
+    }
+  ],
+  "forbiddenFindings": [
+    {
+      "check": "env-defaults-accurate",
+      "file": "AGENTS.md",
+      "evidence": "the code falls back to 30 (src/index.ts:2)"
+    }
+  ],
+  "expectedScore": 94
+}

@@ -4,9 +4,12 @@ import type { CheckId, Scorecard, ThresholdSet } from "@aee/core";
 import { buildModel, type RepoModel } from "@aee/discover";
 import {
   buildScorecard,
+  claimChecksFromReport,
   decisionChecksFromReport,
   probeChecksFromReport,
   recordEvidenceCalibration,
+  type ClaimEvidence,
+  type ClaimReportLike,
   type DecisionEvidence,
   type DecisionReportLike,
   type ProbeEvidence,
@@ -28,7 +31,7 @@ export interface FixtureGold {
   /**
    * Substring the merged-evidence refusal must contain.
    *
-   * Set only on refusal fixtures: a decision report about another
+   * Set only on refusal fixtures: a decision or claim report about another
    * repository, or an artifact of the wrong schema. The fixture passes when
    * the merge refuses with that message and fails when it does not refuse.
    */
@@ -135,6 +138,27 @@ function decisionEvidenceOf(
   );
 }
 
+/**
+ * The claim evidence a fixture carries, merged the way the CLI merges it.
+ *
+ * A fixture directory may hold a `claims.json` claim report next to its
+ * `gold.json`. The harness turns it into the `env-defaults-accurate` check
+ * with `claimChecksFromReport`, the same function
+ * `aee scan --claims` uses. A report about another repository, or one
+ * with the wrong schema, is refused there and surfaces here as an error.
+ */
+function claimEvidenceOf(
+  fixtureDir: string,
+  repo: RepoModel,
+): ClaimEvidence | null {
+  const file = path.join(fixtureDir, "claims.json");
+  if (!fs.existsSync(file)) return null;
+  return claimChecksFromReport(
+    JSON.parse(fs.readFileSync(file, "utf8")) as ClaimReportLike,
+    repo,
+  );
+}
+
 function sameFinding(a: ExpectedFinding, b: ExpectedFinding): boolean {
   return (
     a.check === b.check &&
@@ -162,9 +186,11 @@ export function evaluateFixture(
   // stack instead of being misreported as a merge failure.
   let probeEvidence: ProbeEvidence | null;
   let decisionEvidence: DecisionEvidence | null;
+  let claimEvidence: ClaimEvidence | null;
   try {
     probeEvidence = probeEvidenceOf(fixtureDir);
     decisionEvidence = decisionEvidenceOf(fixtureDir, repo);
+    claimEvidence = claimEvidenceOf(fixtureDir, repo);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (gold.expectedError !== undefined) {
@@ -227,6 +253,7 @@ export function evaluateFixture(
   const extraChecks = [
     ...(probeEvidence ? probeEvidence.checks : []),
     ...(decisionEvidence ? decisionEvidence.checks : []),
+    ...(claimEvidence ? claimEvidence.checks : []),
   ];
   const scorecard: Scorecard = recordEvidenceCalibration(
     buildScorecard({
@@ -237,8 +264,7 @@ export function evaluateFixture(
       calibrationSize: 1,
       ...(extraChecks.length > 0 ? { extraChecks } : {}),
     }),
-    probeEvidence,
-    decisionEvidence,
+    { probeEvidence, decisionEvidence, claimEvidence },
   );
 
   if (gold.expectedError !== undefined) {

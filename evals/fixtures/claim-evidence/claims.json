@@ -1,0 +1,57 @@
+{
+  "schema": "aee-claims/v1",
+  "repo": "repo",
+  "decision": "claim-truth",
+  "model": "",
+  "answeredBy": "baseline",
+  "routedBy": "default",
+  "claims": 3,
+  "cost": 0,
+  "verdicts": [
+    {
+      "id": "AGENTS.md:8:SERVICE_RETRIES",
+      "variable": "SERVICE_RETRIES",
+      "documentedValue": "3",
+      "codeValue": "3",
+      "contradicted": false,
+      "probability": 0.95,
+      "reason": "the code falls back to 3 (src/index.ts:1)",
+      "file": "AGENTS.md",
+      "line": 8,
+      "codeFile": "src/index.ts",
+      "codeLine": 1,
+      "baselineProbability": 0.95,
+      "baselineReason": "the code falls back to 3 (src/index.ts:1)"
+    },
+    {
+      "id": "AGENTS.md:9:SERVICE_TIMEOUT",
+      "variable": "SERVICE_TIMEOUT",
+      "documentedValue": "30",
+      "codeValue": "30",
+      "contradicted": false,
+      "probability": 0.95,
+      "reason": "the code falls back to 30 (src/index.ts:2)",
+      "file": "AGENTS.md",
+      "line": 9,
+      "codeFile": "src/index.ts",
+      "codeLine": 2,
+      "baselineProbability": 0.95,
+      "baselineReason": "the code falls back to 30 (src/index.ts:2)"
+    },
+    {
+      "id": "AGENTS.md:10:GHOST_DEFAULT",
+      "variable": "GHOST_DEFAULT",
+      "documentedValue": "5",
+      "codeValue": null,
+      "contradicted": true,
+      "probability": 0.05,
+      "reason": "the code does not read the variable",
+      "file": "AGENTS.md",
+      "line": 10,
+      "codeFile": null,
+      "codeLine": null,
+      "baselineProbability": 0.05,
+      "baselineReason": "the code does not read the variable"
+    }
+  ]
+}
