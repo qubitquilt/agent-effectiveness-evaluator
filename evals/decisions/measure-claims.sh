@@ -11,8 +11,8 @@
 #   OPENROUTER_API_KEY=... evals/decisions/measure-claims.sh
 #
 # Each split is measured three times, because a single run of a decision
-# model on forty cases carries a spread. The reports are written next to this
-# script, and the doc quotes the median and the range.
+# model carries a spread. The reports are written next to this script, and
+# the doc quotes the range across the three runs.
 #
 # The splits are dev and fresh. The held-out split held eleven cases from a
 # private repository that is not in this repository any more, and it is empty
@@ -40,6 +40,27 @@ repos="$repos --repo dsa=$public/ZhuLinsen/daily_stock_analysis"
 labels=$aee/evals/decisions/claim-truth.json
 cli=$aee/packages/cli/dist/index.js
 
+# Fail before measuring anything if a checkout is missing: a missing
+# repository otherwise surfaces mid-measurement as a claim the documents do
+# not make, after earlier splits have already overwritten their reports.
+for dir in \
+  "$qubitquilt/boop" \
+  "$personal/openchamber" \
+  "$personal/git-nom" \
+  "$public/lobehub/lobe-chat" \
+  "$public/GetBindu/Bindu" \
+  "$public/sissbruecker/linkding" \
+  "$public/EKKOLearnAI/ekko-studio" \
+  "$public/FujiwaraChoki/supoclip" \
+  "$public/CodeWithCJ/SparkyFitness" \
+  "$public/jgravelle/jcodemunch-mcp" \
+  "$public/ZhuLinsen/daily_stock_analysis"; do
+  if [ ! -d "$dir" ]; then
+    echo "missing checkout: $dir (clone it there, or point the matching AEE_* root at it)" >&2
+    exit 1
+  fi
+done
+
 for split in dev fresh; do
   for run in 1 2 3; do
     out=$here/results/claim-$split-run$run.md
@@ -51,9 +72,9 @@ for split in dev fresh; do
       --split "$split" \
       --out "$out" >/dev/null
   done
-  # The report a reader sees is the last run. The doc quotes the median of
-  # the three, and the range, because a single run of a decision model on
-  # forty cases carries a spread.
+  # The report a reader sees is the last run. The doc quotes the range
+  # across the three, because a single run of a decision model carries a
+  # spread.
   cp "$here/results/claim-$split-run3.md" "$here/results/claim-$split.md"
   rm -f "$here/results/claim-$split-run1.md" "$here/results/claim-$split-run2.md" \
     "$here/results/claim-$split-run3.md"

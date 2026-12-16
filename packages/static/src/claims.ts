@@ -36,7 +36,7 @@ export interface DocClaim {
  * wording of the sentence.
  */
 const VALUE =
-  "(?:`[^`]+`|\"[^\"]+\"|'[^']+'|[0-9]+(?:\\.[0-9]+)?(?:\\s*(?:mib|gib|kib|mb|gb|kb|milliseconds?|msecs?|ms|seconds?|secs?|minutes?|mins?|min|hours?|hrs?|hr|h|m|k))?)";
+  "(?:`[^`]+`|\"[^\"]+\"|'[^']+'|[0-9]+(?:\\.[0-9]+)*(?:\\s*(?:mib|gib|kib|mb|gb|kb|milliseconds?|msecs?|ms|seconds?|secs?|minutes?|mins?|min|hours?|hrs?|hr|h|m|k))?)";
 
 /**
  * Every shape a documented default takes, in one pattern.
@@ -186,12 +186,21 @@ const HEADING = /^#{1,6}\s+(.*)$/;
  *     Values: `1` to `9` | Default = `3`
  *
  * The heading binds the value on the same terms the line grammar binds the
- * variable beside its marker. The section has to hold exactly one default
- * marker: a section with two states two defaults, and which one belongs to
- * the heading variable is the wording of the section, not a fact. A marker
+ * variable beside its marker. The section has to hold one distinct default
+ * value: a section stating two different defaults is ambiguous, and which
+ * one belongs to the heading variable is the wording of the section, not a
+ * fact. Restating the same value counts once. A marker
  * line that names another variable is not counted, unless that name is the
  * value itself ("defaults to `SMTP_USER`"), because then the line is about
  * the other variable.
+ *
+ * A section ends at a heading of the same or a higher level. A deeper
+ * heading (a `#### Default` subsection under a `### VARIABLE` heading) does
+ * not end it, so a default stated there still binds to the section variable.
+ * Fenced code blocks are ignored entirely: an example `.env` block is not a
+ * claim, and a `#` comment line inside a fence is not a heading. Setext
+ * headings (a title underlined with `===` or `---`) count as headings at
+ * levels 1 and 2.
  */
 function headingClaims(
   doc: {
@@ -202,22 +211,27 @@ function headingClaims(
   read: Set<string>,
 ): DocClaim[] {
   const claims: DocClaim[] = [];
-  let sectionVar: string | null = null;
+  let section: { var: string; level: number } | null = null;
   let markers: { value: string; line: number; text: string }[] = [];
+  let inFence = false;
+  let fenceChar: string | null = null;
 
   const flush = (): void => {
-    if (sectionVar && markers.length === 1) {
+    // Restatements of the same value are one claim: a `- Default: \`2\``
+    // line and a later "it defaults to 2" sentence state one fact. Two
+    // different values in one section are ambiguous and yield nothing.
+    if (section && new Set(markers.map((marker) => marker.value)).size === 1) {
       const marker = markers[0] as {
         value: string;
         line: number;
         text: string;
       };
       claims.push({
-        id: `${doc.relative}:${marker.line}:${sectionVar}`,
+        id: `${doc.relative}:${marker.line}:${section.var}`,
         kind: "env-default",
         file: doc.relative,
         line: marker.line,
-        variable: sectionVar,
+        variable: section.var,
         value: marker.value,
         text: marker.text,
       });
@@ -225,31 +239,66 @@ function headingClaims(
     markers = [];
   };
 
+  const onHeading = (text: string, level: number): void => {
+    if (section && level > section.level) return;
+    flush();
+    section = null;
+    VARIABLE.lastIndex = 0;
+    const names = new Set(
+      [...text.matchAll(VARIABLE)].map((match) => match[1] as string),
+    );
+    if (names.size !== 1) return;
+    const name = [...names][0] as string;
+    if (read.has(name)) section = { var: name, level };
+  };
+
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index] ?? "";
-    const heading = HEADING.exec(line.trim());
-    if (heading) {
-      flush();
-      sectionVar = null;
-      VARIABLE.lastIndex = 0;
-      const names = [...(heading[1] as string).matchAll(VARIABLE)];
-      const name = names.length === 1 ? names[0]?.[1] : undefined;
-      if (name && read.has(name)) sectionVar = name;
+    const trimmed = line.trim();
+
+    const fence = /^(```+|~~~+)/.exec(trimmed);
+    if (fence) {
+      const ch = (fence[1] as string)[0] as string;
+      if (!inFence) {
+        inFence = true;
+        fenceChar = ch;
+      } else if (ch === fenceChar) {
+        inFence = false;
+        fenceChar = null;
+      }
       continue;
     }
-    if (!sectionVar || line.trim().length < 15) continue;
+    if (inFence) continue;
+
+    // A setext heading: this line underlined by === or ---. The title line
+    // itself is the heading text, and the underline is consumed with it.
+    const next = (lines[index + 1] ?? "").trim();
+    const setextLevel = /^=+$/.test(next) ? 1 : /^-+$/.test(next) ? 2 : 0;
+    if (setextLevel > 0 && trimmed.length > 0 && !/^[#>\-|*+]/.test(trimmed)) {
+      onHeading(trimmed, setextLevel);
+      index++;
+      continue;
+    }
+
+    const heading = HEADING.exec(trimmed);
+    if (heading) {
+      const level = (trimmed.match(/^#+/)?.[0] ?? "#").length;
+      onHeading(heading[1] as string, level);
+      continue;
+    }
+    if (!section || !trimmed) continue;
 
     VARIABLE.lastIndex = 0;
     const mentions = [...line.matchAll(VARIABLE)].map((match) => match[1]);
     for (const marker of defaultMarkersIn(line)) {
       const foreign = mentions.some(
-        (name) => name !== sectionVar && name !== marker.value,
+        (name) => name !== section?.var && name !== marker.value,
       );
       if (foreign) continue;
       markers.push({
         value: marker.value,
         line: index + 1,
-        text: line.trim(),
+        text: trimmed,
       });
     }
   }

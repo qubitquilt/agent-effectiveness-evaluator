@@ -29,7 +29,7 @@
     {
       "check": "env-defaults-accurate",
       "file": "AGENTS.md",
-      "evidence": "the code falls back to 30 (src/index.ts:2)"
+      "evidence": "the code falls back to 30 (src/index.ts:5)"
     },
     {
       "check": "env-defaults-accurate",

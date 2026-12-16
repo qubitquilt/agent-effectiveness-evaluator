@@ -1,7 +1,7 @@
 {
   "schema": "aee-decision-labels/v1",
   "decision": "claim-truth",
-  "note": "Every label was set by reading the code, before the decision model was run on the case. One means the code supports the documented default. Zero means it does not: the code uses a different value, the variable has no such default, or the code does not read the variable at all. The claim is the pair of the variable and the value the document names, so the same fact written in three documents is one case. Three cases were dropped rather than labelled because the code admits two defensible readings: the bench emission profile, whose default the adapter sets and the runner leaves unset, and the two HMR ports, which the desktop scripts and the web script default differently. The split field says what the case is for: dev is the split the evidence rules were written against, holdout is the split the model had already been run on, and fresh is the split from repositories the model had never seen. Grown in December 2026 (issue #21) by mining documented defaults against code across available repositories and reading every disagreement before labelling: disagreements were overwhelmingly extractor artifacts or cases where the effective default matched the document, and the zero cases above are the residue. Mining disagreements biases the set toward extractable claims, so prevalence of wrong defaults must not be read off it. Cases dropped rather than labelled in that round include ones with two defensible code paths (an agent gateway protocol that defaults by deployment kind, a log directory resolved against two different roots, an ambiguous upload cap unit) and grammar artifacts where the value bound to the wrong variable.",
+  "note": "Every label was set by reading the code, before the decision model was run on the case. One means the code supports the documented default. Zero means it does not: the code uses a different value, the variable has no such default, or the code does not read the variable at all. The claim is the pair of the variable and the value the document names, so the same fact written in three documents is one case. Three cases were dropped rather than labelled because the code admits two defensible readings: the bench emission profile, whose default the adapter sets and the runner leaves unset, and the two HMR ports, which the desktop scripts and the web script default differently. The split field says what the case is for: dev is the split the evidence rules were written against, holdout is the split the model had already been run on, and fresh is the split from repositories the model had never seen. Grown in December 2026 (issue #21) by mining documented defaults against code across available repositories and reading every disagreement before labelling: disagreements were overwhelmingly extractor artifacts or cases where the effective default matched the document, and the zero cases are the residue. Mining disagreements biases the set toward extractable claims, so prevalence of wrong defaults must not be read off it. A documented default that names another variable is labelled one only when every resolution path lands on that variable (lobe:SMTP_FROM=SMTP_USER, lobe:LOBEHUB_URL=APP_URL); when a further terminal fallback exists the case is dropped, and when the documented value is a plain value the terminal default differs from, it is labelled zero (ekko:HERMES_WEBUI_STATE_DIR). Cases dropped rather than labelled in that round, by id: lobe:AGENT_GATEWAY_PROTOCOL=1 (defaults by deployment kind), lobe:ONLYBOXES_JIT_ISSUER=APP_URL (falls through to 'lobehub' when APP_URL is unset), lobe:APP_URL=http://localhost:<PORT> (placeholder value, several defaults), lobe:PORT=3010 (e2e port, several server defaults), oh-my-claudecode:OMC_JEV_LOG_DIR=~/.omc/state/jev and =state/jev (two consumers resolve against two roots), lightdash:APPS_S3_BUCKET=lightdash-apps (a tracked env template sets it; the code leaves it unset), jcodemunch:JCODEMUNCH_WATCH_DEBOUNCE_MS=2000 (config-layer default 2000 against an env fallback of 200), opaline:APP_URL=http://localhost:4010 (4010 for the main server, 4100-derived for the self-hosted server), openclaw:CHOKIDAR_INTERVAL=30 seconds (30 s for the memory watcher, 100 ms elsewhere).",
   "cases": [
     {
       "id": "boop:BOOP_STE_MAX_DRIFT=0",
@@ -400,15 +400,6 @@
       "note": "the env runtimeEnv reads process.env.SMTP_SECURE === 'true', so unset is false"
     },
     {
-      "id": "lobe:AGENT_GATEWAY_PROTOCOL=1",
-      "repo": "lobe",
-      "entity": "AGENT_GATEWAY_PROTOCOL",
-      "value": "1",
-      "label": 1,
-      "split": "fresh",
-      "note": "resolveAgentGatewayProtocol returns 1 unless the env is 2 or business features are enabled"
-    },
-    {
       "id": "lobe:MULTIMODAL_UNDERSTANDING_IMAGE_FORMATS=jpeg,png",
       "repo": "lobe",
       "entity": "MULTIMODAL_UNDERSTANDING_IMAGE_FORMATS",
@@ -416,15 +407,6 @@
       "label": 1,
       "split": "fresh",
       "note": "the zod default is [image/jpeg, image/png] (DEFAULT_MULTIMODAL_IMAGE_FORMATS)"
-    },
-    {
-      "id": "lobe:ONLYBOXES_JIT_ISSUER=APP_URL",
-      "repo": "lobe",
-      "entity": "ONLYBOXES_JIT_ISSUER",
-      "value": "APP_URL",
-      "label": 1,
-      "split": "fresh",
-      "note": "the onlyboxes provider falls back ONLYBOXES_JIT_ISSUER || APP_URL || 'lobehub'"
     },
     {
       "id": "lobe:LOBEHUB_URL=APP_URL",
@@ -451,7 +433,7 @@
       "value": "https://openspeech.bytedance.com",
       "label": 1,
       "split": "fresh",
-      "note": "the doubaoSpeech provider's DEFAULT_DOUBAO_SPEECH_BASE_URL is that origin"
+      "note": "the doubaoSpeech provider's DEFAULT_DOUBAO_SPEECH_BASE_URL is 'https://openspeech.bytedance.com'"
     },
     {
       "id": "lobe:LOBEBASE_PROXY_URL=https://api.lobebase.com",
@@ -460,7 +442,7 @@
       "value": "https://api.lobebase.com",
       "label": 1,
       "split": "fresh",
-      "note": "the lobebase provider's LOBEBASE_BASE_URL is that origin, used when the env proxy URL is unset"
+      "note": "the lobebase provider's LOBEBASE_BASE_URL is 'https://api.lobebase.com', used when the env proxy URL is unset"
     },
     {
       "id": "lobe:AIHUBMIX_PROXY_URL=https://aihubmix.com",
@@ -469,7 +451,7 @@
       "value": "https://aihubmix.com",
       "label": 1,
       "split": "fresh",
-      "note": "the aihubmix provider's DEFAULT_BASE_URL is that origin"
+      "note": "the aihubmix provider's DEFAULT_BASE_URL is 'https://aihubmix.com'"
     },
     {
       "id": "lobe:AI_IMAGE_DEFAULT_IMAGE_NUM=2",
@@ -490,10 +472,10 @@
       "note": "the env runtimeEnv reads process.env.REDIS_PREFIX || 'lobechat'"
     },
     {
-      "id": "bindu:GRPC__HOST=0.0",
+      "id": "bindu:GRPC__HOST=0.0.0.0",
       "repo": "bindu",
       "entity": "GRPC__HOST",
-      "value": "0.0",
+      "value": "0.0.0.0",
       "label": 0,
       "split": "fresh",
       "note": "CLAUDE.md says 0.0.0.0; GrpcSettings.host defaults to \"127.0.0.1\" under env_prefix GRPC__ (bindu/settings.py)"
@@ -595,7 +577,7 @@
       "value": "4 GB",
       "label": 1,
       "split": "fresh",
-      "note": "the frontend constant is 4_000_000_000 and its comment calls that 4 GB, matching the backend default"
+      "note": "backend/src/config.py reads os.getenv(\"MAX_VIDEO_UPLOAD_BYTES\", \"4000000000\"), and the frontend constant 4_000_000_000 is commented 'Default upload cap: 4 GB' and said to match the backend default, so both implementations state the same cap in the same unit"
     },
     {
       "id": "supoclip:AGENT_TRIAL_MESSAGES=5",
@@ -676,7 +658,7 @@
       "value": "sparkyfitness_db",
       "label": 1,
       "split": "fresh",
-      "note": "preflightChecks applies DEFAULTED_VARS to process.env when unset, including SPARKY_FITNESS_DB_NAME"
+      "note": "preflightChecks applies DEFAULTED_VARS to process.env when unset, including SPARKY_FITNESS_DB_NAME = 'sparkyfitness_db'"
     },
     {
       "id": "sparky:SPARKY_FITNESS_DB_HOST=sparkyfitness-db",
@@ -685,7 +667,7 @@
       "value": "sparkyfitness-db",
       "label": 1,
       "split": "fresh",
-      "note": "preflightChecks DEFAULTED_VARS applies sparkyfitness-db when unset"
+      "note": "preflightChecks DEFAULTED_VARS applies SPARKY_FITNESS_DB_HOST = 'sparkyfitness-db' when unset"
     },
     {
       "id": "sparky:SPARKY_FITNESS_DB_USER=sparky",
@@ -694,7 +676,7 @@
       "value": "sparky",
       "label": 1,
       "split": "fresh",
-      "note": "preflightChecks DEFAULTED_VARS applies sparky when unset"
+      "note": "preflightChecks DEFAULTED_VARS applies SPARKY_FITNESS_DB_USER = 'sparky' when unset"
     },
     {
       "id": "sparky:SPARKY_FITNESS_APP_DB_USER=sparky_app",

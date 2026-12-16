@@ -5,7 +5,7 @@
   "model": "",
   "answeredBy": "baseline",
   "routedBy": "default",
-  "claims": 3,
+  "claims": 4,
   "cost": 0,
   "verdicts": [
     {
@@ -52,6 +52,21 @@
       "codeLine": null,
       "baselineProbability": 0.5,
       "baselineReason": "the code has no visible default for the variable"
+    },
+    {
+      "id": "AGENTS.md:22:SERVICE_HOST",
+      "variable": "SERVICE_HOST",
+      "documentedValue": "127.0.0.1",
+      "codeValue": "127.0.0.1",
+      "contradicted": false,
+      "probability": 0.95,
+      "reason": "the code falls back to 127.0.0.1 (src/index.ts:9)",
+      "file": "AGENTS.md",
+      "line": 22,
+      "codeFile": "src/index.ts",
+      "codeLine": 9,
+      "baselineProbability": 0.95,
+      "baselineReason": "the code falls back to 127.0.0.1 (src/index.ts:9)"
     }
   ]
 }

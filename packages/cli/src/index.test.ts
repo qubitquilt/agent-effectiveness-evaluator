@@ -287,6 +287,36 @@ describe("aee claims and scan --claims through the command line", () => {
     });
   }, 120_000);
 
+  it("regenerates the claim-heading fixture artifact from its documents", () => {
+    // The eval suite only merges the committed artifact; it never runs the
+    // extractor. This test is what stops the heading grammar from silently
+    // stopping matching the fixture it was measured against.
+    const headingDir = fs.mkdtempSync(
+      path.join(os.tmpdir(), "aee-claim-heading-"),
+    );
+    try {
+      const headingRepo = path.join(headingDir, "repo");
+      fs.cpSync(
+        path.join(REPO_ROOT, "evals/fixtures/claim-heading/repo"),
+        headingRepo,
+        { recursive: true },
+      );
+      const claimsFile = path.join(headingDir, "claims.json");
+      const written = runCli(["claims", headingRepo, "--json", claimsFile]);
+      expect(written.status, written.stderr).toBe(0);
+      const generated = JSON.parse(fs.readFileSync(claimsFile, "utf8"));
+      const committed = JSON.parse(
+        fs.readFileSync(
+          path.join(REPO_ROOT, "evals/fixtures/claim-heading/claims.json"),
+          "utf8",
+        ),
+      );
+      expect(generated).toEqual(committed);
+    } finally {
+      fs.rmSync(headingDir, { recursive: true, force: true });
+    }
+  }, 120_000);
+
   it("does not evaluate the claim check without a claim artifact", () => {
     const scorecardFile = path.join(dir, "plain-scorecard.json");
     const scanned = runCli(["scan", repo, "--json", scorecardFile, "--quiet"]);

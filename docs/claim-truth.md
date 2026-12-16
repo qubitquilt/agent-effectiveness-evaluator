@@ -13,7 +13,7 @@ report says so.
 
 ## The measurement
 
-One hundred and eight labelled claims across eleven repositories, every
+One hundred and six labelled claims across eleven repositories, every
 label set by reading the code. One means the code supports the documented
 default. Zero means it does not: the code uses a different value, the
 variable has no such default, or the code does not read the variable at all.
@@ -27,8 +27,8 @@ The baseline's are one value, because the baseline is deterministic. The
 
 | Split       | Claims | Ones | Model accuracy | Baseline accuracy | Model Brier    | Baseline Brier |
 | ----------- | ------ | ---- | -------------- | ----------------- | -------------- | -------------- |
-| Development | 27     | 26   | 0.815 to 0.852 | **0.926**         | 0.115 to 0.125 | **0.124**      |
-| Fresh       | 81     | 76   | 0.593 to 0.617 | **0.815**         | 0.310 to 0.316 | 0.326          |
+| Development | 27     | 26   | 0.815          | **0.926**         | 0.121 to 0.128 | **0.124**      |
+| Fresh       | 79     | 74   | 0.747          | **0.798**         | 0.220 to 0.222 | 0.274          |
 
 The development split is the one the evidence rules were written against. The
 fresh split is the one from repositories the model had never seen:
@@ -37,22 +37,26 @@ fresh split is the one from repositories the model had never seen:
 
 **The held-out split is gone.** It held eleven cases from a private
 repository that is not in this repository any more, and it was the split that
-confirmed the model lost. What remains is a tier with two splits, and the
-case for the baseline rests on the development split alone.
+confirmed the model lost. What remains is a tier with two splits. The case
+for the baseline rested on the development split alone until the fresh split
+grew, as measured below.
 
 **The decision model does not earn its seat.** On the development split the
-baseline is more accurate: 0.926 against a model between 0.815 and 0.852. The
-router picks the baseline there, and the reason it gives is the measurement:
-the model's accuracy of 0.815 is worse than the baseline's 0.926.
+baseline is more accurate: 0.926 against a model at 0.815 in all three runs.
+The router picks the baseline there, and the reason it gives is the
+measurement: the model's accuracy of 0.815 is worse than the baseline's 0.926.
 
-On the fresh split the model now loses on accuracy too: 0.593 to 0.617
-against the baseline's 0.815, across eighty-one cases. Its Brier score is
-slightly better (0.310 to 0.316 against 0.326), which is not enough: the gate
-requires the model to be better on Brier by 0.02 and no worse on accuracy,
-so the router picks the baseline there as well. The earlier fresh figure,
+On the fresh split the model loses on accuracy too: 0.747 against the
+baseline's 0.798, across seventy-nine cases, in all three runs. Its Brier
+score is better by more than the gate's margin (0.220 to 0.222 against
+0.274), but the gate also requires the model to be no worse on accuracy, so
+the router picks the baseline there as well. The earlier fresh figure,
 where the model tied at its best on five cases, was the small split talking.
-The model was wrong on thirty-three of the eighty-one fresh cases in the
-last run, the baseline on fifteen. Most of the model's fresh errors are
+An earlier measurement of this same fresh split, taken before the repository
+model resolved single-quoted Python fallbacks, put the model at 0.593 to
+0.617: invisible fallbacks in the evidence cost it roughly fifteen points.
+The model was wrong on twenty of the seventy-nine fresh cases in the last
+run, the baseline on sixteen. Most of the model's remaining fresh errors are
 claims labelled one whose default is indirect: a zod schema default, a
 consumer-side fallback in another file, a preflight step that writes the
 default into the environment, or a provider constant. The evidence shows the
@@ -71,11 +75,11 @@ The cases the model got wrong, on the development split:
 
 | Claim                                         | The code                    | The model answered |
 | --------------------------------------------- | --------------------------- | ------------------ |
-| `BOOP_EXPERT_TIMEOUT_MS` defaults to `15 min` | 900000 milliseconds         | 0.19               |
+| `BOOP_EXPERT_TIMEOUT_MS` defaults to `15 min` | 900000 milliseconds         | 0.16               |
 | `BOOP_STE_LINT_ENABLED` defaults to `1`       | enabled unless it is `0`    | 0.14               |
 | `BOOP_VALIDATE_ENABLED` defaults to `1`       | enabled unless it is `0`    | 0.11               |
-| `BOOP_ADVERSARY_ENABLED` defaults to `1`      | skipped only when it is `0` | 0.34               |
-| `BOOP_SELECT_MAX_LINES` defaults to `1500`    | 1500                        | 0.43               |
+| `BOOP_ADVERSARY_ENABLED` defaults to `1`      | skipped only when it is `0` | 0.39               |
+| `BOOP_SELECT_MAX_LINES` defaults to `1500`    | 1500                        | 0.46               |
 
 The first is a unit conversion. The next three are the comparison idiom: the
 code reads the variable as a switch, and the effective default is the
@@ -115,9 +119,9 @@ to the same literals the documents write.
 
 ## The label set is the weak part
 
-Six of the hundred and eight labels are zero. A predictor that always says
-"the code agrees" scores 0.944 overall and 0.938 on the fresh split, and the
-baseline scores 0.926 on the development split and 0.815 on the fresh split.
+Six of the hundred and six labels are zero. A predictor that always says
+"the code agrees" scores 0.943 overall and 0.937 on the fresh split, and the
+baseline scores 0.926 on the development split and 0.798 on the fresh split.
 The baseline is at the level of the majority class on the development split
 and below it on the fresh split, and the model is below both.
 
@@ -134,8 +138,8 @@ off it: a set built from disagreements says nothing about how often
 documents are wrong in general.
 
 Two things follow. The balanced accuracy is the figure that says more here:
-on the development split the baseline is 0.962 against the model's 0.904 to
-0.923, and on the fresh split 0.808 against the model's 0.690 to 0.703. And
+on the development split the baseline is 0.962 against the model's 0.904,
+and on the fresh split 0.799 against the model's 0.772. And
 the set still needs more false cases, which means more repositories whose
 documents state a default the code contradicts. They are rare in the
 documents that state defaults in a form the grammar can read. That rarity is
@@ -146,17 +150,36 @@ Cases were dropped rather than labelled, because the code admits two
 defensible readings and a case with two answers measures the wording of the
 question. The bench emission profile, whose default the adapter sets and the
 runner leaves unset. The two HMR ports, which the desktop scripts and the
-web script default differently. In the December 2026 round: an agent gateway
-protocol that defaults by deployment kind, a log directory resolved against
-two different roots by two different consumers, a bucket name a tracked env
-template sets while the code leaves it unset, and a watcher debounce whose
-config-layer default and env fallback disagree.
+web script default differently.
+
+The labelling rule for a documented default that names another variable:
+labelled one only when every resolution path lands on that variable
+(`lobe:SMTP_FROM=SMTP_USER`, `lobe:LOBEHUB_URL=APP_URL`). When a further
+terminal fallback exists, the case is dropped, because whether the
+documented value is the effective default depends on the other variable's
+own state. When the documented value is a plain value and the terminal
+default differs from it, the case is labelled zero
+(`ekko:HERMES_WEBUI_STATE_DIR`, whose legacy directory is used only when it
+already exists). Dropped in the December 2026 round, by case id:
+`lobe:AGENT_GATEWAY_PROTOCOL=1` (defaults by deployment kind),
+`lobe:ONLYBOXES_JIT_ISSUER=APP_URL` (falls through to `lobehub`),
+`lobe:APP_URL=http://localhost:<PORT>` (placeholder value),
+`lobe:PORT=3010` (several server defaults),
+`oh-my-claudecode:OMC_JEV_LOG_DIR` at both documented values (two consumers,
+two roots), `lightdash:APPS_S3_BUCKET=lightdash-apps` (a tracked env
+template sets it; the code leaves it unset),
+`jcodemunch:JCODEMUNCH_WATCH_DEBOUNCE_MS=2000` (config-layer default 2000
+against an env fallback of 200),
+`opaline:APP_URL=http://localhost:4010` (4010 main server, 4100-derived
+self-hosted), and `openclaw:CHOKIDAR_INTERVAL=30 seconds` (30 s for one
+watcher, 100 ms for another). The labelled file's note carries the same
+list.
 
 The held-out split is the other half of the problem. It was the only split
 the model had already been run on, and it was eleven cases from a repository
 that is no longer here. Until another repository can be labelled against it,
 the tier measures the rules on the split the rules were written against, and
-a fresh split of eighty-one cases from repositories the model had never
+a fresh split of seventy-nine cases from repositories the model had never
 seen. That is enough to tell a good extractor from a mediocre one on the
 ones. On the zeros it is five cases, and it is not enough.
 
@@ -253,7 +276,7 @@ permitted value, a required variable, a command or a path is a claim too,
 and the static tier already checks the last two. The permitted values and
 the required variables have no extraction yet.
 
-The labelled set is eleven repositories and a hundred and eight cases, and
+The labelled set is eleven repositories and a hundred and six cases, and
 six of the labels are zero. It is still the weakest part of this project,
 and it is weak in the way that matters: on the development split it remains
 mostly ones, and five fresh zeros is not enough to call the balanced

@@ -11,11 +11,15 @@ Retries for failed upstream calls. Default is `5`.
 
 ### `SERVICE_TIMEOUT`
 
-Timeout for upstream calls in seconds. Default is `30`.
+Timeout for upstream calls in seconds. Values: `1` to `120` | Default = `30`
 
 ### `SERVICE_HOME`
 
 Directory for local state. The default is `~/.service`.
+
+### `SERVICE_HOST`
+
+Bind host for the service. Default is 127.0.0.1.
 
 ### `SERVICE_AMBIGUOUS`
 

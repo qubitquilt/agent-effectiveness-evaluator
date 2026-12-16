@@ -345,6 +345,38 @@ function collectConstants(
         line: at,
       });
     }
+    // Python module-level constants: `DEFAULT_TRIAL_MESSAGES = 5` at the
+    // top of a module. Only unindented assignments count, so locals and
+    // class fields (which are settings in their own right, not constants a
+    // fallback names) stay out.
+    if (path.extname(file) === ".py") {
+      const pyPattern =
+        /^([A-Z][A-Z0-9_]*)\s*=\s*(?:"([^"\n]*)"|'([^'\n]*)'|([0-9][0-9_]*(?:\.[0-9]+)?)|(True|False|None))\s*(?:#.*)?$/gm;
+      let pyMatch: RegExpExecArray | null;
+      while ((pyMatch = pyPattern.exec(text)) !== null) {
+        const name = pyMatch[1] as string;
+        if (constants.has(name)) continue;
+        let value: string;
+        if (pyMatch[4] !== undefined) {
+          value = (pyMatch[4] as string).replace(/_/g, "");
+        } else if (pyMatch[5] !== undefined) {
+          value =
+            pyMatch[5] === "True"
+              ? "true"
+              : pyMatch[5] === "False"
+                ? "false"
+                : "null";
+        } else {
+          value = pyMatch[2] ?? pyMatch[3] ?? "";
+        }
+        constants.set(name, {
+          name,
+          value,
+          file: relative(file),
+          line: text.slice(0, pyMatch.index).split("\n").length,
+        });
+      }
+    }
     // An object constant holds its members by name: `DEFAULT_CHUNK_OPTIONS
     // .maxChangedLinesPerChunk` is the default of a variable, and the object
     // is the only place the value is written.
@@ -440,23 +472,29 @@ function objectMembers(text: string): ObjectMember[] {
 function fallbackToken(context: string, name: string): string | null {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const reference = new RegExp(
-    `(?:process\\.env(?:\\.${escaped}|\\[['"]${escaped}['"]\\])|\\benv\\.${escaped}|os\\.Getenv\\("${escaped}"\\)|os\\.getenv\\("${escaped}"|os\\.environ\\.get\\("${escaped}"|(?<![.\\w])getenv\\("${escaped}")`,
+    `(?:process\\.env(?:\\.${escaped}|\\[['"]${escaped}['"]\\])|\\benv\\.${escaped}|os\\.Getenv\\(["']${escaped}["']\\)|os\\.getenv\\(["']${escaped}["']|os\\.environ\\.get\\(["']${escaped}["']|(?<![.\\w])getenv\\(["']${escaped}["'])`,
   ).exec(context);
   if (!reference) return null;
-  const after = context.slice(reference.index + reference[0].length);
+  let after = context.slice(reference.index + reference[0].length);
+  const text = reference[0] as string;
   // The Go and Python idioms take the default as their second argument.
-  if (
-    reference[0].startsWith("getenv(") ||
-    reference[0].startsWith('getenv("') ||
-    reference[0].startsWith("os.getenv(") ||
-    reference[0].startsWith("os.environ.get(")
-  ) {
-    const argument = /^\s*,\s*("[^"]*"|'[^']*'|[^,)\s]+)/.exec(after);
-    return argument ? (argument[1] as string) : null;
+  // Both quote styles count: Python code writes os.getenv('NAME', '8080')
+  // as often as the double-quoted form, and a pattern that only mirrors one
+  // style registers the variable with no fallback at all.
+  const takesDefault =
+    text.startsWith("getenv(") ||
+    text.startsWith("getenv('") ||
+    text.startsWith('getenv("') ||
+    text.startsWith("os.getenv(") ||
+    text.startsWith("os.environ.get(");
+  if (takesDefault && /^\s*,/.test(after)) {
+    return secondArgument(after);
   }
-  const match = /^\s*(?:\|\||\?\?|,)?\s*("[^"]*"|'[^']*'|[^\s,;)]+)/.exec(
-    after,
-  );
+  // The `(os.getenv("NAME") or "fallback")` form: the read's own closing
+  // paren sits between the reference and the operator.
+  after = after.replace(/^\s*\)/, " ");
+  const match =
+    /^\s*(?:\|\||\?\?|,|\bor\b)?\s*("[^"]*"|'[^']*'|[^\s,;)]+)/.exec(after);
   if (!match) return null;
   const token = match[1] as string;
   if (token === "," || token === ")" || token === ";") return null;
@@ -465,6 +503,47 @@ function fallbackToken(context: string, name: string): string | null {
   // to.
   if (/^(===|!==|==|!=|>=|<=|>|<)/.test(token)) return null;
   return token;
+}
+
+/**
+ * The second argument of a call that takes a default, read whole.
+ *
+ * `os.getenv("NAME", str(DEFAULT_TRIAL_MESSAGES))` nests a call inside the
+ * argument, so a token that stops at the first closing paren truncates it.
+ * The argument is scanned with a paren depth counter (skipping quoted
+ * spans), and a `str(...)` wrapper is unwrapped to the token inside, which
+ * the caller resolves as a literal or a constant.
+ */
+function secondArgument(after: string): string | null {
+  let index = after.indexOf(",");
+  if (index < 0) return null;
+  index++;
+  while (index < after.length && /\s/.test(after[index] as string)) index++;
+  if (index >= after.length) return null;
+  const start = index;
+  let depth = 0;
+  let quote: string | null = null;
+  for (; index < after.length; index++) {
+    const ch = after[index] as string;
+    if (quote) {
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+      continue;
+    }
+    if (ch === "(" || ch === "[" || ch === "{") depth++;
+    else if (ch === ")" || ch === "]" || ch === "}") {
+      if (depth === 0) break;
+      depth--;
+    } else if (ch === "," && depth === 0) break;
+  }
+  let token = after.slice(start, index).trim();
+  if (!token) return null;
+  const wrapped = /^str\((.*)\)$/s.exec(token);
+  if (wrapped) token = (wrapped[1] as string).trim();
+  return token || null;
 }
 
 function stripQuotes(token: string): string {
