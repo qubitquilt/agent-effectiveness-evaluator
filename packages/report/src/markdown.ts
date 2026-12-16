@@ -139,7 +139,8 @@ export function renderMarkdown(scorecard: Scorecard): string {
       `Moving any single pillar weight by +/-20% changes the score by at most ${scorecard.calibration.weightSensitivityPoints} points.`,
     ),
   );
-  for (const weight of scorecard.calibration.bandWeights) {
+  const bandWeights = scorecard.calibration.bandWeights ?? [];
+  for (const weight of bandWeights) {
     const label = weight.basis === "policy" ? "Reason" : "Provenance";
     out.push(
       `- \`BAND_WEIGHTS.${weight.band}\` = ${weight.value} (${weight.basis}). ${label}: ${weight.reason}\n`,
@@ -147,7 +148,7 @@ export function renderMarkdown(scorecard: Scorecard): string {
   }
   if (
     scorecard.calibration.bandWeightEstimator &&
-    scorecard.calibration.bandWeights.some((w) => w.basis === "policy")
+    bandWeights.some((w) => w.basis === "policy")
   ) {
     out.push(
       line(

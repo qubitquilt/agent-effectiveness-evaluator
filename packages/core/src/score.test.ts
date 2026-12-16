@@ -89,7 +89,7 @@ describe("buildCalibration", () => {
     for (const weight of calibration.bandWeights) {
       expect(weight.value).toBe(BAND_WEIGHTS[weight.band]);
       expect(weight.basis).toBe("policy");
-      expect(weight.reason.length).toBeGreaterThan(0);
+      expect(weight.reason).toContain(String(weight.value));
     }
   });
 

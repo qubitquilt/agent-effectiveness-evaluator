@@ -149,4 +149,17 @@ describe("renderMarkdown calibration block", () => {
     expect(markdown).toContain("Provenance: load count 0.4");
     expect(markdown).not.toContain("must not render when measured");
   });
+
+  it("renders a v1 scorecard written before band weights", () => {
+    const legacy = scorecard({});
+    const calibration = legacy.calibration as unknown as Record<
+      string,
+      unknown
+    >;
+    delete calibration.bandWeights;
+    calibration.priors = [
+      { name: "BAND_WEIGHTS.surface", value: 0.4, replacedBy: "agent pilot" },
+    ];
+    expect(() => renderMarkdown(legacy)).not.toThrow();
+  });
 });
