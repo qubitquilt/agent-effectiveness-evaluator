@@ -509,8 +509,14 @@ const SHELL_PATH = /["'`]([^"'`\n]*\.(?:sh|bash|zsh))["'`]/;
 const NON_SHELL_PATH =
   /["'`]([^"'`\n]*\.(?:md|markdown|txt|json|html?|xml|ya?ml|toml|csv|log))["'`]/;
 const SHELL_INTERPRETER = /["'`](?:\/[\w.\-]*\/)?(?:sh|bash|zsh)["'`]/;
-const SHELL_FLAG = /\bshell\s*[:=]\s*(?:true|True)\b|["'`]-c["'`]/;
-const SHEBANG = /^#!.*\b(?:sh|bash|zsh)\b/m;
+// A `-c` argument alone never makes a call a shell command (`python3 -c`,
+// `tar -c`, `git -c` all take one); the interpreter check above it is what
+// counts, so `sh -c` qualifies through its interpreter, not its flag. The
+// shebang anchors at the start of the template (after optional blank
+// space), not at any line inside it: a script quoted in prose documentation
+// is not a script this code writes.
+const SHELL_FLAG = /\bshell\s*[:=]\s*(?:true|True)\b/;
+const SHEBANG = /^\s*#!.*\b(?:sh|bash|zsh)\b/;
 
 /**
  * Where the statement starting before `from` ends, bounded and string-aware.
@@ -660,9 +666,11 @@ function receiverOf(text: string, start: number): string | null {
  * Whether a call is a shell command, by its name or by what it carries.
  *
  * `execSync` runs a shell by definition, and so do `os.system` and a call
- * that names an interpreter or passes `shell: true`. A bare `exec` is not
- * counted on its name alone, because the same spelling is a RegExp method
- * and, in Python, a builtin that runs code in the current namespace.
+ * that names an interpreter or passes `shell: true`. A bare `exec` counts
+ * only destructured (no receiver) or on a `child_process` binding under one
+ * of its usual names, because the same spelling is a RegExp method on any
+ * other receiver, and in Python a builtin that runs code in the current
+ * namespace.
  */
 function isShellExecCall(
   call: CallSpan,
@@ -685,19 +693,28 @@ function isShellExecCall(
     const receiver = receiverOf(text, call.start);
     return receiver === null || receiver === "os";
   }
+  if (call.name !== "exec" || family !== "js") return false;
+  const receiver = receiverOf(text, call.start);
   return (
-    call.name === "exec" &&
-    receiverOf(text, call.start) === null &&
-    family === "js"
+    receiver === null ||
+    receiver === "cp" ||
+    receiver === "child_process" ||
+    receiver === "childProcess" ||
+    receiver === "process"
   );
 }
 
 /**
  * The variable a literal is assigned to, in the same statement.
  *
- * The assignment is read at the start of a line, because a `NAME=` inside a
- * string or a comparison is not a binding. A literal a function returns
- * belongs to that function, so the write that calls it can be found.
+ * The assignment is read at the start of a statement (after a newline, a
+ * semicolon, a comma, a brace, a closing paren or an `else`), because a
+ * `NAME=` inside a string or a comparison is not a binding, and because a
+ * statement can begin mid-line after the previous statement's semicolon or
+ * continue a declaration list after a comma. The last such assignment
+ * before the literal wins, so in a multi-declarator declaration the owner
+ * is the declarator that actually holds the literal. A literal a function
+ * returns belongs to that function, so the write that calls it can be found.
  *
  * The result says which kind of owner it is, because the two are linked to
  * a sink differently: a function can be called from anywhere in the file,
@@ -722,8 +739,11 @@ function ownerOf(
     if (owner !== null) return { name: owner, callable: true };
   }
   const assignments =
-    /^\s*(?:export\s+)?(?:const\s+|let\s+|var\s+)?([A-Za-z_$][\w$]*)\s*(?::[^=\n]+?)?(?::=|=)(?!=)/gm;
-  assignments.lastIndex = statementStart;
+    /(?:^|[;,\n{)]|\belse)\s*(?:export\s+)?(?:const\s+|let\s+|var\s+)?([A-Za-z_$][\w$]*)\s*(?::[^=\n]+?)?(?::=|=)(?!=)/gm;
+  // The search starts one character before the statement, on its boundary
+  // character, so an assignment right after that boundary matches: the
+  // boundary itself is the anchor the pattern consumes.
+  assignments.lastIndex = Math.max(0, statementStart - 1);
   let owner: string | null = null;
   let match: RegExpExecArray | null;
   while ((match = assignments.exec(text)) !== null) {
@@ -988,7 +1008,17 @@ export function generatedScriptAssignments(
     holdsPathVariable(call, nonShellPaths, "non-shell");
   const writes = callSpans(text, WRITE_CALL, family);
   const execs = callSpans(text, EXEC_CALL, family);
-  const shellWrites = writes.filter(hasShellPath);
+  // Each write is classified once, here, rather than once per candidate
+  // template: classification reads path variables through `pathKindAt`,
+  // which scans the file, and the per-candidate exclusion below used to
+  // redo that scan for the same call on every template.
+  const writeKinds = new Map(
+    writes.map((call) => [
+      call,
+      { shell: hasShellPath(call), nonShell: hasNonShellPath(call) },
+    ]),
+  );
+  const shellWrites = writes.filter((call) => writeKinds.get(call)?.shell);
   const shellExecs = execs.filter((call) =>
     isShellExecCall(call, text, family),
   );
@@ -1009,6 +1039,13 @@ export function generatedScriptAssignments(
     // the sink means the sink receives the later value, not this one. A
     // function owner is called from anywhere, so its uses link regardless
     // of order.
+    const reassigned =
+      ownerInfo !== null && !ownerInfo.callable
+        ? new RegExp(
+            `(?:^|[;,\\n{)]|\\belse)\\s*(?:export\\s+)?(?:const\\s+|let\\s+|var\\s+)?${escapeRegExp(ownerInfo.name)}\\s*(?::[^=\\n]+?)?(?::=|=)(?!=)`,
+            "m",
+          )
+        : null;
     const holdsOwner = (call: CallSpan): boolean => {
       if (ownerWord === null || ownerInfo === null) return false;
       const use = ownerWord.exec(call.text);
@@ -1016,22 +1053,21 @@ export function generatedScriptAssignments(
       if (ownerInfo.callable) return true;
       const useAt = call.start + use.index;
       if (useAt < literal.end) return false;
-      const reassigned = new RegExp(
-        `^\\s*(?:export\\s+)?(?:const\\s+|let\\s+|var\\s+)?${escapeRegExp(ownerInfo.name)}\\s*(?::[^=\\n]+?)?(?::=|=)(?!=)`,
-        "m",
-      );
-      return !reassigned.test(text.slice(literal.end, useAt));
+      return !reassigned?.test(text.slice(literal.end, useAt));
     };
     const linked =
       shellWrites.some((call) => holdsLiteral(call) || holdsOwner(call)) ||
       shellExecs.some((call) => holdsLiteral(call) || holdsOwner(call));
     const strongContent = SHEBANG.test(literal.content);
-    const writtenElsewhere = writes.some(
-      (call) =>
-        !hasShellPath(call) &&
-        hasNonShellPath(call) &&
-        (holdsLiteral(call) || holdsOwner(call)),
-    );
+    const writtenElsewhere = writes.some((call) => {
+      const kind = writeKinds.get(call);
+      return (
+        kind !== undefined &&
+        !kind.shell &&
+        kind.nonShell &&
+        (holdsLiteral(call) || holdsOwner(call))
+      );
+    });
     if (!linked && writtenElsewhere) continue;
     if (!linked && !strongContent) continue;
     for (const assignment of assignments) {

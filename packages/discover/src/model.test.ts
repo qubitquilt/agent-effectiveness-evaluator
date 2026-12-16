@@ -621,4 +621,88 @@ describe("generated script assignments", () => {
       "6",
     );
   });
+
+  it("finds an owner assigned after a semicolon on the same line", () => {
+    const root = tempRepo({
+      "package.json": pkg("gen"),
+      "src/index.ts": [
+        'import fs from "node:fs";',
+        'const out = "runner.sh"; const script = "export A=1";',
+        "fs.writeFileSync(out, script);",
+      ].join("\n"),
+    });
+    expect(buildModel(root).configVars.map((v) => v.name)).toEqual(["A"]);
+  });
+
+  it("owns a comma declarator by the declarator that holds the template", () => {
+    const root = tempRepo({
+      "package.json": pkg("gen"),
+      "src/index.ts": [
+        'import fs from "node:fs";',
+        'const out = "runner.sh", note = "export NOTE_A=1";',
+        'fs.writeFileSync(out, "other");',
+      ].join("\n"),
+    });
+    expect(buildModel(root).configVars).toHaveLength(0);
+  });
+
+  it("does not count a -c flag without an interpreter, but counts cp.exec", () => {
+    const goRoot = tempRepo({
+      "go.mod": "module example.com/gen\n",
+      "main.go": [
+        "package main",
+        "",
+        'import "os/exec"',
+        "",
+        "func main() {",
+        '\ts := "export GO_RETRIES=6\\n"',
+        '\texec.Command("python3", "-c", s).Run()',
+        "}",
+      ].join("\n"),
+    });
+    expect(buildModel(goRoot).configVars).toHaveLength(0);
+
+    const root = tempRepo({
+      "package.json": pkg("gen"),
+      "src/index.ts": [
+        'import cp from "node:child_process";',
+        "const command = `",
+        "export COMMAND_RETRIES=4",
+        "`;",
+        "cp.exec(command);",
+      ].join("\n"),
+    });
+    expect(buildModel(root).configVars.map((v) => v.name)).toEqual([
+      "COMMAND_RETRIES",
+    ]);
+  });
+
+  it("counts a shebang only at the start of a template, not embedded in prose", () => {
+    const embedded = tempRepo({
+      "package.json": pkg("gen"),
+      "src/index.ts": [
+        "const doc = `Add this to CI:",
+        "",
+        "#!/bin/sh",
+        "export DOC_A=2",
+        "`;",
+        "console.log(doc);",
+      ].join("\n"),
+    });
+    expect(buildModel(embedded).configVars).toHaveLength(0);
+
+    const leading = tempRepo({
+      "package.json": pkg("gen"),
+      "src/index.ts": [
+        "const script = `",
+        "#!/bin/sh",
+        "export DOC_A=2",
+        "`;",
+        "console.log(script);",
+      ].join("\n"),
+    });
+    expect(buildModel(leading).configVars.map((v) => v.name)).toEqual([
+      "DOC_A",
+    ]);
+  });
 });
