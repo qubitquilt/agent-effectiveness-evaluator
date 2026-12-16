@@ -132,4 +132,21 @@ describe("renderMarkdown calibration block", () => {
     expect(markdown).toContain("P(document loaded | band");
     expect(markdown).not.toContain("Replaced by");
   });
+
+  it("renders a measured band weight with provenance and no estimator", () => {
+    const base = scorecard({});
+    base.calibration.bandWeights = [
+      {
+        band: "surface",
+        value: 0.4,
+        basis: "measured",
+        reason: "load count 0.4, bootstrap 95% interval 0.32-0.48",
+      },
+    ];
+    base.calibration.bandWeightEstimator = "must not render when measured";
+    const markdown = renderMarkdown(base);
+    expect(markdown).toContain("`BAND_WEIGHTS.surface` = 0.4 (measured)");
+    expect(markdown).toContain("Provenance: load count 0.4");
+    expect(markdown).not.toContain("must not render when measured");
+  });
 });

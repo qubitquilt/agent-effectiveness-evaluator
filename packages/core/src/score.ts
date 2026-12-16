@@ -50,14 +50,14 @@ export const BAND_WEIGHTS: Record<Band, number> = {
  */
 export const BAND_WEIGHT_REASONS: Record<Band, string> = {
   always:
-    "a root agent guide and the root README are loaded at session start, so a defect in them always reaches the agent",
-  repo: "repository-wide facts are consulted whenever a task needs them, and the agent has to look in the repository to find them, so the weight is 1",
+    "a root agent guide and the root README are loaded at session start; exposure is 1 because every task carries them",
+  repo: "repository-wide facts are consulted whenever a task needs them and must be looked up in the repository; 1 treats that lookup as certain so a repository-wide defect is never discounted",
   surface:
-    "a surface README is loaded only for a task that touches that surface, which is a minority of tasks; 0.4 is the policy estimate of that minority",
+    "a surface README is loaded by a task that touches its surface; 0.4 reads as roughly two in five tasks touching any given surface, a policy estimate rather than a count",
   active:
-    "other current documentation is read on demand, less often than a surface README; 0.25 is the policy estimate",
+    "other current documentation is read on demand, less often than a surface README; 0.25 reads as roughly one in four tasks loading any given active document",
   archive:
-    "plans, ADRs, retros and audits describe decisions the code already absorbed and are opened only when a task routes through them; 0.05 is near zero, not zero, because one can hold the only surviving record",
+    "plans, ADRs, retros and audits describe decisions the code already absorbed and are opened only when a task routes through them; 0.05 reads as roughly one in twenty tasks, near zero but not zero because one can hold the only surviving record",
 };
 
 /**
