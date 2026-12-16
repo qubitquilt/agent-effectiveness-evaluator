@@ -7,8 +7,8 @@ aee scan <repo> [--json <file>] [--md <file>] [--probe <file>] [--decisions <fil
 aee report <report.json> [--md <file>]
 aee diff <repo> --baseline <file> [--probe <file>] [--decisions <file>] [--claims <file>]
 aee baseline <repo> --out <file> [--probe <file>] [--decisions <file>] [--claims <file>]
-aee probe <repo> [--suite <file>] [--model <id>] [--record <dir>] [--observe]
-aee pilot <repo> [--suite <file>] [--model <id>] [--record <dir>] [--observe]
+aee probe <repo> [--suite <file>] [--corpus <file>] [--repo-name <name>] [--model <id>] [--repeat <n>] [--record <dir>] [--observe]
+aee pilot <repo> [--suite <file>] [--corpus <file>] [--repo-name <name>] [--model <id>] [--repeat <n>] [--record <dir>] [--observe]
 aee replay <repo> --recording <path> [--manifest <file>] [--suite <file>] [--against <file>] [--json <file>]
 aee claims <repo> [--json <file>] [--out <file>]
 aee eval [--fixtures <dir>]
@@ -21,6 +21,14 @@ writes every run's captured event stream (redacted, with a manifest);
 `observability` block with per-probe and suite token totals by kind. See
 [docs/observability.md](../../docs/observability.md).
 
+`--corpus <file>` expands the shared template corpus for the repository
+instead of reading a suite file, and `--repo-name` selects the corpus key when
+the checkout directory is not it (a worktree, for example). `--repeat <n>` runs
+the suite n times (per arm for `pilot`), and the report's `variance` carries the
+per-probe spread of success, T50 and trips. A single run reports
+`variance: null`, never a spread of zero. See
+[probes/README.md](../../probes/README.md).
+
 `replay` reads recordings back and re-scores them with no model and no
 credential. Each stream is verified against its manifest's SHA-256, byte count
 and event count before it is parsed, so a tampered recording is refused. The
@@ -28,7 +36,9 @@ replay is compared with the observation stored in the manifest and, with
 `--against`, with a live probe report; every difference carries a measured
 reason (redaction, truncation, the wall clock, events dropped before
 recording), and an unexplained one exits non-zero. `--record-raw` is the
-exact-replay path. See [docs/probe-tier.md](../../docs/probe-tier.md).
+exact-replay path. `--against` compares one run per probe, so it needs a
+single-pass probe report: a report from `--repeat` holds several outcomes per
+probe id and is refused. See [docs/probe-tier.md](../../docs/probe-tier.md).
 
 `scan` writes a scorecard. `baseline` records the score and the evidence it
 was built from: which probe report (model and repeats), which decision

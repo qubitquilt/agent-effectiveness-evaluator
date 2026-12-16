@@ -22,11 +22,16 @@ import {
   type ClaimLabels,
 } from "./claim.js";
 import {
+  computeSuiteMetrics,
   deriveProbes,
+  expandCorpusForRepository,
+  loadCorpus,
   loadSuite,
   runProbeSuite,
   saveSuite,
+  type ProbeOutcome,
   type ProbeSuite,
+  type SuiteMetrics,
 } from "@aee/probe";
 import {
   buildScorecard,
@@ -72,6 +77,7 @@ Usage:
   aee baseline <repo> --out <file> [--probe <file>] [--decisions <file>] [--claims <file>]
                                                      Write a baseline for CI to diff against
   aee probe <repo> [--suite <file>] [--model <id>]  Run a probe suite against an agent
+  aee probe <repo> --corpus <file> --repeat <n>     Run the shared corpus n times and report each probe's spread
   aee pilot <repo> [--suite <file>] [--model <id>]  Run a probe suite once per documentation arm
   aee replay <repo> --recording <path> [--suite <file>]
                                                       Re-score recorded runs without a model
@@ -88,13 +94,15 @@ Options:
   --out <file>       Where to write the baseline or the probe suite
   --fixtures <dir>   The fixture directory (default: evals/fixtures)
   --suite <file>     A probe suite (default: the probes the repository can answer alone)
+  --corpus <file>    Expand the shared template corpus for this repository
+  --repo-name <name> The corpus key for this repository (default: its directory name)
   --probe <file>     A probe report to merge into the scorecard
   --decisions <file> A decision report to merge into the scorecard
   --claims <file>    A claim report to merge into the scorecard
   --labels <file>    A labelled decision set, used to choose who answers
   --model <id>       The model, in the provider/model form the agent expects
   --limit <n>        Stop after n probes
-  --repeat <n>       Run the suite n times per arm and report the spread
+  --repeat <n>       Run the suite n times (per arm for pilot) and report the spread
   --with-derived     Add the probes the repository can answer on its own
   --record <dir>     Write the event stream of every run (redacted, with a manifest)
   --record-raw       Record payloads verbatim: no redaction, no truncation
@@ -562,6 +570,50 @@ function observeLine(
 }
 
 /**
+ * The suite a probe command runs.
+ *
+ * An explicit suite wins, then the shared corpus expanded for this
+ * repository, then the probes the repository can answer on its own. The
+ * corpus is keyed by repository name, so a checkout whose directory name is
+ * not the corpus key passes `--repo-name`.
+ */
+function suiteFor(
+  root: string,
+  repo: RepoModel,
+  values: Record<string, unknown>,
+): ProbeSuite {
+  if (typeof values.suite === "string") return loadSuite(values.suite);
+  if (typeof values.corpus === "string") {
+    const name =
+      typeof values["repo-name"] === "string"
+        ? values["repo-name"]
+        : path.basename(path.resolve(root));
+    return expandCorpusForRepository(loadCorpus(values.corpus), name);
+  }
+  return {
+    schema: "aee-probes/v1",
+    repo: repo.name,
+    probes: deriveProbes(repo),
+  };
+}
+
+/**
+ * The repeat count a command runs, or null when the flag is not a positive
+ * number.
+ *
+ * A bad count is refused rather than defaulted: silently running once would
+ * report a point estimate as if it were the requested study.
+ */
+function repeatCount(values: Record<string, unknown>): number | null {
+  if (values.repeat === undefined) return 1;
+  const count = Number(values.repeat);
+  // A fractional count is refused, not floored: `--repeat 2.9` asking for
+  // two runs would silently measure less than the caller asked for.
+  if (!Number.isInteger(count) || count < 1) return null;
+  return count;
+}
+
+/**
  * Run a probe suite against an agent and report what it cost to understand
  * the repository.
  */
@@ -575,15 +627,7 @@ async function probe(
   }
   const absolute = path.resolve(root);
   const repo = buildModel(absolute);
-
-  const suite: ProbeSuite =
-    typeof values.suite === "string"
-      ? loadSuite(values.suite)
-      : {
-          schema: "aee-probes/v1",
-          repo: repo.name,
-          probes: deriveProbes(repo),
-        };
+  const suite = suiteFor(absolute, repo, values);
 
   if (suite.probes.length === 0) {
     process.stderr.write("the suite holds no probes\n");
@@ -603,47 +647,91 @@ async function probe(
   });
 
   const limit = values.limit !== undefined ? Number(values.limit) : undefined;
-  let run: Awaited<ReturnType<typeof runProbeSuite>>;
+  const repeats = repeatCount(values);
+  if (repeats === null) {
+    process.stderr.write("--repeat needs a positive number\n");
+    return 1;
+  }
+  const collected: { repeat: number; outcome: ProbeOutcome }[] = [];
+  const perRepeat: { index: number; metrics: SuiteMetrics }[] = [];
   try {
-    run = await runProbeSuite(suite, driver, {
-      cwd: absolute,
-      ...(limit !== undefined ? { limit } : {}),
-      onStart: (p, index) => {
-        if (values.quiet === true) return;
-        process.stderr.write(`[${index + 1}/${suite.probes.length}] ${p.id}\n`);
-      },
-      onFinish: (outcome) => {
-        if (values.observe !== true || values.quiet === true) return;
-        process.stderr.write(
-          `  ${observeLine(outcome.probeId, {
-            tokenBreakdown: outcome.tokenBreakdown ?? null,
-            requestCount: outcome.requestCount,
-            toolCallCount: outcome.toolCallCount,
-            toolErrors: outcome.toolErrors,
-            retries: outcome.retries,
-            payloadBytes: outcome.payloadBytes,
-            medianTimeToFirstTokenMs: outcome.medianTimeToFirstTokenMs,
-            cost: outcome.cost,
-            durationMs: outcome.durationMs,
-          })}`,
-        );
-      },
-    });
+    for (let repeat = 0; repeat < repeats; repeat++) {
+      const run = await runProbeSuite(suite, driver, {
+        cwd: absolute,
+        ...(limit !== undefined ? { limit } : {}),
+        onStart: (p, index) => {
+          if (values.quiet === true) return;
+          const prefix = repeats > 1 ? `repeat ${repeat + 1}/${repeats} ` : "";
+          process.stderr.write(
+            `${prefix}[${index + 1}/${suite.probes.length}] ${p.id}\n`,
+          );
+        },
+        onFinish: (outcome) => {
+          collected.push({ repeat, outcome });
+          if (values.observe !== true || values.quiet === true) return;
+          process.stderr.write(
+            `  ${observeLine(outcome.probeId, {
+              tokenBreakdown: outcome.tokenBreakdown ?? null,
+              requestCount: outcome.requestCount,
+              toolCallCount: outcome.toolCallCount,
+              toolErrors: outcome.toolErrors,
+              retries: outcome.retries,
+              payloadBytes: outcome.payloadBytes,
+              medianTimeToFirstTokenMs: outcome.medianTimeToFirstTokenMs,
+              cost: outcome.cost,
+              durationMs: outcome.durationMs,
+            })}`,
+          );
+        },
+      });
+      perRepeat.push({ index: repeat, metrics: run.metrics });
+    }
   } finally {
     await driver.stop();
   }
   await driver.flushObservers();
 
+  const outcomes = collected.map((entry) => entry.outcome);
+  // One run's outcomes and every repeat's are the same measurement when there
+  // is one repeat, so the pooled metrics are always the answer and there is no
+  // special case to get wrong.
+  const metrics = computeSuiteMetrics(outcomes);
+  // The corpus is keyed by repository name, and a worktree's directory name is
+  // not it. When the caller selected an entry by name, the report says that
+  // name, so a consumer that identifies a run by its repo does not miss it.
+  const reportRepo =
+    typeof values["repo-name"] === "string" ? values["repo-name"] : repo.name;
+
   const report = {
     schema: "aee-probe-report/v1" as const,
-    repo: repo.name,
+    repo: reportRepo,
     model,
+    repeats,
     suite: {
       probes: suite.probes.length,
-      source: typeof values.suite === "string" ? values.suite : "derived",
+      source:
+        typeof values.suite === "string"
+          ? values.suite
+          : typeof values.corpus === "string"
+            ? values.corpus
+            : "derived",
     },
-    metrics: run.metrics,
-    outcomes: run.outcomes.map((o) => ({
+    metrics,
+    ...(repeats > 1
+      ? {
+          perRepeat: perRepeat.map((entry) => ({
+            index: entry.index,
+            successRate: entry.metrics.successRate,
+            t50Median: entry.metrics.t50Median,
+            tripRate: entry.metrics.tripRate,
+            guidanceTokens: entry.metrics.medianGuidanceTokens,
+            cost: entry.metrics.totalCost,
+            durationMs: entry.metrics.durationMs,
+          })),
+        }
+      : {}),
+    outcomes: collected.map(({ repeat, outcome: o }) => ({
+      repeat,
       probeId: o.probeId,
       kind: o.kind,
       surface: o.surface,
@@ -692,7 +780,7 @@ async function probe(
     typeof values.out === "string" ? values.out : "aee-probes.json";
   saveSuite(suite, suiteOut);
 
-  process.stdout.write(`${JSON.stringify(run.metrics, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify(metrics, null, 2)}\n`);
   process.stdout.write(`suite: ${suiteOut}\nreport: ${out}\n`);
   return 0;
 }
@@ -735,9 +823,14 @@ async function replayCommand(
 
   const manifest = values.manifest;
   const against = values.against;
+  // A probe report made in a worktree with `--repo-name` carries the corpus
+  // key. The replay has to read the same name or `--against` refuses a report
+  // that is about this repository.
+  const repoName =
+    typeof values["repo-name"] === "string" ? values["repo-name"] : repo.name;
   try {
     const report = replaySuite({
-      repo: repo.name,
+      repo: repoName,
       root: absolute,
       suite,
       recordings: recording,
@@ -782,15 +875,7 @@ async function pilot(
   }
   const absolute = path.resolve(root);
   const repo = buildModel(absolute);
-
-  const suite: ProbeSuite =
-    typeof values.suite === "string"
-      ? loadSuite(values.suite)
-      : {
-          schema: "aee-probes/v1",
-          repo: repo.name,
-          probes: deriveProbes(repo),
-        };
+  const suite = suiteFor(absolute, repo, values);
   if (values["with-derived"] === true) {
     const derived = deriveProbes(repo);
     const known = new Set(suite.probes.map((p) => p.id));
@@ -809,8 +894,11 @@ async function pilot(
       ? values.model
       : "openrouter/~deepseek/deepseek-flash-latest";
   const limit = values.limit !== undefined ? Number(values.limit) : undefined;
-  const repeats =
-    values.repeat !== undefined ? Number(values.repeat) : undefined;
+  const repeats = repeatCount(values);
+  if (repeats === null) {
+    process.stderr.write("--repeat needs a positive number\n");
+    return 1;
+  }
   const timeoutMs =
     typeof values.timeout === "string" ? Number(values.timeout) : 300_000;
 
@@ -829,7 +917,7 @@ async function pilot(
   try {
     result = await runPilot(absolute, suite, driver, {
       ...(limit !== undefined ? { limit } : {}),
-      ...(repeats ? { repeats } : {}),
+      repeats,
       onArmStart: (arm) => {
         if (values.quiet === true) return;
         process.stderr.write(`arm ${arm.name}: ${arm.description}\n`);
@@ -858,9 +946,13 @@ async function pilot(
 
   // The report holds the numbers, not the trajectories. A trajectory carries
   // the contents of every file the agent read, which is the whole repository.
+  // The corpus key, when one was given, is the repository name the report
+  // should carry, exactly as in the probe report.
+  const reportRepo =
+    typeof values["repo-name"] === "string" ? values["repo-name"] : result.repo;
   const trimmed = {
     schema: "aee-pilot-report/v1" as const,
-    repo: result.repo,
+    repo: reportRepo,
     model: result.model,
     probes: result.probes,
     repeats: result.repeats,
@@ -928,7 +1020,7 @@ async function pilot(
   process.stdout.write(
     `${JSON.stringify(
       {
-        repo: result.repo,
+        repo: reportRepo,
         model: result.model,
         probes: result.probes,
         repeats: result.repeats,

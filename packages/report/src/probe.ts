@@ -15,6 +15,11 @@ export interface ProbeReportLike {
       tripRate: number;
       t50Median: number | null;
       unverified: number;
+      /** The per-probe spread across repeats, when the report ran repeats. */
+      variance?: {
+        maxSuccessSpread: number;
+        maxT50Spread: number | null;
+      } | null;
     };
     outcomes: {
       probeId: string;
@@ -126,6 +131,16 @@ export function probeChecksFromReport(
   const tripRate = full.metrics.tripRate;
   const repeats = report.repeats;
   const contribution = report.contribution?.allDocs ?? null;
+  // The spread is cited beside the success rate, not folded into it: a rate
+  // that moved by less than the spread is inside the run-to-run noise.
+  const variance = full.metrics.variance;
+  const spreadText = variance
+    ? `, widest per-probe spread ${variance.maxSuccessSpread} success${
+        variance.maxT50Spread !== null
+          ? ` and ${variance.maxT50Spread} T50 step(s)`
+          : ""
+      }`
+    : ", the report carries no per-probe spread";
 
   const checks: CheckResult[] = [
     check(
@@ -140,7 +155,7 @@ export function probeChecksFromReport(
       "comprehension",
       "The agent answers the probe suite correctly",
       successRate >= thresholds.probeSuccessMin,
-      `${Math.round(successRate * 100)}% correct over ${repeats} repeat(s) (minimum ${Math.round(thresholds.probeSuccessMin * 100)}%)`,
+      `${Math.round(successRate * 100)}% correct over ${repeats} repeat(s)${spreadText} (minimum ${Math.round(thresholds.probeSuccessMin * 100)}%)`,
     ),
     check(
       "trip-rate",

@@ -107,6 +107,26 @@ describe("scoreTrajectory observability", () => {
   });
 });
 
+describe("computeSuiteMetrics variance", () => {
+  it("reports no spread for a single run", () => {
+    const metrics = computeSuiteMetrics([
+      scoreTrajectory(probe, trajectoryWith()),
+    ]);
+    expect(metrics.variance).toBeNull();
+  });
+
+  it("states the per-probe spread when a probe repeats", () => {
+    const answered = scoreTrajectory(probe, trajectoryWith());
+    const silent = scoreTrajectory(probe, trajectoryWith({ turns: [] }));
+    const metrics = computeSuiteMetrics([answered, silent]);
+    expect(metrics.variance).not.toBeNull();
+    const row = metrics.variance!.perProbe[0]!;
+    expect(row.probeId).toBe("probe-1");
+    expect(row.runs).toBe(2);
+    expect(row.successSpread).toBe(1);
+  });
+});
+
 describe("computeSuiteMetrics observability totals", () => {
   it("totals by kind over measured probes only", () => {
     const good = scoreTrajectory(probe, trajectoryWith());

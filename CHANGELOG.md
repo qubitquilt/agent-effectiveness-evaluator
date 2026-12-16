@@ -38,6 +38,20 @@ Keep a Changelog, and the project uses semantic versioning.
 
 ### Added
 
+- A shared template probe corpus. `probes/corpus.json` uses the
+  `aee-probe-corpus/v1` schema: one prompt per template, a gold per
+  repository, alternatives in `any`, and a `verifiedIn` line for every fact
+  saying where the code decides it. `aee probe` and `aee pilot` expand it for
+  one repository with `--corpus <file>` (`--repo-name` when the checkout
+  directory is not the corpus key), and `probes/README.md` documents how to
+  add a repository.
+- Single-probe variance. `computeSuiteMetrics` reports the per-probe spread
+  of success, T50 and trips as `variance`, and `null` when nothing repeated
+  rather than a spread of zero. `aee probe --repeat <n>` runs the suite n
+  times, `aee pilot --repeat <n>` already did, and `pnpm variance --write`
+  publishes `probes/variance.json` from the committed pilot and probe
+  reports: 15 repeated probe rows over the corpus probes, three models on
+  boop, with a T50 spread of up to 6 steps for the same probe and model.
 - Full run observability for the OpenCode driver. The parser now keeps every
   model request with its tokens by kind (cache reported separately, never
   folded into the total), timing and time to first token, the assistant's

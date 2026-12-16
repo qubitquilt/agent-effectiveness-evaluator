@@ -11,6 +11,11 @@ import {
 } from "@aee/core";
 import type { Trajectory } from "@aee/core";
 import type { Probe, ProbeOutcome, SuiteMetrics } from "./types.js";
+import {
+  computeProbeVariance,
+  sampleOf,
+  summarizeVariance,
+} from "./variance.js";
 
 function median(values: number[]): number | null {
   if (values.length === 0) return null;
@@ -90,6 +95,9 @@ export function computeSuiteMetrics(outcomes: ProbeOutcome[]): SuiteMetrics {
   const unverified = outcomes.filter((o) => !o.rootVerified).length;
   const measured = outcomes.filter((o) => o.rootVerified);
   const probes = measured.length;
+  const variance = summarizeVariance(
+    computeProbeVariance(outcomes.map(sampleOf)),
+  );
   if (probes === 0) {
     return {
       probes: 0,
@@ -102,6 +110,7 @@ export function computeSuiteMetrics(outcomes: ProbeOutcome[]): SuiteMetrics {
       guidanceLeverage: null,
       tripRate: 0,
       unverified,
+      variance,
       sawButDidNotUse: null,
       totalCost: 0,
       totalTokens: 0,
@@ -183,6 +192,7 @@ export function computeSuiteMetrics(outcomes: ProbeOutcome[]): SuiteMetrics {
         : null,
     tripRate: Number((tripCount / Math.max(1, probes)).toFixed(3)),
     unverified,
+    variance,
     sawButDidNotUse: median(sawButDidNotUse),
     totalCost: Number(measured.reduce((sum, o) => sum + o.cost, 0).toFixed(6)),
     totalTokens: measured.reduce((sum, o) => sum + o.tokens, 0),

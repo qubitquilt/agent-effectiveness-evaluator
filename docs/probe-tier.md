@@ -135,6 +135,7 @@ harness fault is not a finding about the repository.
 | `sawButDidNotUse`      | The mean gap between the read curve and the stated curve  |
 | `tripRate`             | Trips per probe                                           |
 | `unverified`           | Runs excluded because they measured the wrong directory   |
+| `variance`             | Per-probe spread across repeats, or null for a single run |
 
 The guidance leverage is the one to watch. A value near zero means the agent
 read the documentation and got nothing from it.
@@ -142,13 +143,16 @@ read the documentation and got nothing from it.
 ## The commands
 
 ```sh
-aee probe <repo> [--suite <file>] [--model <id>] [--with-derived]
-aee pilot <repo> [--suite <file>] [--model <id>] [--with-derived]
+aee probe <repo> [--suite <file>] [--corpus <file>] [--repo-name <name>] [--model <id>] [--repeat <n>]
+aee pilot <repo> [--suite <file>] [--corpus <file>] [--repo-name <name>] [--model <id>] [--repeat <n>] [--with-derived]
 ```
 
-`probe` runs one suite once. `pilot` runs it once per arm and reports the
+`probe` runs one suite `--repeat` times (once by default) and reports the
+per-probe spread when it repeats. `pilot` runs it once per arm and reports the
 contribution. Both write the suite they used, so a run can be repeated
-exactly.
+exactly. `--corpus` expands the shared corpus for the repository instead of
+reading a suite file; `--repo-name` selects the corpus key when the checkout
+directory is not it.
 
 ## Replaying a recorded run
 
@@ -207,9 +211,23 @@ models and absent for the third, and the report does not say which is right.
 The numbers and the caveats are in
 [calibration.md](calibration.md#the-probe-pilot-on-boop).
 
+## The corpus and the variance
+
+The suite is no longer only hand-written per repository. `probes/corpus.json`
+holds template probes: one prompt, a gold per repository, and the code path
+each gold was verified in. At least one template spans three repositories of
+different shapes, and [probes/README.md](../probes/README.md) documents how to
+add a repository.
+
+One run of a probe is still a point estimate. `probes/variance.json` publishes
+the run-to-run spread of every repeated probe from the committed reports, and
+the suite metrics carry the same per-probe spread as `variance` when a suite
+runs more than once (`aee probe --repeat`, `aee pilot --repeat`). The measured
+T50 spread is the largest source of uncertainty in a single run's number, and
+a run of one reports `variance: null` instead of implying a spread of zero.
+
 ## What is not built
 
-The driver runs one model on one agent. The suite is hand-written per
-repository. There is no corpus of probes and no statistical treatment of the
-run-to-run variance, which for a single model on a single repository is the
-largest source of uncertainty in every number here.
+The driver runs one model on one agent. The corpus has repeats for one
+repository (boop): the other corpus repositories have one committed run each,
+so their spread is unmeasured. A different agent reads different files.
