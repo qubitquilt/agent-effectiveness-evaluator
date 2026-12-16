@@ -540,3 +540,14 @@ export {
   type RecordingResult,
   type RedactionReport,
 } from "./observe.js";
+export {
+  manifestFor,
+  observationDurationMs,
+  readRecording,
+  readRecordings,
+  replayTrajectory,
+  RecordingRefusedError,
+  type ReadRecordingOptions,
+  type Recording,
+  type ReplayTrajectoryOptions,
+} from "./replay.js";

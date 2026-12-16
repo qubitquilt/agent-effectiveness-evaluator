@@ -103,14 +103,32 @@ const KNOWN_EVENT_TYPES = new Set([
   "permission.replied",
 ]);
 
+/**
+ * Text from an event field.
+ *
+ * A redacted recording replaces an over-long string with a marker object
+ * carrying its size, hash and preview. Reading that marker as text would put
+ * "[object Object]" into the turn, so the preview is taken instead. A value
+ * with no preview reads as empty, like a field the stream did not send.
+ */
+function textOf(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (
+    value !== null &&
+    typeof value === "object" &&
+    typeof (value as { preview?: unknown }).preview === "string"
+  ) {
+    return (value as { preview: string }).preview;
+  }
+  return "";
+}
+
 /** The text a tool returned, whatever shape the server wrote it in. */
 function outputText(
   content: Array<{ type?: string; text?: string }> | undefined,
 ): string {
   if (!Array.isArray(content)) return "";
-  return content
-    .map((item) => (typeof item?.text === "string" ? item.text : ""))
-    .join("");
+  return content.map((item) => textOf(item?.text)).join("");
 }
 
 /** Repository-relative path, or null when the path is outside the repository. */
@@ -573,7 +591,7 @@ export function parseTrajectory(
     }
 
     if (event.type === "session.compaction.delta") {
-      if (openCompaction) openCompaction.text += data.text ?? "";
+      if (openCompaction) openCompaction.text += textOf(data.text);
       continue;
     }
 
@@ -601,7 +619,7 @@ export function parseTrajectory(
         tokens,
         cost,
         // An empty ended text does not erase the deltas that preceded it.
-        textBytes: utf8Bytes(data.text || openCompaction?.text || ""),
+        textBytes: utf8Bytes(textOf(data.text) || openCompaction?.text || ""),
       };
       compactions.push(compaction);
       requests.push({
@@ -712,14 +730,14 @@ export function parseTrajectory(
 
     if (event.type === "session.text.delta") {
       const key = textKey(data);
-      openText.set(key, (openText.get(key) ?? "") + (data.delta ?? ""));
+      openText.set(key, (openText.get(key) ?? "") + textOf(data.delta));
       continue;
     }
 
     if (event.type === "session.text.ended") {
       const key = textKey(data);
       // An empty final text does not erase the deltas that preceded it.
-      const text = data.text || openText.get(key) || "";
+      const text = textOf(data.text) || openText.get(key) || "";
       openText.delete(key);
       if (text) {
         blocks.push(text);
@@ -737,14 +755,14 @@ export function parseTrajectory(
       const key = textKey(data);
       openReasoning.set(
         key,
-        (openReasoning.get(key) ?? "") + (data.delta ?? ""),
+        (openReasoning.get(key) ?? "") + textOf(data.delta),
       );
       continue;
     }
 
     if (event.type === "session.reasoning.ended") {
       const key = textKey(data);
-      const text = data.text || openReasoning.get(key) || "";
+      const text = textOf(data.text) || openReasoning.get(key) || "";
       openReasoning.delete(key);
       if (text) reasoningBlocks.push(text);
       continue;
@@ -770,7 +788,7 @@ export function parseTrajectory(
 
     if (event.type === "session.tool.input.delta") {
       const call = calls.get(data.id ?? "");
-      if (call) call.inputText += data.delta ?? "";
+      if (call) call.inputText += textOf(data.delta);
       continue;
     }
 

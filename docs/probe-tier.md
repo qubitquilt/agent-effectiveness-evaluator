@@ -150,6 +150,52 @@ aee pilot <repo> [--suite <file>] [--model <id>] [--with-derived]
 contribution. Both write the suite they used, so a run can be repeated
 exactly.
 
+## Replaying a recorded run
+
+A recording is a finished run's event stream plus a manifest. Replaying it
+re-scores the run with no model call and no API key:
+
+```sh
+aee probe <repo> --record ./records --record-raw
+aee replay <repo> --recording ./records --suite aee-probes.json \
+  --against aee-probe-report.json
+```
+
+`aee replay` reads each recording, verifies the NDJSON stream against the
+manifest's SHA-256, byte count and event count, and refuses a stream that does
+not match. The verified events then go through the same pure parser a live run
+uses, and the result is scored with the same probe scorer. A replay and a live
+run cannot drift apart in the scoring, because there is one scorer.
+
+Pass the checkout the run measured: recorded paths are resolved against it,
+and a run that cannot be shown to have measured it is excluded from the
+metrics as unverified, exactly as in a live run.
+
+The replay is compared with the observation stored in the manifest, and with
+the live probe report when `--against` is given. Every difference is reported
+with its reason. Some are expected:
+
+- **The wall clock.** The live duration is measured around the whole run; the
+  stream carries only its event times.
+- **Redaction.** Secret-named values are replaced. Token objects travel under
+  the secret-named key `tokens`, so a redacted recording cannot replay token
+  totals at all.
+- **Truncation.** Strings over the cap are replaced by their size, hash and
+  preview, so text-derived metrics (the curves, T50/T90, trips, wasted reads)
+  can move.
+- **Dropped events.** Events from other sessions were dropped before the
+  stream was recorded, so their count is not in it.
+
+Everything else must match. A difference with no measured explanation fails
+the command.
+
+`--record-raw` is the exact-replay path: a raw recording re-scores to the
+same success, T50 and trips as the live run it came from. A difference the
+stream cannot settle is still reported, with its reason: the wall clock when a
+live report is supplied, and the count of events dropped before recording in
+every comparison. The default recording is redacted and truncated, and its
+divergence is characterised in the replay report, not hidden.
+
 ## What was measured
 
 A pilot of `boop` with six probes, three arms and three repeats, run against
@@ -164,6 +210,6 @@ The numbers and the caveats are in
 ## What is not built
 
 The driver runs one model on one agent. The suite is hand-written per
-repository. There is no corpus of probes, no replay of a recorded run, and no
-statistical treatment of the run-to-run variance, which for a single model on
-a single repository is the largest source of uncertainty in every number here.
+repository. There is no corpus of probes and no statistical treatment of the
+run-to-run variance, which for a single model on a single repository is the
+largest source of uncertainty in every number here.

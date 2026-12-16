@@ -48,6 +48,12 @@ describe("the command line options", () => {
       "--record",
       "records",
       "--record-raw",
+      "--recording",
+      "records/probe-1.ndjson",
+      "--manifest",
+      "records/probe-1.meta.json",
+      "--against",
+      "aee-probe-report.json",
       "--observe",
       "--quiet",
     ]);
@@ -66,6 +72,9 @@ describe("the command line options", () => {
     expect(values.timeout).toBe("1000");
     expect(values.record).toBe("records");
     expect(values["record-raw"]).toBe(true);
+    expect(values.recording).toBe("records/probe-1.ndjson");
+    expect(values.manifest).toBe("records/probe-1.meta.json");
+    expect(values.against).toBe("aee-probe-report.json");
     expect(values.observe).toBe(true);
     expect(values.quiet).toBe(true);
   });

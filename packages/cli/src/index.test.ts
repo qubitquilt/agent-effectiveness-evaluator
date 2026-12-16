@@ -4,6 +4,11 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  parseTrajectory,
+  writeRecording,
+  type StreamEvent,
+} from "@aee/driver-opencode";
 
 /**
  * The `diff` wiring, exercised through the real command line.
@@ -33,7 +38,10 @@ const CLAIM_FIXTURE_REPO = path.join(
   "repo",
 );
 
-function runCli(args: string[]): {
+function runCli(
+  args: string[],
+  env?: NodeJS.ProcessEnv,
+): {
   status: number;
   stdout: string;
   stderr: string;
@@ -42,6 +50,7 @@ function runCli(args: string[]): {
     cwd: REPO_ROOT,
     encoding: "utf8",
     timeout: 120_000,
+    ...(env ? { env } : {}),
   });
   return {
     status: result.status ?? 1,
@@ -394,4 +403,124 @@ describe("aee claims and scan --claims through the command line", () => {
     expect(result.stderr).not.toContain("claimEvidenceFrom");
     expect(result.stdout).toBe("");
   }, 60_000);
+});
+
+describe("aee replay through the command line", () => {
+  const probe = {
+    id: "replay:command",
+    kind: "command",
+    surface: ".",
+    prompt: "Which command runs the tests?",
+    gold: [{ all: ["pnpm test"] }],
+    forbiddenEntities: [],
+    requiredReads: [],
+    maxTurns: 4,
+    origin: "seeded",
+  };
+  const events: StreamEvent[] = [
+    {
+      type: "session.step.started",
+      data: { sessionID: "ses_cli", assistantMessageID: "msg_1" },
+    },
+    {
+      type: "session.text.ended",
+      data: {
+        sessionID: "ses_cli",
+        assistantMessageID: "msg_1",
+        ordinal: 0,
+        text: "The tests run with pnpm test.",
+      },
+    },
+    {
+      type: "session.step.ended",
+      data: {
+        sessionID: "ses_cli",
+        assistantMessageID: "msg_1",
+        finish: "stop",
+        cost: 0.001,
+        tokens: { input: 50, output: 5 },
+      },
+    },
+  ];
+
+  let dir: string;
+  let repo: string;
+  let suiteFile: string;
+  let recordingDir: string;
+  let eventsFile: string;
+
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "aee-replay-cli-"));
+    repo = path.join(dir, "example");
+    fs.cpSync(FIXTURE_REPO, repo, { recursive: true });
+    suiteFile = path.join(dir, "suite.json");
+    fs.writeFileSync(
+      suiteFile,
+      `${JSON.stringify(
+        { schema: "aee-probes/v1", repo: "example", probes: [probe] },
+        null,
+        2,
+      )}\n`,
+    );
+    recordingDir = path.join(dir, "records");
+    const trajectory = parseTrajectory(events, {
+      taskId: probe.id,
+      root: repo,
+    });
+    eventsFile = writeRecording(recordingDir, probe.id, events, trajectory, {
+      redact: false,
+    }).eventsFile;
+  });
+
+  afterAll(() => {
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("re-scores a raw recording with no credential available", () => {
+    const reportFile = path.join(dir, "replay-report.json");
+    // An empty home has no OpenCode auth store, so a run that needed a key
+    // would fail here. Replay must not read one at all.
+    const result = runCli(
+      [
+        "replay",
+        repo,
+        "--recording",
+        recordingDir,
+        "--suite",
+        suiteFile,
+        "--json",
+        reportFile,
+      ],
+      { ...process.env, HOME: dir, OPENROUTER_API_KEY: "" },
+    );
+    expect(result.status, result.stderr).toBe(0);
+    const report = JSON.parse(fs.readFileSync(reportFile, "utf8")) as {
+      schema: string;
+      suite: { replayed: number };
+      outcomes: { success: boolean; t50: number | null }[];
+      comparisons: { source: string; unexplained: number }[];
+    };
+    expect(report.schema).toBe("aee-replay-report/v1");
+    expect(report.suite.replayed).toBe(1);
+    expect(report.outcomes[0]?.success).toBe(true);
+    expect(report.outcomes[0]?.t50).toBe(0);
+    expect(
+      report.comparisons.find((c) => c.source === "manifest")?.unexplained,
+    ).toBe(0);
+  }, 120_000);
+
+  it("refuses a recording that does not match its manifest", () => {
+    fs.appendFileSync(eventsFile, "\n");
+    const result = runCli([
+      "replay",
+      repo,
+      "--recording",
+      recordingDir,
+      "--suite",
+      suiteFile,
+    ]);
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("does not match its manifest");
+    expect(result.stdout).not.toContain("successRate");
+  }, 120_000);
 });

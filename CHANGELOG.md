@@ -53,6 +53,14 @@ Keep a Changelog, and the project uses semantic versioning.
   observation and the stream's SHA-256; `--record-raw` records payloads
   verbatim. `--observe` prints per-probe token, request and payload lines
   live. See `docs/observability.md`.
+- Replay of a recorded run. `aee replay` re-reads a recording, verifies the
+  NDJSON against its manifest's hash, byte count and event count, then
+  re-parses and re-scores it with no model call and no API key. It compares
+  the result with the recorded observation and, with `--against`, the live
+  probe report, and reports every difference with its measured reason; an
+  unexplained difference fails the command. Raw recordings replay exactly,
+  and the divergence of redacted ones is characterised rather than hidden.
+  See `docs/probe-tier.md`.
 
 ## [0.1.0] - 2026-12-03
 

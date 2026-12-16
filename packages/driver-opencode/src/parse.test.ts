@@ -979,3 +979,76 @@ describe("shellOutput", () => {
     expect(shellOutput([{ type: "session.execution.succeeded" }])).toBeNull();
   });
 });
+
+describe("redacted text", () => {
+  it("reads a truncated text marker as its preview, never as [object Object]", () => {
+    // A redacted recording replaces an over-long text with a marker object.
+    const marker = {
+      $truncated: true,
+      bytes: 500,
+      sha256: "a".repeat(64),
+      preview: "the first part of the text",
+    };
+    const trajectory = parseTrajectory(
+      [
+        {
+          type: "session.step.started",
+          data: { sessionID, assistantMessageID: "msg_1" },
+        },
+        {
+          type: "session.text.ended",
+          data: {
+            sessionID,
+            assistantMessageID: "msg_1",
+            ordinal: 0,
+            text: marker as unknown as string,
+          },
+        },
+        {
+          type: "session.tool.input.started",
+          data: {
+            sessionID,
+            assistantMessageID: "msg_1",
+            id: "call_1",
+            name: "read",
+          },
+        },
+        {
+          type: "session.tool.called",
+          data: {
+            sessionID,
+            assistantMessageID: "msg_1",
+            id: "call_1",
+            input: { path: `${root}/README.md` },
+          },
+        },
+        {
+          type: "session.tool.success",
+          data: {
+            sessionID,
+            assistantMessageID: "msg_1",
+            id: "call_1",
+            content: [{ type: "text", text: marker as unknown as string }],
+          },
+        },
+        {
+          type: "session.step.ended",
+          data: {
+            sessionID,
+            assistantMessageID: "msg_1",
+            finish: "stop",
+            cost: 0,
+            tokens: { input: 1 },
+          },
+        },
+      ],
+      { taskId: "redacted", root },
+    );
+    expect(trajectory.turns[0]?.text).toBe("the first part of the text");
+    expect(trajectory.turns[0]?.toolCalls[0]?.output).toBe(
+      "the first part of the text",
+    );
+    expect(trajectory.finalAnswer).toBe("the first part of the text");
+    expect(trajectory.finalAnswer).not.toContain("[object Object]");
+  });
+});

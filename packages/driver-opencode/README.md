@@ -17,6 +17,8 @@ actually ran.
   Pure, so it is tested against a recorded stream without running an agent.
 - `src/observe.ts` - recordings: redaction, truncation, the NDJSON stream
   and its manifest.
+- `src/replay.ts` - reading a recording back: verification against its
+  manifest, and the trajectory a verified stream replays to.
 - `src/index.ts` - the driver, and the checks it makes.
 
 ## The measurement does not write to the user's OpenCode

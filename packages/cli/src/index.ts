@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
-import { OpenCodeDriver } from "@aee/driver-opencode";
+import { OpenCodeDriver, RecordingRefusedError } from "@aee/driver-opencode";
 import { buildModel, type RepoModel } from "@aee/discover";
 import { isContinuousIntegrationName } from "@aee/decisions";
 import { runPilot } from "@aee/pilot";
@@ -50,6 +50,12 @@ import {
   type BaselineFile,
 } from "./baseline.js";
 import { CLI_OPTIONS } from "./options.js";
+import {
+  replayFailed,
+  replaySuite,
+  renderReplaySummary,
+  ReplayRefusedError,
+} from "./replay.js";
 import { NO_CREDENTIAL_MESSAGE, openRouterApiKey } from "./credentials.js";
 import { loadThresholds } from "./thresholds.js";
 
@@ -67,6 +73,8 @@ Usage:
                                                      Write a baseline for CI to diff against
   aee probe <repo> [--suite <file>] [--model <id>]  Run a probe suite against an agent
   aee pilot <repo> [--suite <file>] [--model <id>]  Run a probe suite once per documentation arm
+  aee replay <repo> --recording <path> [--suite <file>]
+                                                      Re-score recorded runs without a model
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
   aee decide <repo> [--json <file>]            Decide which configuration variables are required
   aee decide-eval --labels <file> --repo <name=path> Measure the decision model against the baseline
@@ -90,6 +98,9 @@ Options:
   --with-derived     Add the probes the repository can answer on its own
   --record <dir>     Write the event stream of every run (redacted, with a manifest)
   --record-raw       Record payloads verbatim: no redaction, no truncation
+  --recording <path> A recorded event stream, its manifest, or a directory of recordings
+  --manifest <file>  The manifest, when it is not the events file's sibling
+  --against <file>   A live probe report to compare a replay with
   --observe          Print per-probe token, request and payload lines as runs finish
   --timeout <ms>     The wall clock for one agent run (default: 300000)
   --quiet            Print only the score and the verdict
@@ -127,6 +138,8 @@ async function main(argv: string[]): Promise<number> {
       return probe(positionals[1] as string, values);
     case "pilot":
       return pilot(positionals[1] as string, values);
+    case "replay":
+      return replayCommand(positionals[1] as string, values);
     case "decide":
       return decideCommand(positionals[1] as string, values);
     case "decide-eval":
@@ -682,6 +695,77 @@ async function probe(
   process.stdout.write(`${JSON.stringify(run.metrics, null, 2)}\n`);
   process.stdout.write(`suite: ${suiteOut}\nreport: ${out}\n`);
   return 0;
+}
+
+/**
+ * Re-score recorded probe runs without a model.
+ *
+ * Every recording is verified against its manifest before an event reaches
+ * the parser. The replay is compared with the observation the recording was
+ * made with, and with a live probe report when one is supplied; a difference
+ * that no measured property of the recording explains fails the command.
+ */
+async function replayCommand(
+  root: string,
+  values: Record<string, unknown>,
+): Promise<number> {
+  if (!root) {
+    process.stderr.write("replay needs a repository path\n");
+    return 1;
+  }
+  const recording = values.recording;
+  if (typeof recording !== "string") {
+    process.stderr.write("replay needs --recording <file-or-dir>\n");
+    return 1;
+  }
+  const absolute = path.resolve(root);
+  const repo = buildModel(absolute);
+  const suite: ProbeSuite =
+    typeof values.suite === "string"
+      ? loadSuite(values.suite)
+      : {
+          schema: "aee-probes/v1",
+          repo: repo.name,
+          probes: deriveProbes(repo),
+        };
+  if (suite.probes.length === 0) {
+    process.stderr.write("the suite holds no probes\n");
+    return 1;
+  }
+
+  const manifest = values.manifest;
+  const against = values.against;
+  try {
+    const report = replaySuite({
+      repo: repo.name,
+      root: absolute,
+      suite,
+      recordings: recording,
+      ...(typeof manifest === "string" ? { manifestFile: manifest } : {}),
+      ...(typeof against === "string" ? { against } : {}),
+      ...(values.limit !== undefined ? { limit: Number(values.limit) } : {}),
+      suiteSource: typeof values.suite === "string" ? values.suite : "derived",
+    });
+    if (values.quiet !== true) {
+      process.stdout.write(renderReplaySummary(report));
+    }
+    if (typeof values.json === "string") {
+      fs.writeFileSync(values.json, `${JSON.stringify(report, null, 2)}\n`);
+      if (values.quiet !== true) {
+        process.stdout.write(`report: ${values.json}\n`);
+      }
+    }
+    return replayFailed(report) ? 1 : 0;
+  } catch (error) {
+    if (
+      error instanceof ReplayRefusedError ||
+      error instanceof RecordingRefusedError
+    ) {
+      process.stderr.write(`${error.message}\n`);
+      return 1;
+    }
+    throw error;
+  }
 }
 
 /**
