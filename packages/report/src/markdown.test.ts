@@ -63,7 +63,7 @@ function scorecard(thresholds: Partial<Scorecard["thresholds"]>): Scorecard {
     calibration: {
       calibrationSet: "multi-org-24",
       calibrationSize: 24,
-      priors: [],
+      bandWeights: [],
       weightSensitivityPoints: 0,
     },
   };
@@ -112,5 +112,54 @@ describe("renderMarkdown calibration block", () => {
     );
     expect(markdown).toContain("leave-one-out 100-320");
     expect(markdown).toContain("bootstrap 95% 90-400");
+  });
+
+  it("states a band weight as policy instead of promising a replacement experiment", () => {
+    const base = scorecard({});
+    base.calibration.bandWeights = [
+      {
+        band: "surface",
+        value: 0.4,
+        basis: "policy",
+        reason: "a surface README is loaded only for tasks touching it",
+      },
+    ];
+    base.calibration.bandWeightEstimator =
+      "P(document loaded | band, task kind, surface touched)";
+    const markdown = renderMarkdown(base);
+    expect(markdown).toContain("`BAND_WEIGHTS.surface` = 0.4 (policy)");
+    expect(markdown).toContain("Reason: a surface README");
+    expect(markdown).toContain("P(document loaded | band");
+    expect(markdown).not.toContain("Replaced by");
+  });
+
+  it("renders a measured band weight with provenance and no estimator", () => {
+    const base = scorecard({});
+    base.calibration.bandWeights = [
+      {
+        band: "surface",
+        value: 0.4,
+        basis: "measured",
+        reason: "load count 0.4, bootstrap 95% interval 0.32-0.48",
+      },
+    ];
+    base.calibration.bandWeightEstimator = "must not render when measured";
+    const markdown = renderMarkdown(base);
+    expect(markdown).toContain("`BAND_WEIGHTS.surface` = 0.4 (measured)");
+    expect(markdown).toContain("Provenance: load count 0.4");
+    expect(markdown).not.toContain("must not render when measured");
+  });
+
+  it("renders a v1 scorecard written before band weights", () => {
+    const legacy = scorecard({});
+    const calibration = legacy.calibration as unknown as Record<
+      string,
+      unknown
+    >;
+    delete calibration.bandWeights;
+    calibration.priors = [
+      { name: "BAND_WEIGHTS.surface", value: 0.4, replacedBy: "agent pilot" },
+    ];
+    expect(() => renderMarkdown(legacy)).not.toThrow();
   });
 });

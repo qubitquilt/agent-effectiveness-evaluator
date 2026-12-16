@@ -126,6 +126,10 @@ per-fixture recall and precision, and fails when a fixture drifts.
   `evals/thresholds.json` and regenerates the built-in defaults in
   `packages/core/src/threshold-defaults.ts` from the same measurement. A
   test asserts the two agree; update both only through the calibration.
-- The Tier 2 agent pilot has not run yet. The band weights in
-  `packages/core/src/score.ts` are priors until it does, and the report says
-  so. See [docs/pilot-protocol.md](docs/pilot-protocol.md).
+- The Tier 2 pilot has run on one repository (`boop`). The band weights in
+  `packages/core/src/score.ts` are policy values with stated reasons, not
+  pilot outputs: an arm measures the contribution of removing documentation,
+  not the probability that a task loads a document. The report names the
+  estimator that would measure load probability. See
+  [docs/pilot-protocol.md](docs/pilot-protocol.md) and
+  [docs/methodology.md](docs/methodology.md).

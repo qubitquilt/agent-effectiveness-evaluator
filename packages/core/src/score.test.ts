@@ -3,6 +3,7 @@ import {
   BAND_WEIGHTS,
   PILLAR_WEIGHTS,
   READINESS_LEVELS,
+  buildCalibration,
   computeBlockers,
   computeLevel,
   computeScore,
@@ -76,6 +77,28 @@ describe("computeScore", () => {
   it("uses the documented pillar weights", () => {
     expect(PILLAR_WEIGHTS.accuracy).toBeGreaterThan(PILLAR_WEIGHTS.coverage);
     expect(PILLAR_WEIGHTS.comprehension).toBe(0.1);
+  });
+});
+
+describe("buildCalibration", () => {
+  it("states every band weight as policy with a reason", () => {
+    const calibration = buildCalibration("multi-org-24", 24);
+    expect(calibration.bandWeights.map((weight) => weight.band)).toEqual(
+      Object.keys(BAND_WEIGHTS),
+    );
+    for (const weight of calibration.bandWeights) {
+      expect(weight.value).toBe(BAND_WEIGHTS[weight.band]);
+      expect(weight.basis).toBe("policy");
+      expect(weight.reason).toContain(String(weight.value));
+    }
+  });
+
+  it("names the load-probability estimator, not the pilot arms", () => {
+    const calibration = buildCalibration("multi-org-24", 24);
+    expect(calibration.bandWeightEstimator).toContain(
+      "P(document loaded | band",
+    );
+    expect(calibration.bandWeightEstimator).toContain("recorded trajectories");
   });
 });
 

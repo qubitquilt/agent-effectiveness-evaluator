@@ -1,6 +1,6 @@
 # Measurement method
 
-AEE answers one question: how much of this repository can an agent understand correctly, how fast, and where does it get something wrong. The method below describes what is measured, how a measurement becomes a number, and which parts of the model are measured facts and which are still priors.
+AEE answers one question: how much of this repository can an agent understand correctly, how fast, and where does it get something wrong. The method below describes what is measured, how a measurement becomes a number, and which parts of the model are measured facts and which are stated policy.
 
 ## The unit of measurement
 
@@ -113,13 +113,25 @@ Not every document is read on every task. The band model records how likely an a
 
 A defect in the same document costs more when that document is always loaded. The weight is the probability that the defect reaches the agent.
 
+### Severity, exposure and contribution are three quantities
+
+The model keeps them apart on purpose, because each answers a different question and none can stand in for another.
+
+| Quantity     | The question it answers                                        | Where it lives                                  |
+| ------------ | -------------------------------------------------------------- | ----------------------------------------------- |
+| Severity     | How badly does a defect hurt an agent that encounters it?      | `Finding.severity`                              |
+| Exposure     | How likely is a task to load the document the defect lives in? | `BAND_WEIGHTS`                                  |
+| Contribution | What does removing the documentation change in a pilot arm?    | The pilot's `entryFile`, `otherDocs`, `allDocs` |
+
+Exposure is the band weight. Severity is not the weight: a blocker in an archive document is still rarely loaded. Contribution is not the weight either. It is the effect of removing documents, measured conditional on one model, and it can be zero while exposure is high because the agent answered without needing the document. A per-band ablation arm would produce another model-dependent contribution, not a load probability.
+
 ### Why archive documents carry a near-zero weight
 
 Archive documents describe decisions that the code has already absorbed. A stale plan in an old ADR changes nothing about the current system, and an agent working on current code has no reason to open it. Archive documents account for roughly a third of raw defect counts in the calibration set, so weighting them like always-loaded documents would let historical noise set the score of a repository whose live documentation is in good shape.
 
 Near zero, not exactly zero. An archive document sometimes holds the only surviving record of a decision, and a task can route through one.
 
-The values 0.40, 0.25, and 0.05 are priors. See [pilot-protocol.md](pilot-protocol.md).
+Every band weight is a policy value, and each one carries its reason in the report. `always` and `repo` are certain exposure by construction. `surface`, `active` and `archive` are policy estimates of how often a task reaches those bands. The estimator that would measure them is `P(document loaded | band, task kind, surface touched)`, counted over the files read per turn in recorded trajectories with bootstrap intervals. It is not the pilot's ablation arms, which measure contribution. No trajectory corpus is committed yet, so the weights stay policy until one exists. See [pilot-protocol.md](pilot-protocol.md).
 
 ## How the two tiers join
 
@@ -226,13 +238,7 @@ Every report carries a calibration block. It states four things.
 
 **Which set the numbers came from.** `calibrationSet` and `calibrationSize`. The CLI tags every scan with the set named in the shipped calibration file (`multi-org-24`, 24 repositories across four organisations), read from the thresholds in force rather than hardcoded. A scan that falls back to the built-in defaults because the calibration file is missing carries `thresholdSource: "built-in-defaults"` in its thresholds block and names the fallback in the Markdown calibration section, so a fallback scan never reads as a calibrated one.
 
-**Which parameters are still priors.** The `priors` array names each weight that is an estimate and the experiment that will replace it:
-
-```text
-BAND_WEIGHTS.surface  = 0.4  (prior)  replaced by: agent pilot: P(surface README loaded per task)
-BAND_WEIGHTS.active   = 0.25 (prior)  replaced by: agent pilot: P(active doc loaded per task)
-BAND_WEIGHTS.archive  = 0.05 (prior)  replaced by: agent pilot: P(historical doc loaded per task)
-```
+**Which weights are policy and which are measured.** The `bandWeights` array states, for every band, the value, whether its basis is `policy` or `measured`, and the reason or provenance. A policy value names the reason for the choice; a measured value names the estimator and the interval that produced it. When any weight is policy, `bandWeightEstimator` names the estimator that would measure load probability, so the report says what could replace the policy rather than promising an experiment that cannot.
 
 **How sensitive the score is to the weights.** `weightSensitivityPoints`. The code scales one pillar weight at a time by a factor of 0.8 and by a factor of 1.2, renormalises the weight vector so it still sums to one, recomputes the score, and keeps the largest absolute change. The report prints the number for that repository.
 
@@ -250,4 +256,4 @@ Two facts bound how much the numbers depend on the choices in the model.
 
 **Fact 1, pillar weights.** Moving any single pillar weight by plus or minus 20 percent changes the score by at most 4 points on the 24-repository calibration set (remeasured on the widened set, 2026-12-15). The ranking of repositories does not depend on the exact weight split. Both directions are measured, matching the two factors the code applies.
 
-**Fact 2, band weights.** The archive band carries roughly a third of the raw defect count and an exposure weight of 0.05. The number of defects in a repository and the number that weigh on the score disagree by design, and that disagreement is the reason the band model exists. The same reasoning puts the surface and active weights below the always and repo weights, and those two numbers are the ones the pilot replaces.
+**Fact 2, band weights.** The archive band carries roughly a third of the raw defect count and an exposure weight of 0.05. The number of defects in a repository and the number that weigh on the score disagree by design, and that disagreement is the reason the band model exists. The same reasoning puts the surface and active weights below the always and repo weights. Those are policy values, and the pilot's ablation arms cannot replace them: an arm measures contribution, not load probability.

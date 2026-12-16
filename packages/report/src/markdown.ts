@@ -139,9 +139,21 @@ export function renderMarkdown(scorecard: Scorecard): string {
       `Moving any single pillar weight by +/-20% changes the score by at most ${scorecard.calibration.weightSensitivityPoints} points.`,
     ),
   );
-  for (const prior of scorecard.calibration.priors) {
+  const bandWeights = scorecard.calibration.bandWeights ?? [];
+  for (const weight of bandWeights) {
+    const label = weight.basis === "policy" ? "Reason" : "Provenance";
     out.push(
-      `- \`${prior.name}\` = ${prior.value} (prior). Replaced by: ${prior.replacedBy}\n`,
+      `- \`BAND_WEIGHTS.${weight.band}\` = ${weight.value} (${weight.basis}). ${label}: ${weight.reason}\n`,
+    );
+  }
+  if (
+    scorecard.calibration.bandWeightEstimator &&
+    bandWeights.some((w) => w.basis === "policy")
+  ) {
+    out.push(
+      line(
+        `The policy weights are replaced only by a measurement: ${scorecard.calibration.bandWeightEstimator}. The pilot's ablation arms are not that estimator; they measure the contribution of removing documents, conditional on the model.`,
+      ),
     );
   }
 
