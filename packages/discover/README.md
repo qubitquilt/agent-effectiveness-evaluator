@@ -11,6 +11,8 @@ never walks a repository a second time with a different set of rules.
 - `src/walk.ts` - the file walk, the skip rules, the vendored document prefixes,
   and the archive document pattern.
 - `src/model.ts` - the inventories and the `RepoModel` type.
+- `src/shell.ts` - shell heredocs, whose bodies are data rather than code, and
+  the assignments a template the code writes as a shell script makes.
 
 ## Rules that exist because of a measured false positive
 
@@ -26,3 +28,10 @@ never walks a repository a second time with a different set of rules.
   `NODE_ENV`, are not application configuration.
 - A read of an environment variable inside a test file is not a configuration
   requirement.
+- An assignment inside a template the code writes to a `.sh` path, hands to
+  a shell command, or carries a shebang is a read in the generating file,
+  with the assigned value as its fallback. The generated script is what
+  reads the variable. A template written to a non-shell path, and a prose
+  template with no shell link, contribute no reads, however many
+  assignments they show. Templates are read in JavaScript/TypeScript,
+  Python and Go files only.
