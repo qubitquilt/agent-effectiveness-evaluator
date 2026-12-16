@@ -106,6 +106,8 @@ The pilot reports what the documentation bought as a difference between arms. Ea
 
 A positive number means the documentation made the agent measurably better. A number near zero means the agent would have done as well with the documentation removed, whatever the score says.
 
+These are contributions, not exposure weights. A contribution says what removing a document changed for one model; an exposure weight says how likely a task is to load it. The two are not interchangeable, and the pilot's arms only measure the first.
+
 ## Token accounting
 
 Two token figures are reported for every probe, and they are reported separately on purpose.
@@ -136,17 +138,19 @@ The pilot report holds the numbers, not the trajectories. A trajectory carries t
 - **No repetition.** One run per probe per arm. The observations carry the run-to-run variance of a single model, and that variance cannot be separated from a repository effect.
 - **Documentation as a whole.** The arms differ in what documentation is present, so the result says the documentation bought something. It cannot attribute the difference to a document.
 
-## The band weights are still priors
+## The band weights are policy, not pilot outputs
 
-The band weights in `packages/core/src/score.ts` have not changed:
+The band weights in `packages/core/src/score.ts` are policy values, each with its reason in the report:
 
 ```text
-BAND_WEIGHTS.surface = 0.40  (prior)
-BAND_WEIGHTS.active  = 0.25  (prior)
-BAND_WEIGHTS.archive = 0.05  (prior)
+BAND_WEIGHTS.surface = 0.40  (policy)
+BAND_WEIGHTS.active  = 0.25  (policy)
+BAND_WEIGHTS.archive = 0.05  (policy)
 ```
 
-Every report prints each one as a prior and names the experiment that will replace it. The pilot that runs today measures the contribution of the documentation as a whole. It does not yet measure the probability that a task loads a document in a given band, which is the estimator the band weights need. The weights stay priors until that estimator exists.
+The pilot that runs today measures the contribution of the documentation as a whole. It cannot replace these weights. An arm removes documentation, and the difference between arms is a contribution, conditional on the model; a weight is the probability that a task loads a document in the band. Per-band ablation arms would produce five more model-dependent contributions, not five load probabilities.
+
+The estimator that would measure a load probability is `P(document loaded | band, task kind, surface touched)`, counted over the files read per turn in recorded trajectories (#44) with bootstrap intervals. It needs a trajectory corpus that is not committed yet. Until one exists, the weights stay policy, and the report names the estimator without promising that the pilot will replace them.
 
 The score from a scan is therefore a statement about the documentation, weighted by an estimate of exposure. It is not a measurement of how an agent behaves on that documentation.
 

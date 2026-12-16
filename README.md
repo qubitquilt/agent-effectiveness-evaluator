@@ -142,7 +142,7 @@ stability ranges) and are re-derived as the set grows.
 - [docs/checks.md](docs/checks.md) - the contract of every check
 - [docs/calibration.md](docs/calibration.md) - the calibration set and thresholds
 - [docs/architecture.md](docs/architecture.md) - the package layout and the decisions behind it
-- [docs/pilot-protocol.md](docs/pilot-protocol.md) - the Tier 2 experiment that replaces the priors
+- [docs/pilot-protocol.md](docs/pilot-protocol.md) - the Tier 2 experiment: the documentation arms, the probes, and what the pilot can and cannot attribute
 - [docs/tickets.md](docs/tickets.md) - the work that is not done, ordered by what blocks the rest
 - [AGENTS.md](AGENTS.md) - the rules for working in this repository
 
@@ -185,5 +185,7 @@ needs. The router therefore answers with the baseline and the repository
 costs nothing. The contradicted defaults merge into the scorecard as the
 `env-defaults-accurate` check. See [docs/claim-truth.md](docs/claim-truth.md).
 
-The band weights in `packages/core/src/score.ts` are still priors. The pilot
-replaces them, and the report says so until it does.
+The band weights in `packages/core/src/score.ts` are policy values with stated
+reasons. The pilot measures the documentation's contribution and cannot
+replace them. The report names the load-probability estimator that could, and
+no trajectory corpus is committed yet to run it.

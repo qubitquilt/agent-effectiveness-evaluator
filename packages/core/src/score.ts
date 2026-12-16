@@ -5,6 +5,7 @@ import {
 } from "./threshold-defaults.js";
 import type {
   Band,
+  BandWeightBasis,
   CalibrationInfo,
   CheckId,
   CheckResult,
@@ -18,11 +19,17 @@ import type {
 /**
  * Exposure weight per band.
  *
- * These are priors until the agent pilot measures them. `always` and `repo` are
- * 1.0 because an agent session loads those unconditionally. `surface` and
- * `active` are estimates of how often a task reaches them; `archive` is set
- * near zero because historical documents are rarely needed for current work,
- * even though they account for roughly a third of raw defect counts.
+ * These are policy values, not measurements. A band weight is exposure: the
+ * probability that a task loads a document in the band, so a defect in it can
+ * reach the agent. It is not severity (the harm when a defect is encountered)
+ * and not ablation contribution (what removing the document changes in a pilot
+ * arm). Those are three different quantities, and only exposure is set here.
+ *
+ * `always` and `repo` are 1.0 because an agent session loads those
+ * unconditionally. `surface` and `active` are policy estimates of how often a
+ * task reaches them; `archive` is set near zero because historical documents
+ * are rarely needed for current work, even though they account for roughly a
+ * third of raw defect counts. `BAND_WEIGHT_REASONS` holds the reason for each.
  */
 export const BAND_WEIGHTS: Record<Band, number> = {
   always: 1.0,
@@ -31,6 +38,38 @@ export const BAND_WEIGHTS: Record<Band, number> = {
   active: 0.25,
   archive: 0.05,
 };
+
+/**
+ * Why each band weight is what it is.
+ *
+ * Every weight is a policy value, so each one carries the reason for the
+ * policy rather than a pointer to an experiment. The pilot's arms are not the
+ * experiment that could replace them: an arm measures the effect of removing
+ * documentation, conditional on the model, while a weight is a load
+ * probability.
+ */
+export const BAND_WEIGHT_REASONS: Record<Band, string> = {
+  always:
+    "a root agent guide and the root README are loaded at session start, so a defect in them always reaches the agent",
+  repo: "repository-wide facts are consulted whenever a task needs them, and the agent has to look in the repository to find them, so the weight is 1",
+  surface:
+    "a surface README is loaded only for a task that touches that surface, which is a minority of tasks; 0.4 is the policy estimate of that minority",
+  active:
+    "other current documentation is read on demand, less often than a surface README; 0.25 is the policy estimate",
+  archive:
+    "plans, ADRs, retros and audits describe decisions the code already absorbed and are opened only when a task routes through them; 0.05 is near zero, not zero, because one can hold the only surviving record",
+};
+
+/**
+ * The estimator that would measure load probability, replacing the policy.
+ *
+ * Load probability is P(document loaded | band, task kind, surface touched).
+ * Recorded trajectories carry the files read per turn (#44), so the estimator
+ * counts over existing recordings with bootstrap intervals, and new runs only
+ * fill gaps. It is not the pilot's ablation arms, which measure contribution.
+ */
+export const BAND_WEIGHT_ESTIMATOR =
+  "P(document loaded | band, task kind, surface touched), counted over the files read per turn in recorded trajectories, with bootstrap intervals";
 
 /** Policy weights per pillar. `comprehension` needs Tier 2 and is excluded until then. */
 export const PILLAR_WEIGHTS: Record<PillarId, number> = {
@@ -308,26 +347,24 @@ export function buildCalibration(
   calibrationSet: string,
   calibrationSize: number,
 ): CalibrationInfo {
+  const bandWeights: BandWeightBasis[] = (
+    Object.keys(BAND_WEIGHTS) as Band[]
+  ).map((band) => ({
+    band,
+    value: BAND_WEIGHTS[band],
+    basis: "policy",
+    reason: BAND_WEIGHT_REASONS[band],
+  }));
+  const bandWeightEstimator = bandWeights.some(
+    (weight) => weight.basis === "policy",
+  )
+    ? BAND_WEIGHT_ESTIMATOR
+    : undefined;
   return {
     calibrationSet,
     calibrationSize,
-    priors: [
-      {
-        name: "BAND_WEIGHTS.surface",
-        value: BAND_WEIGHTS.surface,
-        replacedBy: "agent pilot: P(surface README loaded per task)",
-      },
-      {
-        name: "BAND_WEIGHTS.active",
-        value: BAND_WEIGHTS.active,
-        replacedBy: "agent pilot: P(active doc loaded per task)",
-      },
-      {
-        name: "BAND_WEIGHTS.archive",
-        value: BAND_WEIGHTS.archive,
-        replacedBy: "agent pilot: P(historical doc loaded per task)",
-      },
-    ],
+    bandWeights,
+    bandWeightEstimator,
     weightSensitivityPoints: 0,
   };
 }

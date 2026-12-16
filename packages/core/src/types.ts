@@ -209,12 +209,40 @@ export interface ThresholdSet {
   thresholdSource?: "calibration-file" | "built-in-defaults";
 }
 
-/** Declares which parameters are measured and which are still priors. */
+/**
+ * How one band weight was set.
+ *
+ * A weight is either a stated policy with the reason for it, or a measurement
+ * with the provenance that produced it. The two are kept apart so a policy
+ * value is never read as a measurement.
+ */
+export interface BandWeightBasis {
+  band: Band;
+  value: number;
+  /** `policy` is a stated choice; `measured` is an estimate with provenance. */
+  basis: "policy" | "measured";
+  /**
+   * Why the value is what it is: the reason for a policy, or the estimator and
+   * interval that produced a measurement.
+   */
+  reason: string;
+}
+
+/** Declares which parameters are measured and which are stated policy. */
 export interface CalibrationInfo {
   calibrationSet: string;
   calibrationSize: number;
-  /** Weights that are priors, with the experiment that will replace them. */
-  priors: { name: string; value: number; replacedBy: string }[];
+  /**
+   * The basis of every band weight. A weight is either a policy value with a
+   * reason or a measured value with provenance, never an unexplained estimate.
+   */
+  bandWeights: BandWeightBasis[];
+  /**
+   * The estimator that would measure load probability, when a band weight is
+   * still policy. It names the measurement that could replace the policy, not
+   * an experiment that cannot.
+   */
+  bandWeightEstimator?: string;
   /** Max score change when any single pillar weight moves by +/-20%. */
   weightSensitivityPoints: number;
   /** What the probe tier measured, when it was merged into the score. */

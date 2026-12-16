@@ -36,7 +36,7 @@ function scorecard(
     calibration: {
       calibrationSet: "multi-org-24",
       calibrationSize: 24,
-      priors: [],
+      bandWeights: [],
       weightSensitivityPoints: 0,
     },
     ...overrides,

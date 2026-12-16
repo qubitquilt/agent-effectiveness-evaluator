@@ -63,7 +63,7 @@ function scorecard(thresholds: Partial<Scorecard["thresholds"]>): Scorecard {
     calibration: {
       calibrationSet: "multi-org-24",
       calibrationSize: 24,
-      priors: [],
+      bandWeights: [],
       weightSensitivityPoints: 0,
     },
   };
@@ -112,5 +112,24 @@ describe("renderMarkdown calibration block", () => {
     );
     expect(markdown).toContain("leave-one-out 100-320");
     expect(markdown).toContain("bootstrap 95% 90-400");
+  });
+
+  it("states a band weight as policy instead of promising a replacement experiment", () => {
+    const base = scorecard({});
+    base.calibration.bandWeights = [
+      {
+        band: "surface",
+        value: 0.4,
+        basis: "policy",
+        reason: "a surface README is loaded only for tasks touching it",
+      },
+    ];
+    base.calibration.bandWeightEstimator =
+      "P(document loaded | band, task kind, surface touched)";
+    const markdown = renderMarkdown(base);
+    expect(markdown).toContain("`BAND_WEIGHTS.surface` = 0.4 (policy)");
+    expect(markdown).toContain("Reason: a surface README");
+    expect(markdown).toContain("P(document loaded | band");
+    expect(markdown).not.toContain("Replaced by");
   });
 });

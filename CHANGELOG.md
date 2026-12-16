@@ -26,6 +26,15 @@ Keep a Changelog, and the project uses semantic versioning.
   instead of three runs on one. Every run measured full success and
   coverage with no trips, so the values stay at 1/1/0 until a run measures
   less.
+- Band weights are stated policy, not priors. Every band carries a reason in
+  the scorecard: `always` and `repo` are certain exposure, and `surface`,
+  `active` and `archive` are policy estimates. The report names the estimator
+  that would measure load probability
+  (`P(document loaded | band, task kind, surface touched)`, counted from the
+  files read per turn in recorded trajectories with bootstrap intervals) and
+  says the pilot's ablation arms are not that estimator. The scorecard field
+  `calibration.priors` is replaced by `calibration.bandWeights` and
+  `calibration.bandWeightEstimator`.
 
 ### Added
 

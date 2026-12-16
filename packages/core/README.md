@@ -9,7 +9,8 @@ speaks and the arithmetic that turns check results into a score and a level.
 
 - `src/types.ts` - the vocabulary: `Severity`, `Band`, `CheckId`, `CheckResult`,
   `PillarScore`, `Scorecard`, `ThresholdSet`, `CalibrationInfo`.
-- `src/score.ts` - `BAND_WEIGHTS`, `PILLAR_WEIGHTS`, `READINESS_LEVELS`,
+- `src/score.ts` - `BAND_WEIGHTS`, `BAND_WEIGHT_REASONS`,
+  `BAND_WEIGHT_ESTIMATOR`, `PILLAR_WEIGHTS`, `READINESS_LEVELS`,
   `computeScore`, `computeLevel`, `computeBlockers`, `weightSensitivity`.
 - `src/driver.ts` - the Tier 2 contract: `ProbeTask`, `Trajectory`, `AgentDriver`,
   and the understanding curve maths.
