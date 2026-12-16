@@ -103,6 +103,17 @@ reported: on the run's `observation.recording.error`, in the driver's
 `getObservabilityErrors()`, and in the `observability` block of the probe
 and pilot reports.
 
+### Replaying a recording
+
+`aee replay <repo> --recording <file-or-dir> --suite <file>` reads a recording
+back and re-scores it without a model. The NDJSON is verified against the
+manifest's SHA-256, byte count and event count first; a stream that changed is
+refused rather than scored. `--against <aee-probe-report.json>` compares the
+replay with the live report. The replay report names every difference and the
+measured reason for it (redaction, truncation, the wall clock, events dropped
+before recording); an unexplained difference fails the command. See
+[probe-tier.md](probe-tier.md#replaying-a-recorded-run) for the full picture.
+
 ## Live monitoring
 
 `--observe` prints one line per finished probe:
