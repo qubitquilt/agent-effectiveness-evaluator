@@ -181,3 +181,46 @@ describe("classifyRepository", () => {
     expect(classifyRepository(buildModel(root))).toBe("typescript-monorepo");
   });
 });
+
+describe("python environment reads", () => {
+  it("reads os.getenv and os.environ.get calls with their defaults", () => {
+    const root = tempRepo({
+      "pyproject.toml": '[project]\nname = "demo"\n',
+      "app/settings.py": [
+        "import os",
+        'PORT = os.getenv("SERVICE_PORT", "8080")',
+        'RETRIES = int(os.environ.get("SERVICE_RETRIES", 3))',
+        'DISABLED = os.getenv("SERVICE_DISABLED", False) in ("True", "1")',
+        "PORT2 = os.getenv('SERVICE_PORT2', '8081')",
+        "RETRIES2 = os.environ.get('SERVICE_RETRIES2', 4)",
+        'ACCESS = (os.getenv("SERVICE_ACCESS") or "admins")',
+        "DEFAULT_LIMIT = 9",
+        'LIMIT = int(os.getenv("SERVICE_LIMIT", str(DEFAULT_LIMIT)))',
+      ].join("\n"),
+    });
+    const model = buildModel(root);
+    const byName = new Map(model.configVars.map((v) => [v.name, v]));
+    expect(byName.get("SERVICE_PORT")?.fallbacks.map((f) => f.value)).toContain(
+      "8080",
+    );
+    expect(
+      byName.get("SERVICE_RETRIES")?.fallbacks.map((f) => f.value),
+    ).toContain("3");
+    expect(
+      byName.get("SERVICE_DISABLED")?.fallbacks.map((f) => f.value),
+    ).toContain("false");
+    // Single-quoted forms resolve the same way double-quoted ones do.
+    expect(
+      byName.get("SERVICE_PORT2")?.fallbacks.map((f) => f.value),
+    ).toContain("8081");
+    expect(
+      byName.get("SERVICE_RETRIES2")?.fallbacks.map((f) => f.value),
+    ).toContain("4");
+    expect(
+      byName.get("SERVICE_ACCESS")?.fallbacks.map((f) => f.value),
+    ).toContain("admins");
+    expect(
+      byName.get("SERVICE_LIMIT")?.fallbacks.map((f) => f.value),
+    ).toContain("9");
+  });
+});

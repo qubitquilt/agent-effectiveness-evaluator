@@ -13,39 +13,55 @@ report says so.
 
 ## The measurement
 
-Thirty-two labelled claims across three repositories, every label set by
-reading the code. One means the code supports the documented default. Zero
-means it does not: the code uses a different value, the variable has no such
-default, or the code does not read the variable at all.
+One hundred and six labelled claims across eleven repositories, every
+label set by reading the code. One means the code supports the documented
+default. Zero means it does not: the code uses a different value, the
+variable has no such default, or the code does not read the variable at all.
+Six of the labels are zero: one on the development split and five on the
+fresh split.
 
 Each split was measured three times, because a single run of a decision model
-on thirty cases carries a spread. The model's figures are the range across
-the three runs. The baseline's are one value, because the baseline is
-deterministic.
+carries a spread. The model's figures are the range across the three runs.
+The baseline's are one value, because the baseline is deterministic. The
+"ones" column is the number of claims labelled one on the split.
 
-| Split       | Claims | Required | Model accuracy | Baseline accuracy | Model Brier    | Baseline Brier |
-| ----------- | ------ | -------- | -------------- | ----------------- | -------------- | -------------- |
-| Development | 27     | 26       | 0.815 to 0.852 | **0.926**         | 0.121 to 0.127 | **0.124**      |
-| Fresh       | 5      | 5        | 0.600 to 1.000 | **1.000**         | 0.104 to 0.156 | 0.201          |
+| Split       | Claims | Ones | Model accuracy | Baseline accuracy | Model Brier    | Baseline Brier |
+| ----------- | ------ | ---- | -------------- | ----------------- | -------------- | -------------- |
+| Development | 27     | 26   | 0.815          | **0.926**         | 0.121 to 0.128 | **0.124**      |
+| Fresh       | 79     | 74   | 0.747          | **0.798**         | 0.220 to 0.222 | 0.274          |
 
 The development split is the one the evidence rules were written against. The
 fresh split is the one from repositories the model had never seen:
-`openchamber` and `git-nom`.
+`openchamber`, `git-nom`, `lobe-chat`, `Bindu`, `linkding`, `ekko-studio`,
+`supoclip`, `SparkyFitness`, `jcodemunch-mcp` and `daily_stock_analysis`.
 
 **The held-out split is gone.** It held eleven cases from a private
 repository that is not in this repository any more, and it was the split that
-confirmed the model lost. What remains is a tier with two splits, and the
-case for the baseline rests on the development split alone.
+confirmed the model lost. What remains is a tier with two splits. The case
+for the baseline rested on the development split alone until the fresh split
+grew, as measured below.
 
 **The decision model does not earn its seat.** On the development split the
-baseline is more accurate: 0.926 against a model between 0.815 and 0.852. The
-router picks the baseline there, and the reason it gives is the measurement:
-the model's accuracy of 0.815 is worse than the baseline's 0.926.
+baseline is more accurate: 0.926 against a model at 0.815 in all three runs.
+The router picks the baseline there, and the reason it gives is the
+measurement: the model's accuracy of 0.815 is worse than the baseline's 0.926.
 
-On the fresh split the two are equal on accuracy at their best and the model
-is better calibrated, so the router picks the model there. Five cases is not
-enough to call that a result, and the spread across the three runs is two of
-the five cases.
+On the fresh split the model loses on accuracy too: 0.747 against the
+baseline's 0.798, across seventy-nine cases, in all three runs. Its Brier
+score is better by more than the gate's margin (0.220 to 0.222 against
+0.274), but the gate also requires the model to be no worse on accuracy, so
+the router picks the baseline there as well. The earlier fresh figure,
+where the model tied at its best on five cases, was the small split talking.
+An earlier measurement of this same fresh split, taken before the repository
+model resolved single-quoted Python fallbacks, put the model at 0.593 to
+0.617: invisible fallbacks in the evidence cost it roughly fifteen points.
+The model was wrong on twenty of the seventy-nine fresh cases in the last
+run, the baseline on sixteen. Most of the model's remaining fresh errors are
+claims labelled one whose default is indirect: a zod schema default, a
+consumer-side fallback in another file, a preflight step that writes the
+default into the environment, or a provider constant. The evidence shows the
+read site and the documented value, and the resolving line is somewhere else
+in the repository.
 
 ## Why the baseline wins
 
@@ -59,16 +75,16 @@ The cases the model got wrong, on the development split:
 
 | Claim                                         | The code                    | The model answered |
 | --------------------------------------------- | --------------------------- | ------------------ |
-| `BOOP_EXPERT_TIMEOUT_MS` defaults to `15 min` | 900000 milliseconds         | 0.18               |
+| `BOOP_EXPERT_TIMEOUT_MS` defaults to `15 min` | 900000 milliseconds         | 0.16               |
 | `BOOP_STE_LINT_ENABLED` defaults to `1`       | enabled unless it is `0`    | 0.14               |
-| `BOOP_VALIDATE_ENABLED` defaults to `1`       | enabled unless it is `0`    | 0.12               |
-| `BOOP_ADVERSARY_ENABLED` defaults to `1`      | skipped only when it is `0` | 0.37               |
-| `BOOP_SELECT_MAX_LINES` defaults to `1500`    | 1500                        | 0.48               |
+| `BOOP_VALIDATE_ENABLED` defaults to `1`       | enabled unless it is `0`    | 0.11               |
+| `BOOP_ADVERSARY_ENABLED` defaults to `1`      | skipped only when it is `0` | 0.39               |
+| `BOOP_SELECT_MAX_LINES` defaults to `1500`    | 1500                        | 0.46               |
 
 The first is a unit conversion. The next three are the comparison idiom: the
 code reads the variable as a switch, and the effective default is the
-switched-on state. The last one the model got right in one run of three and
-wrong in two.
+switched-on state. The last one sits near the boundary and has answered both
+ways across measurements.
 
 ## What the baseline had to be taught
 
@@ -94,30 +110,78 @@ lives in an object constant in another file. The repository model now
 follows a local helper that reads the environment by name, and it resolves
 the members of an object constant.
 
+**Python reads were invisible.** The repository model recognised
+`os.environ.get` as a read but not as a fallback, and did not recognise
+`os.getenv` at all, so a Python service's documented defaults had no visible
+default and every claim on them was unsettled. Both forms now register their
+second argument as the fallback, and Python's capitalised booleans resolve
+to the same literals the documents write.
+
 ## The label set is the weak part
 
-Thirty-one of the thirty-two labels are one. A predictor that always says
-"the code agrees" scores 0.969, and the baseline scores 0.926 on the
-development split. The baseline is at the level of the majority class and
-the model is below it.
+Six of the hundred and six labels are zero. A predictor that always says
+"the code agrees" scores 0.943 overall and 0.937 on the fresh split, and the
+baseline scores 0.926 on the development split and 0.798 on the fresh split.
+The baseline is at the level of the majority class on the development split
+and below it on the fresh split, and the model is below both.
 
-Two things follow. The balanced accuracy is the figure that says more here,
-and there the baseline is 0.962 against the model's 0.904 to 0.923. And the
-set needs more false cases, which means more repositories whose documents
-state a default the code contradicts.
+The set grew in December 2026 (issue #21) by mining `aee claims` output
+across available repositories and reading every disagreement in the code
+before labelling it. The disagreements were overwhelmingly three things: the
+grammar binding a default to the wrong variable, a documented default held
+behind an idiom the baseline cannot resolve (a `?? ''` before a `|| N`, a
+zod `.default(...)`, a consumer-side fallback in another file), and a
+document that was right. Six cases were genuinely false. Mining
+disagreements biases the set toward extractable claims, which is acceptable
+for measuring an extractor. Prevalence of wrong defaults must not be read
+off it: a set built from disagreements says nothing about how often
+documents are wrong in general.
 
-Three cases were dropped rather than labelled, because the code admits two
+Two things follow. The balanced accuracy is the figure that says more here:
+on the development split the baseline is 0.962 against the model's 0.904,
+and on the fresh split 0.799 against the model's 0.772. And
+the set still needs more false cases, which means more repositories whose
+documents state a default the code contradicts. They are rare in the
+documents that state defaults in a form the grammar can read. That rarity is
+a measurement result, not a reason to manufacture cases: a zero whose
+document was written to be wrong measures the labeller, not the repository.
+
+Cases were dropped rather than labelled, because the code admits two
 defensible readings and a case with two answers measures the wording of the
 question. The bench emission profile, whose default the adapter sets and the
-runner leaves unset. And the two HMR ports, which the desktop scripts and
-the web script default differently.
+runner leaves unset. The two HMR ports, which the desktop scripts and the
+web script default differently.
+
+The labelling rule for a documented default that names another variable:
+labelled one only when every resolution path lands on that variable
+(`lobe:SMTP_FROM=SMTP_USER`, `lobe:LOBEHUB_URL=APP_URL`). When a further
+terminal fallback exists, the case is dropped, because whether the
+documented value is the effective default depends on the other variable's
+own state. When the documented value is a plain value and the terminal
+default differs from it, the case is labelled zero
+(`ekko:HERMES_WEBUI_STATE_DIR`, whose legacy directory is used only when it
+already exists). Dropped in the December 2026 round, by case id:
+`lobe:AGENT_GATEWAY_PROTOCOL=1` (defaults by deployment kind),
+`lobe:ONLYBOXES_JIT_ISSUER=APP_URL` (falls through to `lobehub`),
+`lobe:APP_URL=http://localhost:<PORT>` (placeholder value),
+`lobe:PORT=3010` (several server defaults),
+`oh-my-claudecode:OMC_JEV_LOG_DIR` at both documented values (two consumers,
+two roots), `lightdash:APPS_S3_BUCKET=lightdash-apps` (a tracked env
+template sets it; the code leaves it unset),
+`jcodemunch:JCODEMUNCH_WATCH_DEBOUNCE_MS=2000` (config-layer default 2000
+against an env fallback of 200),
+`opaline:APP_URL=http://localhost:4010` (4010 main server, 4100-derived
+self-hosted), and `openclaw:CHOKIDAR_INTERVAL=30 seconds` (30 s for one
+watcher, 100 ms for another). The labelled file's note carries the same
+list.
 
 The held-out split is the other half of the problem. It was the only split
 the model had already been run on, and it was eleven cases from a repository
 that is no longer here. Until another repository can be labelled against it,
 the tier measures the rules on the split the rules were written against, and
-a fresh split of five cases. That is not enough to tell a good extractor
-from a mediocre one.
+a fresh split of seventy-nine cases from repositories the model had never
+seen. That is enough to tell a good extractor from a mediocre one on the
+ones. On the zeros it is five cases, and it is not enough.
 
 ## What the tier found
 
@@ -132,6 +196,22 @@ tier existed:
 
 The document is wrong about the iteration budget the polisher gets, and the
 runner's own configuration holds 3.
+
+Five more, found while growing the labelled set in December 2026, all on the
+fresh split:
+
+| Repository    | Variable                 | Document says           | The code holds                                                    |
+| ------------- | ------------------------ | ----------------------- | ----------------------------------------------------------------- |
+| `lobe-chat`   | `COMFYUI_BASE_URL`       | `http://localhost:8188` | falls back to `http://127.0.0.1:8000`                             |
+| `Bindu`       | `GRPC__HOST`             | `0.0.0.0`               | settings default `127.0.0.1`                                      |
+| `linkding`    | `OIDC_RP_SCOPES`         | `oidc email profile`    | `openid email profile`                                            |
+| `ekko-studio` | `HERMES_WEBUI_STATE_DIR` | `~/.hermes-web-ui`      | that directory only when it already exists, else `~/.ekko-studio` |
+| `supoclip`    | `AWS_REGION`             | `us-east-1`             | `eu-north-1` for S3, no default for SES                           |
+
+The Bindu case is two documents disagreeing with each other: the gRPC
+limitations doc says `127.0.0.1`, which is the code default, and the agent
+context file says `0.0.0.0`. Both claims are in the labelled set, one as a
+zero and one as a one.
 
 `aee claims <repo>` lists every documented default and what the code says
 beside it. It needs no model and no key.
@@ -174,6 +254,21 @@ when the grammar accepted them: `EDGE`, `NULL`, `YOUR_TYPE`.
 value, and the grammar that accepted it produced a claim that measured the
 wording of the sentence.
 
+**A heading that names one variable binds the one default in its section.**
+Configuration references often give every variable its own heading and state
+the default below it, on a line that never repeats the name, or in a
+`Default = value` line under the heading. The section rule is the line rule
+stretched over a section: exactly one default marker, and no other variable
+named on the marker's line unless that name is the value itself. A section
+with two markers is ambiguous and yields no claim. This shape is most of
+what the fresh split's larger repositories document, and it is measured by
+the `claim-heading` fixture.
+
+**A home-relative path is a value.** Directory defaults are written
+`~/.config/openchamber`, and the first-character guard that kept prose
+punctuation out of values also kept every tilde path out. Tilde is now
+admitted; other leading punctuation still is not.
+
 ## What is not built
 
 The claim extraction only finds documented defaults. A document that states a
@@ -181,7 +276,15 @@ permitted value, a required variable, a command or a path is a claim too,
 and the static tier already checks the last two. The permitted values and
 the required variables have no extraction yet.
 
-The labelled set is three repositories and thirty-two cases, and thirty-one
-of the labels are one. It is the weakest part of this project, and it is
-weak in the way that matters: it cannot tell a good extractor from a
-mediocre one when almost every case has the same answer.
+The labelled set is eleven repositories and a hundred and six cases, and
+six of the labels are zero. It is still the weakest part of this project,
+and it is weak in the way that matters: on the development split it remains
+mostly ones, and five fresh zeros is not enough to call the balanced
+accuracy on that split stable. The December 2026 round (issue #21) mined
+disagreements across dozens of repositories and found true documentation
+errors at a rate of roughly one per several hundred documented defaults.
+Closing the remaining gap needs either many more repositories mined the same
+way, or documented defaults stated in shapes the grammar still cannot bind:
+bare variable names in tables with a Default column, and settings classes
+whose fields the repository model does not yet read as configuration
+variables.
