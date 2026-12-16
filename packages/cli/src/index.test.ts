@@ -302,7 +302,16 @@ describe("aee claims and scan --claims through the command line", () => {
         { recursive: true },
       );
       const claimsFile = path.join(headingDir, "claims.json");
-      const written = runCli(["claims", headingRepo, "--json", claimsFile]);
+      const written = runCli([
+        "claims",
+        headingRepo,
+        "--json",
+        claimsFile,
+        // Without --out the command writes aee-claims.md into the cwd,
+        // which then fails the format check.
+        "--out",
+        path.join(headingDir, "claims.md"),
+      ]);
       expect(written.status, written.stderr).toBe(0);
       const generated = JSON.parse(fs.readFileSync(claimsFile, "utf8"));
       const committed = JSON.parse(
