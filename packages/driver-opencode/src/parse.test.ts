@@ -1005,6 +1005,33 @@ describe("redacted text", () => {
           },
         },
         {
+          type: "session.tool.input.started",
+          data: {
+            sessionID,
+            assistantMessageID: "msg_1",
+            id: "call_1",
+            name: "read",
+          },
+        },
+        {
+          type: "session.tool.called",
+          data: {
+            sessionID,
+            assistantMessageID: "msg_1",
+            id: "call_1",
+            input: { path: `${root}/README.md` },
+          },
+        },
+        {
+          type: "session.tool.success",
+          data: {
+            sessionID,
+            assistantMessageID: "msg_1",
+            id: "call_1",
+            content: [{ type: "text", text: marker as unknown as string }],
+          },
+        },
+        {
           type: "session.step.ended",
           data: {
             sessionID,
@@ -1018,6 +1045,9 @@ describe("redacted text", () => {
       { taskId: "redacted", root },
     );
     expect(trajectory.turns[0]?.text).toBe("the first part of the text");
+    expect(trajectory.turns[0]?.toolCalls[0]?.output).toBe(
+      "the first part of the text",
+    );
     expect(trajectory.finalAnswer).toBe("the first part of the text");
     expect(trajectory.finalAnswer).not.toContain("[object Object]");
   });

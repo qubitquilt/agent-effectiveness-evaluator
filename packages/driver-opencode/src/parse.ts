@@ -103,16 +103,6 @@ const KNOWN_EVENT_TYPES = new Set([
   "permission.replied",
 ]);
 
-/** The text a tool returned, whatever shape the server wrote it in. */
-function outputText(
-  content: Array<{ type?: string; text?: string }> | undefined,
-): string {
-  if (!Array.isArray(content)) return "";
-  return content
-    .map((item) => (typeof item?.text === "string" ? item.text : ""))
-    .join("");
-}
-
 /**
  * Text from an event field.
  *
@@ -131,6 +121,14 @@ function textOf(value: unknown): string {
     return (value as { preview: string }).preview;
   }
   return "";
+}
+
+/** The text a tool returned, whatever shape the server wrote it in. */
+function outputText(
+  content: Array<{ type?: string; text?: string }> | undefined,
+): string {
+  if (!Array.isArray(content)) return "";
+  return content.map((item) => textOf(item?.text)).join("");
 }
 
 /** Repository-relative path, or null when the path is outside the repository. */
