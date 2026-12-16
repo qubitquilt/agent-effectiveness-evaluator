@@ -176,7 +176,13 @@ function contextOf(recording: Recording): DivergenceContext {
 }
 
 type Category =
-  "text" | "token" | "payload" | "wall-clock" | "exact" | "foreign-events";
+  | "text"
+  | "read-text"
+  | "token"
+  | "payload"
+  | "wall-clock"
+  | "exact"
+  | "foreign-events";
 
 interface MetricSpec {
   name: string;
@@ -192,21 +198,31 @@ const observability =
 /**
  * Every metric a replay can be compared on.
  *
- * The category is what a difference means, not how it is printed: text came
- * through the recorded payloads, tokens came through keys redaction treats as
- * secret, and an exact value must not move at all.
+ * The category is what a difference means, not how it is printed. Text is the
+ * assistant's own words, which redaction cannot change: only truncation can.
+ * Read text is what came back from tools, which a redacted tool payload can
+ * change. Tokens travel under a key redaction treats as secret, and an exact
+ * value must not move at all.
  */
 const METRICS: MetricSpec[] = [
   { name: "kind", category: "exact", get: (o) => o.kind },
   { name: "surface", category: "exact", get: (o) => o.surface },
   { name: "success", category: "text", get: (o) => o.success },
   { name: "curve", category: "text", get: (o) => o.curve },
-  { name: "readCurve", category: "text", get: (o) => o.readCurve },
+  { name: "readCurve", category: "read-text", get: (o) => o.readCurve },
   { name: "t50", category: "text", get: (o) => o.t50 },
   { name: "t90", category: "text", get: (o) => o.t90 },
   { name: "trips", category: "text", get: (o) => o.trips },
-  { name: "docFilesRead", category: "text", get: (o) => o.docFilesRead },
-  { name: "wastedReads", category: "text", get: (o) => o.wastedReads },
+  {
+    name: "docFilesRead",
+    category: "read-text",
+    get: (o) => o.docFilesRead,
+  },
+  {
+    name: "wastedReads",
+    category: "read-text",
+    get: (o) => o.wastedReads,
+  },
   { name: "finalAnswer", category: "text", get: (o) => o.finalAnswer },
   { name: "tokens", category: "token", get: (o) => o.tokens },
   { name: "baselineTokens", category: "token", get: (o) => o.baselineTokens },
@@ -337,6 +353,8 @@ function explain(
           "wall clock: the live duration is measured around the whole run, and the stream carries only its event times",
       };
     case "text": {
+      // The assistant's text comes from `text` and `delta`, which are not
+      // secret-named, so redaction cannot change it. A truncated text can.
       if (context.truncatedFields > 0) {
         return {
           explained: true,
@@ -345,22 +363,40 @@ function explain(
             "so the replayed text is not the live text",
         };
       }
-      if (context.redactedFields > 0) {
+      return {
+        explained: false,
+        reason:
+          "unexplained: redaction does not change the assistant's text, and nothing was truncated",
+      };
+    }
+    case "read-text": {
+      if (context.truncatedFields > 0) {
         return {
           explained: true,
           reason:
-            `the recording replaced ${context.redactedFields} secret-named value(s), ` +
-            "so the replayed text is not the live text",
+            `the recording truncated ${context.truncatedFields} string(s), ` +
+            "so what the agent read is not the live payload",
+        };
+      }
+      const nonToken =
+        context.redactedFields - (context.redactedKeys.tokens ?? 0);
+      if (nonToken > 0) {
+        return {
+          explained: true,
+          reason:
+            `the recording replaced ${nonToken} secret-named value(s) outside token data, ` +
+            "so what the agent read can differ",
         };
       }
       return {
         explained: false,
-        reason: "unexplained: the recording is verbatim for this value",
+        reason:
+          "unexplained: only token data was redacted, which what the agent read does not depend on",
       };
     }
     case "token": {
       const tokenFields = context.redactedKeys.tokens ?? 0;
-      if (context.redactedFields > 0 && tokenFields > 0) {
+      if (tokenFields > 0) {
         return {
           explained: true,
           reason:
@@ -369,17 +405,9 @@ function explain(
             "so token-derived numbers cannot be replayed from it",
         };
       }
-      if (context.redactedFields > 0) {
-        return {
-          explained: true,
-          reason:
-            `the recording replaced ${context.redactedFields} secret-named value(s), ` +
-            "so token-derived numbers can differ",
-        };
-      }
       return {
         explained: false,
-        reason: "unexplained: token values are not redacted in this recording",
+        reason: "unexplained: no token data was redacted in this recording",
       };
     }
     case "payload":

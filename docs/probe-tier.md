@@ -190,11 +190,11 @@ Everything else must match. A difference with no measured explanation fails
 the command.
 
 `--record-raw` is the exact-replay path: a raw recording re-scores to the
-same success, T50 and trips as the live run it came from. What the live
-caller knew and the stream does not (the wall clock, the count of events
-dropped before recording) is still reported as a difference, with its reason.
-The default recording is redacted and truncated, and its divergence is
-characterised in the replay report, not hidden.
+same success, T50 and trips as the live run it came from. A difference the
+stream cannot settle is still reported, with its reason: the wall clock when a
+live report is supplied, and the count of events dropped before recording in
+every comparison. The default recording is redacted and truncated, and its
+divergence is characterised in the replay report, not hidden.
 
 ## What was measured
 

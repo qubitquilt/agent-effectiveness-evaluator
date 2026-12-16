@@ -236,6 +236,21 @@ describe("readRecordings", () => {
       { redact: false },
     );
   });
+
+  it("refuses two different manifests for one recording", () => {
+    withRecording(
+      (directory) => {
+        const other = path.join(directory, "other.meta.json");
+        fs.copyFileSync(path.join(directory, "probe-one.meta.json"), other);
+        expect(() =>
+          readRecordings(path.join(directory, "probe-one.meta.json"), {
+            manifestFile: other,
+          }),
+        ).toThrow(/already a manifest/);
+      },
+      { redact: false },
+    );
+  });
 });
 
 describe("replayTrajectory", () => {

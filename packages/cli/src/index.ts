@@ -73,7 +73,7 @@ Usage:
                                                      Write a baseline for CI to diff against
   aee probe <repo> [--suite <file>] [--model <id>]  Run a probe suite against an agent
   aee pilot <repo> [--suite <file>] [--model <id>]  Run a probe suite once per documentation arm
-  aee replay <repo> --recording <path> --suite <file>
+  aee replay <repo> --recording <path> [--suite <file>]
                                                       Re-score recorded runs without a model
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
   aee decide <repo> [--json <file>]            Decide which configuration variables are required

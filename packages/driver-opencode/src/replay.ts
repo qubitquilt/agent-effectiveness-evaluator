@@ -221,6 +221,14 @@ export function readRecordings(
   }
   if (!stat.isDirectory()) {
     if (resolved.endsWith(".meta.json")) {
+      if (
+        options.manifestFile &&
+        path.resolve(options.manifestFile) !== resolved
+      ) {
+        throw new RecordingRefusedError(
+          `--manifest names ${options.manifestFile}, and the recording ${resolved} is already a manifest. Pass one.`,
+        );
+      }
       const manifest = readManifest(resolved);
       return [
         readRecording(path.join(path.dirname(resolved), manifest.events.file), {

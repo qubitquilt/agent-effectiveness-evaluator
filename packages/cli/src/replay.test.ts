@@ -308,8 +308,104 @@ describe("replaySuite", () => {
         expect(
           manifest!.differences.some((d) => /`tokens`/.test(d.reason)),
         ).toBe(true);
+        // A truncated text replays as its preview, never as an object.
+        expect(typeof report.outcomes[0]?.finalAnswer).toBe("string");
+        expect(report.outcomes[0]?.finalAnswer).not.toContain(
+          "[object Object]",
+        );
       },
       { events: stream(longText), maxFieldBytes: 64 },
+    );
+  });
+
+  it("does not let token redaction explain a text difference", () => {
+    // Short text is untouched, so only the token objects are redacted. A
+    // changed curve cannot come from that, and must not be called explained.
+    withRecording(
+      (directory) => {
+        const live = reportEntry(liveOutcome());
+        const against = path.join(directory, "live.json");
+        fs.writeFileSync(
+          against,
+          JSON.stringify({
+            schema: "aee-probe-report/v1",
+            repo,
+            outcomes: [{ ...live, success: false, curve: [0], t50: null }],
+          }),
+        );
+        const report = replaySuite({
+          repo,
+          root,
+          suite: suite(probe),
+          recordings: directory,
+          against,
+        });
+        const reportComparison = report.comparisons.find(
+          (c) => c.source === "report",
+        );
+        expect(reportComparison).toBeDefined();
+        const curve = reportComparison!.differences.find(
+          (d) => d.metric === "curve",
+        );
+        expect(curve?.explained).toBe(false);
+        // The token totals are still explained by the token redaction.
+        const tokens = reportComparison!.differences.find(
+          (d) => d.metric === "observability.tokens",
+        );
+        expect(tokens?.explained).toBe(true);
+        expect(replayFailed(report)).toBe(true);
+      },
+      { maxFieldBytes: 16000 },
+    );
+  });
+
+  it("attributes a live error absent from the stream to the caller", () => {
+    withRecording(
+      (directory) => {
+        const entry = {
+          ...reportEntry(liveOutcome()),
+          error: "the run timed out",
+        };
+        const against = path.join(directory, "live.json");
+        fs.writeFileSync(
+          against,
+          JSON.stringify({
+            schema: "aee-probe-report/v1",
+            repo,
+            outcomes: [entry],
+          }),
+        );
+        const report = replaySuite({
+          repo,
+          root,
+          suite: suite(probe),
+          recordings: directory,
+          against,
+        });
+        const error = report.comparisons
+          .find((c) => c.source === "report")
+          ?.differences.find((d) => d.metric === "error");
+        expect(error?.explained).toBe(true);
+        expect(error?.reason).toMatch(/caller/);
+        expect(replayFailed(report)).toBe(false);
+      },
+      { redact: false },
+    );
+  });
+
+  it("reads a recording through an explicit manifest", () => {
+    withRecording(
+      (directory) => {
+        const report = replaySuite({
+          repo,
+          root,
+          suite: suite(probe),
+          recordings: path.join(directory, "probe-one.ndjson"),
+          manifestFile: path.join(directory, "probe-one.meta.json"),
+        });
+        expect(report.suite.replayed).toBe(1);
+      },
+      { redact: false },
     );
   });
 
