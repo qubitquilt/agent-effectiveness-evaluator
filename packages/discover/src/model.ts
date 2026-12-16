@@ -5,7 +5,11 @@ import {
   VENDORED_DOC_PREFIXES,
   walkFiles,
 } from "./walk.js";
-import { isShellScript, stripShellHeredocs } from "./shell.js";
+import {
+  generatedScriptAssignments,
+  isShellScript,
+  stripShellHeredocs,
+} from "./shell.js";
 
 export interface DocFile {
   /** Absolute path. */
@@ -1244,6 +1248,75 @@ export function buildModel(root: string): RepoModel {
         value,
         file: constant && literal === null ? constant.file : rel,
         line: constant && literal === null ? constant.line : line,
+      };
+      if (
+        !variable.fallbacks.some(
+          (entry) =>
+            entry.token === fallback.token &&
+            entry.file === fallback.file &&
+            entry.line === fallback.line,
+        )
+      ) {
+        variable.fallbacks.push(fallback);
+      }
+    }
+
+    // A variable assigned inside a template the code writes as a shell
+    // script. The generated script is what reads the variable, and this
+    // file is where the assignment is written, so the assignment is a read
+    // site here and its right-hand side is the fallback, exactly as a
+    // `process.env` read's fallback is. A right-hand side that interpolates
+    // a constant resolves through the constants the repository declares,
+    // as any other fallback token does.
+    for (const generated of generatedScriptAssignments(text, extension)) {
+      if (AMBIENT_ENV_VARS.has(generated.name)) continue;
+      if (/^npm_/.test(generated.name)) continue;
+      const line = text.slice(0, generated.at).split("\n").length;
+      const expression = (lines[line - 1] ?? "").trim();
+      if (isCommentLine(expression)) continue;
+      const site: ConfigVarSite = {
+        file: rel,
+        line,
+        expression,
+        context: contextAround(lines, line),
+        scope: scopeAround(lines, line),
+        testOnly,
+        isRead: true,
+      };
+      const existing = byVarName.get(generated.name);
+      if (existing) {
+        if (existing.sites.some((s) => s.file === rel && s.line === line))
+          continue;
+        existing.sites.push(site);
+        existing.testOnly = existing.testOnly && testOnly;
+      } else {
+        byVarName.set(generated.name, {
+          name: generated.name,
+          source: rel,
+          testOnly,
+          sites: [site],
+          fallbacks: [],
+          defaultConstant: null,
+        });
+      }
+      let value = generated.value;
+      let fallbackFile = rel;
+      let fallbackLine = line;
+      if (value === null) {
+        const constant = constants.get(generated.token);
+        if (constant) {
+          value = constant.value;
+          fallbackFile = constant.file;
+          fallbackLine = constant.line;
+        }
+      }
+      const variable = byVarName.get(generated.name);
+      if (!variable) continue;
+      const fallback: ConfigFallback = {
+        token: generated.token,
+        value,
+        file: fallbackFile,
+        line: fallbackLine,
       };
       if (
         !variable.fallbacks.some(

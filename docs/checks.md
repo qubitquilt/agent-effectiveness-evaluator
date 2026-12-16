@@ -275,6 +275,8 @@ A claim is ambiguous when it resolves at none of the cascade roots but a file wi
 
 Variables that belong to the machine rather than to the application are excluded, among them `HOME`, `PATH`, `NODE_ENV`, `CI`, `TMPDIR`, and `JAVA_HOME`. Variables whose name starts with `npm_` are excluded. A read inside a test file is not a configuration requirement.
 
+An assignment inside a template the code writes as a shell script counts as a read in the generating file, and the value it assigns is the fallback the claim tier checks a documented default against. Whether a template is a script is decided from its file: the written filename ends in `.sh`, the template is handed to a shell command, or the template carries a shebang. A template written to a non-shell path, and a prose template with neither link, contribute no reads, however many assignments they show. Templates are read in JavaScript/TypeScript, Python and Go files; multiline strings in other languages are not scanned for generated scripts.
+
 The check fails when any variable is undocumented. The detail reports the undocumented count, the total, and the percentage. At 50 percent undocumented the check becomes a blocker, because setup cannot be completed.
 
 **What a failure means for an agent.** The agent cannot start the service, so it cannot run the tests, so it cannot check its own change. It either reports the task as blocked or guesses a value.
