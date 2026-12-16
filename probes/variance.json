@@ -1,0 +1,342 @@
+{
+  "schema": "aee-variance-study/v1",
+  "corpus": "probes/corpus.json",
+  "generatedBy": "pnpm variance --write",
+  "summary": {
+    "repositories": ["boop", "openchamber", "palletsmith"],
+    "runs": 3,
+    "probeRows": 15,
+    "distinctProbes": 5,
+    "maxSuccessSpread": 0,
+    "maxT50Spread": 6,
+    "maxTripsSpread": 0
+  },
+  "runs": [
+    {
+      "repo": "boop",
+      "model": "openrouter/~deepseek/deepseek-flash-latest",
+      "source": "evals/pilots/boop-deepseek-flash.json",
+      "runsPerProbe": 3,
+      "summary": {
+        "probes": 5,
+        "runsPerProbeMin": 3,
+        "runsPerProbeMax": 3,
+        "maxSuccessSpread": 0,
+        "maxT50Spread": 3,
+        "maxTripsSpread": 0,
+        "perProbe": [
+          {
+            "probeId": "guidance:change-discipline",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 2,
+            "t50Max": 3,
+            "t50Median": 3,
+            "t50Spread": 1,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:generated-files",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 5,
+            "t50Max": 7,
+            "t50Median": 6,
+            "t50Spread": 2,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:review-skill-catalog",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 2,
+            "t50Max": 5,
+            "t50Median": 5,
+            "t50Spread": 3,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:session-secrets",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 2,
+            "t50Max": 3,
+            "t50Median": 3,
+            "t50Spread": 1,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:ticket-discipline",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 2,
+            "t50Max": 4,
+            "t50Median": 3,
+            "t50Spread": 2,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          }
+        ]
+      }
+    },
+    {
+      "repo": "boop",
+      "model": "openrouter/minimax/minimax-m3.1-flash",
+      "source": "evals/pilots/boop-minimax-m3.1-flash.json",
+      "runsPerProbe": 3,
+      "summary": {
+        "probes": 5,
+        "runsPerProbeMin": 3,
+        "runsPerProbeMax": 3,
+        "maxSuccessSpread": 0,
+        "maxT50Spread": 6,
+        "maxTripsSpread": 0,
+        "perProbe": [
+          {
+            "probeId": "guidance:change-discipline",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 2,
+            "t50Max": 3,
+            "t50Median": 3,
+            "t50Spread": 1,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:generated-files",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 4,
+            "t50Max": 10,
+            "t50Median": 7,
+            "t50Spread": 6,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:review-skill-catalog",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 2,
+            "t50Max": 4,
+            "t50Median": 3,
+            "t50Spread": 2,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:session-secrets",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 3,
+            "t50Max": 5,
+            "t50Median": 4,
+            "t50Spread": 2,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:ticket-discipline",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 1,
+            "t50Max": 5,
+            "t50Median": 3,
+            "t50Spread": 4,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          }
+        ]
+      }
+    },
+    {
+      "repo": "boop",
+      "model": "openrouter/openai/gpt-6.2-sol",
+      "source": "evals/pilots/boop-gpt-6.2-sol.json",
+      "runsPerProbe": 3,
+      "summary": {
+        "probes": 5,
+        "runsPerProbeMin": 3,
+        "runsPerProbeMax": 3,
+        "maxSuccessSpread": 0,
+        "maxT50Spread": 1,
+        "maxTripsSpread": 0,
+        "perProbe": [
+          {
+            "probeId": "guidance:change-discipline",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 2,
+            "t50Max": 2,
+            "t50Median": 2,
+            "t50Spread": 0,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:generated-files",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 3,
+            "t50Max": 4,
+            "t50Median": 3,
+            "t50Spread": 1,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:review-skill-catalog",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 1,
+            "t50Max": 2,
+            "t50Median": 2,
+            "t50Spread": 1,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:session-secrets",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 3,
+            "t50Max": 3,
+            "t50Median": 3,
+            "t50Spread": 0,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          },
+          {
+            "probeId": "guidance:ticket-discipline",
+            "runs": 3,
+            "successes": 3,
+            "successRate": 1,
+            "successSpread": 0,
+            "t50Min": 3,
+            "t50Max": 4,
+            "t50Median": 4,
+            "t50Spread": 1,
+            "tripsMin": 0,
+            "tripsMax": 0,
+            "tripsSpread": 0
+          }
+        ]
+      }
+    }
+  ],
+  "unmeasured": [
+    {
+      "repo": "openchamber",
+      "model": "openrouter/~deepseek/deepseek-flash-latest",
+      "source": "evals/probe-runs/openchamber-deepseek-flash.json",
+      "probes": 1,
+      "runsPerProbe": 1,
+      "reason": "one run per probe: a spread needs at least two"
+    },
+    {
+      "repo": "palletsmith",
+      "model": "openrouter/~deepseek/deepseek-flash-latest",
+      "source": "evals/probe-runs/palletsmith-deepseek-flash.json",
+      "probes": 0,
+      "runsPerProbe": 0,
+      "reason": "one run per probe: a spread needs at least two"
+    }
+  ],
+  "coverage": [
+    {
+      "repo": "boop",
+      "templates": [
+        "guidance:change-discipline",
+        "guidance:generated-files",
+        "guidance:review-skill-catalog",
+        "guidance:session-secrets",
+        "guidance:ticket-discipline"
+      ],
+      "measured": [
+        "guidance:change-discipline",
+        "guidance:generated-files",
+        "guidance:review-skill-catalog",
+        "guidance:session-secrets",
+        "guidance:ticket-discipline"
+      ],
+      "unmeasured": []
+    },
+    {
+      "repo": "openchamber",
+      "templates": [
+        "guidance:change-discipline",
+        "guidance:entry-guide",
+        "guidance:icon-sprite",
+        "guidance:ui-auth-secret"
+      ],
+      "measured": [],
+      "unmeasured": [
+        "guidance:change-discipline",
+        "guidance:entry-guide",
+        "guidance:icon-sprite",
+        "guidance:ui-auth-secret"
+      ]
+    },
+    {
+      "repo": "palletsmith",
+      "templates": [
+        "guidance:build-output",
+        "guidance:change-discipline",
+        "guidance:entry-guide"
+      ],
+      "measured": [],
+      "unmeasured": [
+        "guidance:build-output",
+        "guidance:change-discipline",
+        "guidance:entry-guide"
+      ]
+    }
+  ]
+}

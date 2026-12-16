@@ -246,6 +246,9 @@ importers:
       "@aee/discover":
         specifier: workspace:*
         version: link:../packages/discover
+      "@aee/probe":
+        specifier: workspace:*
+        version: link:../packages/probe
       "@aee/report":
         specifier: workspace:*
         version: link:../packages/report

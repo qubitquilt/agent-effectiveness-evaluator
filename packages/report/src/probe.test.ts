@@ -67,6 +67,25 @@ describe("probeChecksFromReport", () => {
     expect(evidence.contribution).toBe(0.5);
   });
 
+  it("cites the per-probe spread beside the success rate", () => {
+    const repeated = report();
+    repeated.arms[0]!.metrics.variance = {
+      maxSuccessSpread: 0.333,
+      maxT50Spread: 4,
+    };
+    const evidence = probeChecksFromReport(repeated, thresholds);
+    const success = evidence.checks.find((c) => c.id === "probe-success");
+    expect(success?.detail).toContain(
+      "widest per-probe spread 0.333 success and 4 T50 step(s)",
+    );
+  });
+
+  it("says a report without a recorded spread has none", () => {
+    const evidence = probeChecksFromReport(report(), thresholds);
+    const success = evidence.checks.find((c) => c.id === "probe-success");
+    expect(success?.detail).toContain("the report carries no per-probe spread");
+  });
+
   it("fails the success check when the agent misses probes", () => {
     const failing = report();
     failing.arms[0]!.metrics.successRate = 0.9;

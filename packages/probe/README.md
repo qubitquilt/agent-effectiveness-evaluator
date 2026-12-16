@@ -4,9 +4,14 @@ The probe format, the probe generators, and the metrics a probe suite produces.
 
 ## What it holds
 
-- `src/types.ts` - the probe, the suite, the outcome, and the suite metrics.
+- `src/types.ts` - the probe, the suite, the corpus, the outcome, and the suite
+  metrics.
 - `src/generate.ts` - the probes a repository can answer without a person writing
   them, and the loader for the ones a person wrote.
+- `src/corpus.ts` - the shared template corpus: one prompt, a gold per
+  repository, and the expansion of a repository's templates into a suite.
+- `src/variance.ts` - the per-probe spread of success, T50 and trips across
+  repeats, and the summary the suite metrics carry.
 - `src/metrics.ts` - the trajectory scoring and the suite metrics.
 - `src/run.ts` - running a suite against a driver.
 
@@ -41,3 +46,15 @@ repository, and the disagreement looks like a finding.
 A harness fault is not a finding about the repository. The metrics drop the
 runs that could not be shown to have measured the target, and report how many
 were dropped.
+
+## One run has no spread
+
+The same probe, model and repository run again is the only measurement of how
+much of a result is the repository and how much is the run. `computeProbeVariance`
+groups the repeats of each probe and reports the spread of success, T50 and
+trips; `computeSuiteMetrics` carries the summary as `variance`, and reports
+`null` when nothing repeated rather than a spread of zero. A probe that ran
+once is not stable, it is unmeasured.
+
+The corpus format and the published study are described in
+[probes/README.md](../../probes/README.md).

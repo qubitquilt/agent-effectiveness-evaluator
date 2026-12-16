@@ -9,6 +9,7 @@
   "references": [
     { "path": "../packages/core" },
     { "path": "../packages/discover" },
+    { "path": "../packages/probe" },
     { "path": "../packages/report" },
     { "path": "../packages/static" }
   ]

@@ -75,7 +75,7 @@ The gold entities of a seeded probe are still verified in the code. A seeded pro
 
 ## The suite metrics
 
-`computeSuiteMetrics` folds the outcomes of a suite into ten numbers.
+`computeSuiteMetrics` folds the outcomes of a suite into eleven numbers.
 
 | Metric               | What it measures                                                                                                          |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -89,6 +89,7 @@ The gold entities of a seeded probe are still verified in the code. A seeded pro
 | `tripRate`           | Trips per probe                                                                                                           |
 | `sawButDidNotUse`    | The gap between the read curve and the stated curve: guidance the agent read and did not act on                           |
 | `unverified`         | Runs excluded because they could not be shown to have measured the target repository                                      |
+| `variance`           | Per-probe spread of success, T50 and trips across repeats, or null when nothing repeated                                  |
 
 A run that measured the wrong repository is not a low score. It is not a measurement, so it is dropped from the metrics and counted in `unverified`. Counting it would turn a fault in the harness into a finding about the repository.
 
@@ -122,8 +123,8 @@ A combined number hides the difference between a repository with a small baselin
 ## Running it
 
 ```sh
-aee probe <repo> [--suite <file>] [--model <id>] [--json <file>] [--out <file>] [--record <dir>] [--limit <n>] [--timeout <ms>]
-aee pilot <repo> [--suite <file>] [--model <id>] [--with-derived] [--json <file>] [--out <file>] [--record <dir>] [--limit <n>] [--timeout <ms>]
+aee probe <repo> [--suite <file>] [--corpus <file>] [--repo-name <name>] [--model <id>] [--repeat <n>] [--json <file>] [--out <file>] [--record <dir>] [--limit <n>] [--timeout <ms>]
+aee pilot <repo> [--suite <file>] [--corpus <file>] [--repo-name <name>] [--model <id>] [--repeat <n>] [--with-derived] [--json <file>] [--out <file>] [--record <dir>] [--limit <n>] [--timeout <ms>]
 ```
 
 `probe` runs one suite once. `pilot` runs it once per arm and reports the contribution. Both write the suite they used, so a run can be repeated exactly. The default model is `openrouter/~deepseek/deepseek-flash-latest`.
@@ -134,8 +135,7 @@ The pilot report holds the numbers, not the trajectories. A trajectory carries t
 
 - **One agent, one model.** The result is a property of this agent on this repository. A different agent reads different files.
 - **One repository per run.** The command takes a single repository path. A study over a set of repositories is a loop over the command, and the tool does not compute the aggregate.
-- **A hand-written suite.** There is no corpus of probes. Each repository's suite is written for that repository.
-- **No repetition.** One run per probe per arm. The observations carry the run-to-run variance of a single model, and that variance cannot be separated from a repository effect.
+- **A corpus with repeats on one repository.** `probes/corpus.json` holds template probes across repositories, but only boop has repeated committed runs. The per-probe spread of the other repositories is unmeasured, and `probes/variance.json` says so.
 - **Documentation as a whole.** The arms differ in what documentation is present, so the result says the documentation bought something. It cannot attribute the difference to a document.
 
 ## The band weights are policy, not pilot outputs

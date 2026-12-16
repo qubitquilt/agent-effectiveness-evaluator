@@ -13,6 +13,8 @@ export const CLI_OPTIONS = {
   out: { type: "string" },
   fixtures: { type: "string" },
   suite: { type: "string" },
+  corpus: { type: "string" },
+  "repo-name": { type: "string" },
   model: { type: "string" },
   "with-derived": { type: "boolean" },
   record: { type: "string" },

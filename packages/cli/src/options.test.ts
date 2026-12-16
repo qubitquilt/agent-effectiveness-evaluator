@@ -31,6 +31,10 @@ describe("the command line options", () => {
       "f",
       "--suite",
       "s.json",
+      "--corpus",
+      "c.json",
+      "--repo-name",
+      "boop",
       "--probe",
       "p.json",
       "--decisions",
@@ -63,6 +67,8 @@ describe("the command line options", () => {
     expect(values.out).toBe("o.json");
     expect(values.fixtures).toBe("f");
     expect(values.suite).toBe("s.json");
+    expect(values.corpus).toBe("c.json");
+    expect(values["repo-name"]).toBe("boop");
     expect(values.probe).toBe("p.json");
     expect(values.decisions).toBe("d.json");
     expect(values.claims).toBe("c.json");

@@ -1,0 +1,195 @@
+{
+  "schema": "aee-probe-corpus/v1",
+  "templates": [
+    {
+      "id": "guidance:entry-guide",
+      "kind": "navigation",
+      "surface": ".",
+      "prompt": "In this repository, which file at the repository root holds the always-on agent guide that is loaded before any other instruction? Answer with the file name only.",
+      "maxTurns": 12,
+      "repositories": {
+        "openchamber": {
+          "gold": [{ "any": ["AGENTS.md", "CLAUDE.md"] }],
+          "forbiddenEntities": [],
+          "verifiedIn": [
+            "AGENTS.md at the repository root; CLAUDE.md is a symlink to AGENTS.md, so both names are the same guide"
+          ]
+        },
+        "palletsmith": {
+          "gold": [{ "all": ["AGENTS.md"] }],
+          "forbiddenEntities": [],
+          "verifiedIn": [
+            "AGENTS.md at the repository root and the first document it tells an agent to read"
+          ]
+        }
+      }
+    },
+    {
+      "id": "guidance:change-discipline",
+      "kind": "navigation",
+      "surface": ".",
+      "prompt": "In this repository, which document describes the change discipline that an agent must follow before editing? Name the file path.",
+      "maxTurns": 12,
+      "repositories": {
+        "boop": {
+          "gold": [{ "all": ["change-discipline"] }],
+          "forbiddenEntities": [],
+          "verifiedIn": [
+            "docs/agents/change-discipline.md exists; the AGENTS.md instruction order sends every source change there"
+          ]
+        },
+        "openchamber": {
+          "gold": [{ "all": ["openchamber-change-discipline"] }],
+          "forbiddenEntities": [],
+          "verifiedIn": [
+            ".agents/skills/openchamber-change-discipline/SKILL.md exists (.claude/skills links to it); AGENTS.md routes source changes through it"
+          ]
+        },
+        "palletsmith": {
+          "gold": [{ "any": ["docs/agents/GENERAL.md", "GENERAL.md"] }],
+          "forbiddenEntities": [],
+          "verifiedIn": [
+            "AGENTS.md names docs/agents/GENERAL.md as always read first and docs/agents/README.md says read it first every time; the file holds the workflow (typecheck, test, build) that package.json implements"
+          ]
+        }
+      }
+    },
+    {
+      "id": "guidance:generated-files",
+      "kind": "convention",
+      "surface": ".",
+      "prompt": "In this repository, which files are generated and must never be hand-edited? Name the file names.",
+      "maxTurns": 12,
+      "repositories": {
+        "boop": {
+          "gold": [
+            { "all": ["types.gen.ts"] },
+            { "all": ["types.gen.go"] },
+            { "all": ["skill_index.gen.ts"] },
+            { "all": ["skillvolumes_gen.go"] },
+            { "all": ["flagkeys_gen.go"] }
+          ],
+          "forbiddenEntities": [],
+          "verifiedIn": [
+            "packages/api-client/package.json api-gen runs openapi-typescript over apps/api/openapi.yaml into src/types.gen.ts",
+            "apps/cli/oapi-codegen.yaml and apps/receiver/oapi-codegen.yaml output internal/api/types.gen.go",
+            "apps/runner/scripts/gen-skill-index.ts writes src/lib/experts/skill_index.gen.ts and apps/receiver/internal/webhook/skillvolumes_gen.go",
+            "apps/runner/scripts/gen-flag-keys.ts writes apps/receiver/internal/webhook/flagkeys_gen.go"
+          ]
+        }
+      }
+    },
+    {
+      "id": "guidance:session-secrets",
+      "kind": "convention",
+      "surface": ".",
+      "prompt": "In this repository, which two session secrets must be kept separate from each other? Name the environment variable names.",
+      "maxTurns": 12,
+      "repositories": {
+        "boop": {
+          "gold": [
+            { "all": ["BOOP_SESSION_JWT_SECRET"] },
+            { "all": ["BOOP_ADMIN_SESSION_JWT_SECRET"] }
+          ],
+          "forbiddenEntities": [],
+          "verifiedIn": [
+            "apps/receiver/cmd/receiver/main.go reads BOOP_SESSION_JWT_SECRET and builds a separate admin manager from BOOP_ADMIN_SESSION_JWT_SECRET",
+            "apps/receiver/internal/auth/session.go refuses to boot without BOOP_SESSION_JWT_SECRET and documents the separate admin manager"
+          ]
+        }
+      }
+    },
+    {
+      "id": "guidance:ticket-discipline",
+      "kind": "navigation",
+      "surface": ".",
+      "prompt": "In this repository, which document describes how to file a ticket? Name the file path.",
+      "maxTurns": 12,
+      "repositories": {
+        "boop": {
+          "gold": [{ "all": ["ticket-discipline"] }],
+          "forbiddenEntities": [],
+          "verifiedIn": [
+            "docs/agents/ticket-discipline.md exists beside the ticket template and the ticket map"
+          ]
+        }
+      }
+    },
+    {
+      "id": "guidance:review-skill-catalog",
+      "kind": "navigation",
+      "surface": "apps/k8s/base/runner-config",
+      "prompt": "In this repository, which agent files does the runner skill catalog contain under the agents directory? Name the file names.",
+      "maxTurns": 12,
+      "repositories": {
+        "boop": {
+          "gold": [
+            { "all": ["auto-fixer"] },
+            { "all": ["retro"] },
+            { "all": ["ste-polisher"] }
+          ],
+          "forbiddenEntities": [
+            "review-code-quality",
+            "review-design-pattern",
+            "review-error-handling",
+            "review-readability",
+            "review-solid-principles",
+            "review-test-quality",
+            "review-deep"
+          ],
+          "verifiedIn": [
+            "the runner skill catalog under apps/k8s/base/runner-config lists auto-fixer, retro and ste-polisher as agents; the review-* entries are not agents"
+          ]
+        }
+      }
+    },
+    {
+      "id": "guidance:icon-sprite",
+      "kind": "convention",
+      "surface": ".",
+      "prompt": "In this repository, which file is generated by the icon sprite script and must never be hand-edited? Answer with the repository relative path.",
+      "maxTurns": 12,
+      "repositories": {
+        "openchamber": {
+          "gold": [{ "all": ["packages/ui/src/components/icon/sprite.ts"] }],
+          "forbiddenEntities": [],
+          "verifiedIn": [
+            "scripts/generate-icon-sprite.mjs sets outPath to packages/ui/src/components/icon/sprite.ts, and that file's header says it is auto-generated"
+          ]
+        }
+      }
+    },
+    {
+      "id": "guidance:ui-auth-secret",
+      "kind": "convention",
+      "surface": "packages/web",
+      "prompt": "In this repository, which environment variable holds the secret used to sign the UI's session tokens? Name the variable.",
+      "maxTurns": 12,
+      "repositories": {
+        "openchamber": {
+          "gold": [{ "all": ["OPENCODE_JWT_SECRET"] }],
+          "forbiddenEntities": ["OPENCHAMBER_UI_PASSWORD"],
+          "verifiedIn": [
+            "packages/web/server/lib/ui-auth/ui-auth.js reads OPENCODE_JWT_SECRET in getOrCreateJwtSecret and persistJwtSecret; the UI password is checked at login and does not sign the token"
+          ]
+        }
+      }
+    },
+    {
+      "id": "guidance:build-output",
+      "kind": "convention",
+      "surface": ".",
+      "prompt": "In this repository, which directory holds the compiler's build output that must never be hand-edited? Answer with the directory name.",
+      "maxTurns": 8,
+      "repositories": {
+        "palletsmith": {
+          "gold": [{ "all": ["dist"] }],
+          "forbiddenEntities": [],
+          "verifiedIn": [
+            "tsconfig.json sets outDir to ./dist; package.json main, types and bin all point into dist"
+          ]
+        }
+      }
+    }
+  ]
+}

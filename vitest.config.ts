@@ -10,6 +10,7 @@ export default defineConfig({
       "@aee/discover": path.join(root, "packages/discover/src/index.ts"),
       "@aee/static": path.join(root, "packages/static/src/index.ts"),
       "@aee/report": path.join(root, "packages/report/src/index.ts"),
+      "@aee/probe": path.join(root, "packages/probe/src/index.ts"),
       "@aee/evals": path.join(root, "evals/src/index.ts"),
       "@aee/driver-opencode": path.join(
         root,
