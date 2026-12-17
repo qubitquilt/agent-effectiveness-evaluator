@@ -8,6 +8,7 @@
   "include": ["src/**/*.ts"],
   "references": [
     { "path": "../packages/core" },
+    { "path": "../packages/decisions" },
     { "path": "../packages/discover" },
     { "path": "../packages/probe" },
     { "path": "../packages/report" },
