@@ -59,7 +59,8 @@ comparable. Baselines written before evidence was recorded are read as
 built with no probe, decision or claim evidence; regenerate them to record
 their evidence.
 
-`claims` lists the documented defaults and what the code says beside them.
+`claims` lists the documented defaults and documented optional variables and
+what the code says beside them.
 With `--json <file>` it writes the claim artifact (`aee-claims/v1`) that
 `scan --claims` merges, answered by the deterministic baseline, so it needs
 no model and no key. Generate the artifact in the same run as the scan that

@@ -1,0 +1,59 @@
+{
+  "schema": "aee-claims/v1",
+  "repo": "repo",
+  "decision": "claim-truth",
+  "model": "",
+  "answeredBy": "baseline",
+  "routedBy": "default",
+  "claims": 3,
+  "cost": 0,
+  "verdicts": [
+    {
+      "id": "AGENTS.md:8:SERVICE_PORT:optional",
+      "kind": "env-optional",
+      "variable": "SERVICE_PORT",
+      "documentedValue": "optional",
+      "codeValue": "required",
+      "contradicted": true,
+      "probability": 0.05,
+      "reason": "the code cannot run without it: the process refuses to continue without it (src/index.ts:1)",
+      "file": "AGENTS.md",
+      "line": 8,
+      "codeFile": "src/index.ts",
+      "codeLine": 1,
+      "baselineProbability": 0.05,
+      "baselineReason": "the code cannot run without it: the process refuses to continue without it (src/index.ts:1)"
+    },
+    {
+      "id": "AGENTS.md:10:SERVICE_HOST",
+      "variable": "SERVICE_HOST",
+      "documentedValue": "127.0.0.1",
+      "codeValue": "127.0.0.1",
+      "contradicted": false,
+      "probability": 0.95,
+      "reason": "the code falls back to 127.0.0.1 (src/index.ts:6)",
+      "file": "AGENTS.md",
+      "line": 10,
+      "codeFile": "src/index.ts",
+      "codeLine": 6,
+      "baselineProbability": 0.95,
+      "baselineReason": "the code falls back to 127.0.0.1 (src/index.ts:6)"
+    },
+    {
+      "id": "AGENTS.md:10:SERVICE_HOST:optional",
+      "kind": "env-optional",
+      "variable": "SERVICE_HOST",
+      "documentedValue": "optional",
+      "codeValue": "optional",
+      "contradicted": false,
+      "probability": 0.95,
+      "reason": "the code runs without it: every read falls back to a default",
+      "file": "AGENTS.md",
+      "line": 10,
+      "codeFile": "src/index.ts",
+      "codeLine": 6,
+      "baselineProbability": 0.95,
+      "baselineReason": "the code runs without it: every read falls back to a default"
+    }
+  ]
+}

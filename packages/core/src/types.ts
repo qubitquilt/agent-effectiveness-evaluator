@@ -39,6 +39,7 @@ export type CheckId =
   | "env-documented"
   | "env-required-documented"
   | "env-defaults-accurate"
+  | "env-optional-accurate"
   | "setup-commands-resolve"
   | "build-test-targets"
   | "lint-command-declared"
@@ -282,6 +283,12 @@ export interface CalibrationInfo {
     contradicted: number;
     /** The ones of those nobody could settle. */
     unsettled: number;
+    /** The documented optional variables the claim tier checked. */
+    optionalClaims?: number;
+    /** The ones of those the code cannot run without. */
+    optionalContradicted?: number;
+    /** The ones of those nobody could settle. */
+    optionalUnsettled?: number;
     /** The cost of the decision, in dollars. */
     cost: number;
   };

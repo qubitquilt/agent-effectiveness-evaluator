@@ -10,28 +10,29 @@ Two rules apply to every check.
 
 ## Summary
 
-| Check                     | Pillar        | Band   | Level gate | Applies when                                         |
-| ------------------------- | ------------- | ------ | ---------- | ---------------------------------------------------- |
-| `entry-present`           | orientation   | repo   | 1          | Always                                               |
-| `agent-entry-file`        | orientation   | repo   | none       | Always                                               |
-| `entry-size`              | orientation   | always | none       | At least one agent entry file exists                 |
-| `entry-duplication`       | orientation   | always | none       | More than one agent entry file exists                |
-| `entry-reachability`      | orientation   | always | 4          | At least one root entry exists                       |
-| `link-integrity-always`   | accuracy      | always | 2          | At least one root entry exists                       |
-| `link-anchor-always`      | accuracy      | always | 5          | At least one root entry exists                       |
-| `path-missing-always`     | accuracy      | always | 2          | At least one root entry exists                       |
-| `command-claim-always`    | accuracy      | always | 3          | At least one root entry exists                       |
-| `path-missing-rate`       | accuracy      | active | none       | At least one path claim in the repository            |
-| `path-ambiguous-rate`     | accuracy      | active | none       | At least one path claim in the repository            |
-| `env-documented`          | accuracy      | repo   | 5          | At least one configuration variable in non-test code |
-| `env-required-documented` | accuracy      | repo   | none       | A decision report for the repository is merged in    |
-| `env-defaults-accurate`   | accuracy      | repo   | none       | A claim report for the repository is merged in       |
-| `setup-commands-resolve`  | actionability | active | 3          | Always                                               |
-| `build-test-targets`      | actionability | repo   | 3          | Always                                               |
-| `lint-command-declared`   | actionability | repo   | none       | Always                                               |
-| `service-documented`      | coverage      | repo   | 4          | At least one service                                 |
-| `surface-documented`      | coverage      | repo   | 4          | At least one package surface                         |
-| `assumption-register`     | coverage      | repo   | none       | Always                                               |
+| Check                     | Pillar        | Band   | Level gate | Applies when                                                              |
+| ------------------------- | ------------- | ------ | ---------- | ------------------------------------------------------------------------- |
+| `entry-present`           | orientation   | repo   | 1          | Always                                                                    |
+| `agent-entry-file`        | orientation   | repo   | none       | Always                                                                    |
+| `entry-size`              | orientation   | always | none       | At least one agent entry file exists                                      |
+| `entry-duplication`       | orientation   | always | none       | More than one agent entry file exists                                     |
+| `entry-reachability`      | orientation   | always | 4          | At least one root entry exists                                            |
+| `link-integrity-always`   | accuracy      | always | 2          | At least one root entry exists                                            |
+| `link-anchor-always`      | accuracy      | always | 5          | At least one root entry exists                                            |
+| `path-missing-always`     | accuracy      | always | 2          | At least one root entry exists                                            |
+| `command-claim-always`    | accuracy      | always | 3          | At least one root entry exists                                            |
+| `path-missing-rate`       | accuracy      | active | none       | At least one path claim in the repository                                 |
+| `path-ambiguous-rate`     | accuracy      | active | none       | At least one path claim in the repository                                 |
+| `env-documented`          | accuracy      | repo   | 5          | At least one configuration variable in non-test code                      |
+| `env-required-documented` | accuracy      | repo   | none       | A decision report for the repository is merged in                         |
+| `env-defaults-accurate`   | accuracy      | repo   | none       | A claim report for the repository is merged in                            |
+| `env-optional-accurate`   | accuracy      | repo   | none       | A claim report with optional claims, and a decision report, are merged in |
+| `setup-commands-resolve`  | actionability | active | 3          | Always                                                                    |
+| `build-test-targets`      | actionability | repo   | 3          | Always                                                                    |
+| `lint-command-declared`   | actionability | repo   | none       | Always                                                                    |
+| `service-documented`      | coverage      | repo   | 4          | At least one service                                                      |
+| `surface-documented`      | coverage      | repo   | 4          | At least one package surface                                              |
+| `assumption-register`     | coverage      | repo   | none       | Always                                                                    |
 
 The band column is the exposure weight the score applies. It is the weight of the class of defect, not of the document the instance happened to sit in.
 
@@ -336,6 +337,31 @@ The check does not exist in a scan without a claim report. The claim tier writes
 **What a failure means for an agent.** The agent reads that a variable defaults to one value, configures its work around that value, and the code does something else. Unlike a missing document, which sends the agent looking, a wrong default sends it acting on a fact that was never true.
 
 **Fixture coverage.** The fixture harness merges a `claims.json` report through `claimChecksFromReport`, the same function `aee scan --claims` uses. The pass fixture has every checked default agreeing, and a contradicted verdict about a variable the code does not read as a forbidden finding. The fail fixture has one default the code contradicts and one it supports, the supported one as a forbidden finding. A refusal fixture pins the merge that must not happen: a config-requirement artifact passed as a claim report, refused naming both schemas.
+
+## `env-optional-accurate`
+
+|                     |                                                                                            |
+| ------------------- | ------------------------------------------------------------------------------------------ |
+| Pillar              | accuracy                                                                                   |
+| Band                | repo                                                                                       |
+| Level gate          | none                                                                                       |
+| Applies when        | A claim report with optional claims and a decision report for the repository are merged in |
+| Denominator         | The documented optional variables the config-requirement decision has a verdict for.       |
+| Severity on failure | degrade, one finding per variable the code cannot run without                              |
+
+**Pass condition.** Every variable a document calls optional is optional according to the config-requirement decision.
+
+The check does not exist until a claim report carries an optional claim. The claim tier reads "`SERVICE_PORT` is optional" and writes a verdict of kind `env-optional`; the decision tier already answers whether the code can run without each configuration variable, so the two tiers check each other and no new question is asked. The answer comes from the decision report merged into the same scan, not from the claim artifact: the claim artifact records what the documents claim.
+
+**Why the decision answers and not the claim baseline.** The optional claim's own baseline is the config-requirement baseline, and on the labelled set it was decisive on nine hand-labelled cases and agreed on seven. Both cases it called required were optional when read: a port-release check that throws when a port is in use, and a demo-mode guard that refuses a value rather than an absent one. The config-requirement decision was measured against its own labelled set, where the model was right on all twenty-three fresh cases and the baseline on sixteen. A check that gates on the weaker answerer would report defects that are not there.
+
+**Two defensible answers are not a claim.** On the labelled set, six baseline-decisive cases were dropped rather than labelled: a variable that one consumer requires and another falls back for (`REDIS_URL`), webhook secrets the handler throws without while the app runs without the webhook, and credentials an optional feature requires when it is used. The decision's labelled set follows the same rule.
+
+**No threshold is invented here.** The pass condition is absolute: every documented optional variable the decision says is required is a defect. The finding names the document line and, when the baseline resolved it, the code line.
+
+**What a failure means for an agent.** The agent reads that a variable is optional, leaves it unset, and the work stops because the code cannot run without it. The document told it to skip the one step it needed.
+
+**Fixture coverage.** `claim-optional` carries both a `claims.json` with one optional verdict the decision requires and one it does not, and a `decisions.json` with the matching verdicts. It expects the check to fail on the first and forbids a finding on the second.
 
 ## `setup-commands-resolve`
 

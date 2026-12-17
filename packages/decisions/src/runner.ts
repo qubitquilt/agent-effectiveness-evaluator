@@ -99,6 +99,17 @@ export async function decideClaims(
   client: DecisionClient,
   cases: ClaimCase[],
 ): Promise<{ verdicts: ClaimModelVerdict[]; cost: number }> {
+  // The question is about a documented default. An optional claim has no
+  // model question: the config-requirement decision already answers whether
+  // the code can run without the variable. Refused here, where the question
+  // is built, so a future caller cannot ask "defaults to optional".
+  for (const entry of cases) {
+    if (entry.kind !== "env-default") {
+      throw new Error(
+        `decideClaims answers documented defaults; ${entry.id} is a documented optional claim, which the config-requirement decision answers`,
+      );
+    }
+  }
   const verdicts: ClaimModelVerdict[] = [];
   let cost = 0;
   for (const entry of cases) {

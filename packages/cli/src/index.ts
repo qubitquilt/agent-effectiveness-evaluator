@@ -84,7 +84,7 @@ Usage:
   aee eval [--fixtures <dir>]                       Run the evaluation suite over the fixtures
   aee decide <repo> [--json <file>]            Decide which configuration variables are required
   aee decide-eval --labels <file> --repo <name=path> Measure the decision model against the baseline
-  aee claims <repo> [--json <file>] [--out <file>] List the documented defaults and what the code says, and write the claim artifact with --json
+  aee claims <repo> [--json <file>] [--out <file>] List the documented defaults and optional variables and what the code says, and write the claim artifact with --json
   aee claim-eval --labels <file> --repo <name=path> Measure the claim decision against the baseline
 
 Options:
@@ -273,6 +273,7 @@ function decisionEvidenceFrom(
 function claimEvidenceFrom(
   file: string | undefined,
   repoModel: RepoModel | null,
+  decisionEvidence: DecisionEvidence | null,
 ): ClaimEvidence | null {
   if (!file) return null;
   if (!fs.existsSync(file)) {
@@ -283,7 +284,7 @@ function claimEvidenceFrom(
   }
   const report = JSON.parse(fs.readFileSync(file, "utf8")) as ClaimReportLike;
   try {
-    return claimChecksFromReport(report, repoModel);
+    return claimChecksFromReport(report, repoModel, decisionEvidence);
   } catch (error) {
     throw new ArtifactRefusalError(
       error instanceof Error ? error.message : String(error),
@@ -315,15 +316,19 @@ function evidenceFromValues(
     const needsModel =
       typeof values.decisions === "string" || typeof values.claims === "string";
     const repoModel = needsModel ? buildModel(path.resolve(root)) : null;
+    // The claim merge reads the decision's answers when both artifacts are
+    // merged, so the decision is loaded first.
+    const decisionEvidence = decisionEvidenceFrom(
+      typeof values.decisions === "string" ? values.decisions : undefined,
+      repoModel,
+    );
     return {
       probeEvidence: probeEvidenceFrom(values, toolRoot),
-      decisionEvidence: decisionEvidenceFrom(
-        typeof values.decisions === "string" ? values.decisions : undefined,
-        repoModel,
-      ),
+      decisionEvidence,
       claimEvidence: claimEvidenceFrom(
         typeof values.claims === "string" ? values.claims : undefined,
         repoModel,
+        decisionEvidence,
       ),
       repoModel,
     };

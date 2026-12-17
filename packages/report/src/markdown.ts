@@ -241,6 +241,20 @@ export function renderMarkdown(scorecard: Scorecard): string {
         ),
       );
     }
+    if ((claim.optionalClaims ?? 0) > 0) {
+      out.push(
+        line(
+          `${claim.optionalContradicted ?? 0} of the ${claim.optionalClaims} variables documented as optional are required by the code.`,
+        ),
+      );
+      if ((claim.optionalUnsettled ?? 0) > 0) {
+        out.push(
+          line(
+            `${claim.optionalUnsettled} of those could not be settled: the code's requirement is not decisive.`,
+          ),
+        );
+      }
+    }
   }
 
   return out.join("\n");

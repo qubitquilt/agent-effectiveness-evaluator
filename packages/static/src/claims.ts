@@ -9,7 +9,7 @@ import type { RepoModel } from "@aee/discover";
  * commands exist. The claims here are the ones it cannot, because the code
  * says what they mean in a value rather than in a name.
  */
-export type ClaimKind = "env-default";
+export type ClaimKind = "env-default" | "env-optional";
 
 export interface DocClaim {
   /** The identifier of the claim, stable across runs. */
@@ -21,7 +21,10 @@ export interface DocClaim {
   line: number;
   /** The configuration variable the claim is about. */
   variable: string;
-  /** The value the document says the variable defaults to. */
+  /**
+   * What the document says about the variable: the value it defaults to, or
+   * `optional` when the document says the variable can be left unset.
+   */
   value: string;
   /** The sentence the claim is in. */
   text: string;
@@ -54,6 +57,26 @@ const DEFAULT_MARKER = new RegExp(
     `\\bdefault\\s*=\\s*(${VALUE})`,
     `\\bdefault[:\\s]+(${VALUE})`,
     `(${VALUE})\\s*\\(default\\)`,
+  ].join("|"),
+  "gi",
+);
+
+/**
+ * Every shape a document uses to call a configuration variable optional.
+ *
+ * The shapes are the ones a real document writes: "`FOO` (optional)",
+ * "optional `FOO`", "`FOO` is not required", "`FOO` can be omitted". A marker
+ * is bound to a variable by position, on the same terms as a default marker,
+ * and a bare "optional" in a sentence about something else binds to nothing.
+ */
+const OPTIONAL_MARKER = new RegExp(
+  [
+    "\\boptional\\b",
+    "\\bnot\\s+required\\b",
+    "\\b(?:can|may)\\s+be\\s+(?:omitted|left\\s+unset|skipped|ignored)\\b",
+    "\\bno\\s+need\\s+to\\s+(?:set|configure|provide|export)\\b",
+    "\\bis\\s+not\\s+needed\\b",
+    "\\bis\\s+unnecessary\\b",
   ].join("|"),
   "gi",
 );
@@ -100,6 +123,15 @@ const NOT_A_VALUE = new Set(["empty", "none", "null", "nil", "unset"]);
  * state the default below it, on a line that never repeats the name. The
  * section rule is the line rule stretched over a section: exactly one
  * marker, and no other variable named on the marker's line.
+ *
+ * The same line grammar reads the other claim a document makes about a
+ * variable's presence: that it is optional. The marker binds to the nearest
+ * name on the line, never across the end of a sentence, and the claim is
+ * emitted only when that name is one the code reads. An unread token in
+ * capitals is as often a keyword as a variable, and letting it win the marker
+ * loses a claim rather than inventing one. That claim is checked against the
+ * config-requirement decision, which already says which variables the code
+ * cannot run without.
  */
 export function extractClaims(repo: RepoModel): DocClaim[] {
   const claims: DocClaim[] = [];
@@ -107,6 +139,11 @@ export function extractClaims(repo: RepoModel): DocClaim[] {
   const read = new Set(
     repo.configVars.filter((variable) => !variable.testOnly).map((v) => v.name),
   );
+  const add = (claim: DocClaim): void => {
+    if (seen.has(claim.id)) return;
+    seen.add(claim.id);
+    claims.push(claim);
+  };
 
   for (const doc of repo.docs) {
     const lines = doc.text.split("\n");
@@ -127,7 +164,12 @@ export function extractClaims(repo: RepoModel): DocClaim[] {
       if (mentions.length === 0) continue;
 
       const markers = defaultMarkersIn(line);
-      if (markers.length === 0) continue;
+      const optional = optionalMarkersIn(line);
+      if (markers.length === 0 && optional.length === 0) continue;
+      const optionalBound =
+        optional.length > 0
+          ? optionalBindings(line, mentions, optional)
+          : new Set<number>();
 
       for (let position = 0; position < mentions.length; position++) {
         const mention = mentions[position] as {
@@ -137,22 +179,33 @@ export function extractClaims(repo: RepoModel): DocClaim[] {
         };
         if (!read.has(mention.name)) continue;
         const next = mentions[position + 1];
-        const value = bindValue(mention, next, markers, mentions);
-        if (!value) continue;
 
-        const id = `${doc.relative}:${index + 1}:${mention.name}`;
-        if (seen.has(id)) continue;
-        seen.add(id);
+        if (markers.length > 0) {
+          const value = bindValue(mention, next, markers, mentions);
+          if (value) {
+            add({
+              id: `${doc.relative}:${index + 1}:${mention.name}`,
+              kind: "env-default",
+              file: doc.relative,
+              line: index + 1,
+              variable: mention.name,
+              value,
+              text: line.trim(),
+            });
+          }
+        }
 
-        claims.push({
-          id,
-          kind: "env-default",
-          file: doc.relative,
-          line: index + 1,
-          variable: mention.name,
-          value,
-          text: line.trim(),
-        });
+        if (optionalBound.has(position)) {
+          add({
+            id: `${doc.relative}:${index + 1}:${mention.name}:optional`,
+            kind: "env-optional",
+            file: doc.relative,
+            line: index + 1,
+            variable: mention.name,
+            value: "optional",
+            text: line.trim(),
+          });
+        }
       }
     }
 
@@ -330,6 +383,158 @@ function defaultMarkersIn(line: string): Marker[] {
     markers.push({ value: raw, at: match.index });
   }
   return markers.sort((a, b) => a.at - b.at);
+}
+
+/**
+ * Whether a position sits inside a backtick code span.
+ *
+ * An odd number of backticks before it opens a span that has not closed yet.
+ * The grammar's variables are written in single-backtick spans, so the parity
+ * is the shape it has to read.
+ */
+function insideCodeSpan(line: string, at: number): boolean {
+  const before = line.slice(0, at).match(/`/g);
+  return (before?.length ?? 0) % 2 === 1;
+}
+
+/** Every marker in a line that calls a variable optional. */
+function optionalMarkersIn(line: string): { at: number; end: number }[] {
+  const markers: { at: number; end: number }[] = [];
+  OPTIONAL_MARKER.lastIndex = 0;
+  let match: RegExpExecArray | null;
+  while ((match = OPTIONAL_MARKER.exec(line)) !== null) {
+    // "not optional", "non-optional", "isn't optional" and "never optional"
+    // say the opposite. The word "optional" is what is negated; the marker
+    // "not required" is itself a way of saying optional and is kept.
+    if (match[0].toLowerCase() === "optional") {
+      // A marker inside a code span is a literal, not a claim about the
+      // variable beside it: "`FOO` controls the `optional` middleware".
+      if (insideCodeSpan(line, match.index)) continue;
+      const before = line.slice(Math.max(0, match.index - 24), match.index);
+      if (
+        /(?:^|\W)(?:not(?:\s+strictly)?|never|non|isn'?t|no\s+longer)\s*[-\s]*$/i.test(
+          before,
+        )
+      ) {
+        continue;
+      }
+    }
+    markers.push({ at: match.index, end: match.index + match[0].length });
+  }
+  return markers;
+}
+
+/**
+ * Which variable each optional marker is bound to.
+ *
+ * Every marker binds at most one variable, and the nearest eligible one wins.
+ * Binding each variable independently gave one marker to two variables: in
+ * "`NTFY_URL` + optional `NTFY_TOKEN`" the word is next to the second name and
+ * three characters from the first, and both were called optional.
+ *
+ * A table row is read by its subject. "| `STOCK_GROUP_N` / `EMAIL_GROUP_N` |
+ * ... `STOCK_LIST` ... | Optional |" is a row about the first two names, with a
+ * status cell that applies to the row. Binding by distance called the last
+ * name in the description optional, and `LITELLM_MODEL`, which appears only
+ * inside the description of another row's variable, was claimed the same way.
+ * When the marker is a status cell, the variables in the row's first cell are
+ * the ones it is about.
+ *
+ * A marker separated from the variable by the end of a sentence is not bound
+ * either. "`LINEAR_CLIENT_SECRET` is read from settings.json. Optional with
+ * PKCE." is a real claim, and this rule misses it; a rule that accepted it
+ * also bound "optional" from one sentence to a variable in the next, and
+ * precision is what this grammar is for.
+ */
+function optionalBindings(
+  line: string,
+  mentions: { name: string; at: number; end: number }[],
+  markers: { at: number; end: number }[],
+): Set<number> {
+  const bound = new Set<number>();
+  const table = line.trimStart().startsWith("|");
+  const first = line.indexOf("|");
+  const firstCellEnd =
+    table && first >= 0
+      ? (() => {
+          const second = line.indexOf("|", first + 1);
+          return second < 0 ? line.length : second;
+        })()
+      : -1;
+
+  for (const marker of markers) {
+    if (table && isStatusCell(line, marker)) {
+      mentions.forEach((mention, index) => {
+        if (mention.at < firstCellEnd) bound.add(index);
+      });
+      continue;
+    }
+
+    let best = -1;
+    let bestGap = Number.POSITIVE_INFINITY;
+    let tied = false;
+    mentions.forEach((mention, index) => {
+      if (bound.has(index)) return;
+      const gap = optionalGap(line, mention, marker);
+      if (gap === null) return;
+      if (gap < bestGap) {
+        best = index;
+        bestGap = gap;
+        tied = false;
+      } else if (gap === bestGap) {
+        tied = true;
+      }
+    });
+    if (best >= 0 && !tied) bound.add(best);
+  }
+
+  return bound;
+}
+
+/** Whether a marker is a whole table cell, such as `| Optional |`. */
+function isStatusCell(
+  line: string,
+  marker: { at: number; end: number },
+): boolean {
+  const start = line.lastIndexOf("|", marker.at) + 1;
+  const end = line.indexOf("|", marker.end);
+  const cell = line.slice(start, end < 0 ? line.length : end).trim();
+  if (!cell) return false;
+  OPTIONAL_MARKER.lastIndex = 0;
+  const match = OPTIONAL_MARKER.exec(cell);
+  if (!match || match.index !== 0) return false;
+  // The rest of the cell is punctuation, or another marker word ("not
+  // required"), never a description of something else.
+  const rest = cell.slice(match[0].length);
+  return /^[\s*_.)\]]*$/.test(rest);
+}
+
+/**
+ * The distance between a marker and a variable, or null when they cannot be
+ * bound.
+ *
+ * After the name, a whole clause is allowed, but not a sentence boundary. A
+ * marker before the name has to be adjacent: only punctuation between them.
+ */
+function optionalGap(
+  line: string,
+  mention: { at: number; end: number },
+  marker: { at: number; end: number },
+): number | null {
+  if (marker.at >= mention.end) {
+    const gap = line.slice(mention.end, marker.at);
+    if (gap.length > 120) return null;
+    if (/[.!?](?:\s|$)/.test(gap)) return null;
+    return marker.at - mention.end;
+  }
+  if (marker.end <= mention.at) {
+    const gap = line.slice(marker.end, mention.at);
+    // Only punctuation, in every shape a parenthetical or emphasis writes:
+    // "(optional) `FOO`", "[optional] `FOO`", "*optional* `FOO`".
+    if (!/^[\s:([`'")\]}_*-]*$/.test(gap)) return null;
+    return mention.at - marker.end;
+  }
+  return null;
 }
 
 /**

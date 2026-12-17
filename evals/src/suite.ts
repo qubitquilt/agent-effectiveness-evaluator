@@ -150,12 +150,14 @@ function decisionEvidenceOf(
 function claimEvidenceOf(
   fixtureDir: string,
   repo: RepoModel,
+  decisionEvidence: DecisionEvidence | null,
 ): ClaimEvidence | null {
   const file = path.join(fixtureDir, "claims.json");
   if (!fs.existsSync(file)) return null;
   return claimChecksFromReport(
     JSON.parse(fs.readFileSync(file, "utf8")) as ClaimReportLike,
     repo,
+    decisionEvidence,
   );
 }
 
@@ -189,8 +191,9 @@ export function evaluateFixture(
   let claimEvidence: ClaimEvidence | null;
   try {
     probeEvidence = probeEvidenceOf(fixtureDir);
-    decisionEvidence = decisionEvidenceOf(fixtureDir, repo);
-    claimEvidence = claimEvidenceOf(fixtureDir, repo);
+    const decision = decisionEvidenceOf(fixtureDir, repo);
+    decisionEvidence = decision;
+    claimEvidence = claimEvidenceOf(fixtureDir, repo, decision);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (gold.expectedError !== undefined) {

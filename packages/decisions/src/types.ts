@@ -108,7 +108,7 @@ export interface ClaimReport {
   answeredBy: "model" | "baseline";
   /** How the answerer was chosen. */
   routedBy: "labelled set" | "default";
-  /** The number of documented defaults the decision was made about. */
+  /** The number of documented claims the decision was made about. */
   claims: number;
   /** The cost of the decision, in dollars. */
   cost: number;
@@ -119,9 +119,14 @@ export interface ClaimReport {
 export interface ClaimReportVerdict {
   /** The identifier of the claim, stable across runs. */
   id: string;
+  /**
+   * The claim kind. Absent means a documented default, the only kind the
+   * first artifacts carried.
+   */
+  kind?: "env-default" | "env-optional";
   /** The configuration variable the claim is about. */
   variable: string;
-  /** The value the document says the variable defaults to. */
+  /** The value the document names: a default, or `optional`. */
   documentedValue: string;
   /** The value the code uses, or null when no value could be resolved. */
   codeValue: string | null;

@@ -105,6 +105,15 @@ export function recordEvidenceCalibration(
       claims: claimEvidence.claims,
       contradicted: claimEvidence.contradicted,
       unsettled: claimEvidence.unsettled,
+      // The optional counts are written only when the claim tier checked
+      // some, so a first-generation artifact keeps its exact block.
+      ...(claimEvidence.optionalClaims > 0
+        ? {
+            optionalClaims: claimEvidence.optionalClaims,
+            optionalContradicted: claimEvidence.optionalContradicted,
+            optionalUnsettled: claimEvidence.optionalUnsettled,
+          }
+        : {}),
       cost: claimEvidence.cost,
     };
   }

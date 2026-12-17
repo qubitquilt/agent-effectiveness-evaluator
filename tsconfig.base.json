@@ -21,6 +21,7 @@
     "exactOptionalPropertyTypes": false,
     "paths": {
       "@aee/core": ["./packages/core/src/index.ts"],
+      "@aee/decisions": ["./packages/decisions/src/index.ts"],
       "@aee/discover": ["./packages/discover/src/index.ts"],
       "@aee/static": ["./packages/static/src/index.ts"],
       "@aee/report": ["./packages/report/src/index.ts"],

@@ -243,6 +243,9 @@ importers:
       "@aee/core":
         specifier: workspace:*
         version: link:../packages/core
+      "@aee/decisions":
+        specifier: workspace:*
+        version: link:../packages/decisions
       "@aee/discover":
         specifier: workspace:*
         version: link:../packages/discover

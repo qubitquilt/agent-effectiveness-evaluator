@@ -75,6 +75,13 @@ Keep a Changelog, and the project uses semantic versioning.
   unexplained difference fails the command. Raw recordings replay exactly,
   and the divergence of redacted ones is characterised rather than hidden.
   See `docs/probe-tier.md`.
+- The optional claim. `aee claims` now also reads a document that calls a
+  configuration variable optional, and `env-optional-accurate` checks it
+  against the config-requirement decision, which already answers whether the
+  code can run without it. The check needs both artifacts merged into the
+  scan. The labelled set is `evals/decisions/claim-optional.json`, and
+  `pnpm claim-optional` measures it: 150 cases from the eleven claim
+  repositories, every extracted claim read, precision 1.00.
 
 ## [0.1.0] - 2026-12-03
 

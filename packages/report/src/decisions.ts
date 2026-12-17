@@ -34,6 +34,16 @@ export interface DecisionEvidence {
   documented: number;
   /** The cost of the decision, in dollars. */
   cost: number;
+  /**
+   * Every variable's answer, so the claim tier can check a documented
+   * optional against the same decision instead of asking again.
+   */
+  requirements: {
+    name: string;
+    required: boolean;
+    probability: number;
+    reason: string;
+  }[];
 }
 
 /**
@@ -114,5 +124,11 @@ export function decisionChecksFromReport(
     required: required.length,
     documented: required.length - undocumented.length,
     cost: report.cost,
+    requirements: report.verdicts.map((verdict) => ({
+      name: verdict.name,
+      required: verdict.required,
+      probability: verdict.probability,
+      reason: verdict.reason,
+    })),
   };
 }

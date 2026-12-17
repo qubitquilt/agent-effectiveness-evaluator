@@ -13,7 +13,9 @@ compares them, and the router that picks between them.
 - `src/config.ts` - the configuration requirement question, the deterministic
   baseline, and the evidence composer.
 - `src/claims.ts` - the claim truth question, its deterministic baseline,
-  and the evidence composer for a documented default.
+  and the evidence composer for a documented default or a documented optional
+  variable. The optional claim's baseline is the config-requirement baseline,
+  so the two decisions check each other.
 - `src/evaluate.ts` - accuracy, balanced accuracy, the Brier score, the
   calibration error and the macro F1.
 - `src/router.ts` - the gate between the decision model and the baseline.

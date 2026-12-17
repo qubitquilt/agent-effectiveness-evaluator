@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "eval": "vitest run evals",
     "calibrate": "tsx evals/src/calibrate.ts",
+    "claim-optional": "tsx evals/src/claim-optional.ts",
     "variance": "tsx evals/src/variance.ts",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",

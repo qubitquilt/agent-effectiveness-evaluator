@@ -1,0 +1,1521 @@
+{
+  "schema": "aee-claim-optional-labels/v1",
+  "decision": "claim-optional",
+  "note": "One case per distinct documented optional claim the grammar extracts from the eleven claim repositories, keyed repository:variable (the same fact in two documents is one case, as in claim-truth.json). claim is one when the document really calls that variable optional, read on the line recorded; it is the grammar's precision label. codeOptional is the hand label of whether the code can run without the variable: one means it can, zero means it cannot, and null means either the answer was not read or the case has two defensible answers. Only the cases where the deterministic config-requirement baseline is decisive were read. Nine were labelled; six were dropped because the variable is required by one consumer and optional by another, or because an optional feature requires it when used. The baseline agreed on seven of the nine and was wrong on the two it called required, so the env-optional-accurate check gates on the config-requirement decision report, not on the baseline.",
+  "cases": [
+    {
+      "id": "boop:BOOP_DECISION_MIN_CONFIDENCE",
+      "repo": "boop",
+      "entity": "BOOP_DECISION_MIN_CONFIDENCE",
+      "document": "apps/runner/README.md",
+      "line": 187,
+      "text": "| `BOOP_DECISION_MIN_CONFIDENCE` | optional; global 0-1 threshold override for every decision |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "boop:BOOP_DECISION_MODEL",
+      "repo": "boop",
+      "entity": "BOOP_DECISION_MODEL",
+      "document": "apps/runner/README.md",
+      "line": 186,
+      "text": "| `BOOP_DECISION_MODEL` | optional; model id for the Decisions API (default `typesafe/jev-1.13`) |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "boop:BOOP_DECISIONS_ENABLED",
+      "repo": "boop",
+      "entity": "BOOP_DECISIONS_ENABLED",
+      "document": "apps/runner/README.md",
+      "line": 185,
+      "text": "| `BOOP_DECISIONS_ENABLED` | optional; `1` (default) uses the OpenRouter Decisions API (Jev) for the pipeline's closed questions; `0` disables the module |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "boop:BOOP_LEARNINGS_FILE",
+      "repo": "boop",
+      "entity": "BOOP_LEARNINGS_FILE",
+      "document": "apps/runner/README.md",
+      "line": 195,
+      "text": "| `BOOP_LEARNINGS_FILE` | optional; where the repo-learnings document is seeded (default `/work/.boop/learnings.md`). Deliberately outside `/work/repo` — it is a BoopPr artifact, not part of the PR. |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "boop:BOOP_LLM_BASE_URL",
+      "repo": "boop",
+      "entity": "BOOP_LLM_BASE_URL",
+      "document": "docs/runner.md",
+      "line": 2214,
+      "text": "| `BOOP_LLM_BASE_URL`         | optional endpoint override for tests or a gateway                      |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "boop:BOOP_STE_LINT_ENABLED",
+      "repo": "boop",
+      "entity": "BOOP_STE_LINT_ENABLED",
+      "document": "apps/runner/README.md",
+      "line": 184,
+      "text": "| `BOOP_STE_LINT_ENABLED` | optional; `1` (default) runs the STE polisher loop, `0` bypasses it (the mechanical pass still records drift telemetry) |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "boop:BOOP_STE_MAX_DRIFT",
+      "repo": "boop",
+      "entity": "BOOP_STE_MAX_DRIFT",
+      "document": "apps/runner/README.md",
+      "line": 191,
+      "text": "| `BOOP_STE_MAX_DRIFT` | optional; maximum drift count the polisher accepts (default `0`, strict) |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "boop:BOOP_STE_MAX_ITERATIONS",
+      "repo": "boop",
+      "entity": "BOOP_STE_MAX_ITERATIONS",
+      "document": "apps/runner/README.md",
+      "line": 192,
+      "text": "| `BOOP_STE_MAX_ITERATIONS` | optional; hard cap on the polisher's adaptive loop (default `3`; the loop also stops early on no-improvement plateau, and a draft with ≤2 hard violations gets one attempt) |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "boop:BOOP_VERIFICATION_SCRATCH_DIR",
+      "repo": "boop",
+      "entity": "BOOP_VERIFICATION_SCRATCH_DIR",
+      "document": "docs/runner.md",
+      "line": 1471,
+      "text": "| `BOOP_VERIFICATION_SCRATCH_DIR`                                                                                                           | optional; local runs only (BOOP-320)             | Where a verification script is written. Default: a sibling of the work tree (`<repoDir>/../.boop/verify`), so the auto-fixer never stages the script. Deliberately not under `repoDir`. See [The finding shape](#the-finding-shape-boop-320-boop-321).                                                                                                                                                                                                                                                                                                                                                                                                                  |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "boop:RUSTFS_SECRET_KEY",
+      "repo": "boop",
+      "entity": "RUSTFS_SECRET_KEY",
+      "document": "docs/secrets.md",
+      "line": 156,
+      "text": "| `RUSTFS_ACCESS_KEY` / `RUSTFS_SECRET_KEY`                                                    | `rustfs-admin` Secret (optional refs, deployment.yaml) | Presign refuses (503) until both are set.                                                                                                              |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:AGENT_LITELLM_MODEL",
+      "repo": "dsa",
+      "entity": "AGENT_LITELLM_MODEL",
+      "document": "docs/full-guide_EN.md",
+      "line": 237,
+      "text": "| `AGENT_LITELLM_MODEL` | Optional primary model for **Default model** ask-stock; empty inherits the primary model and bare names become `openai/<model>`; Codex does not use this setting | - | No |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:AIHUBMIX_KEY",
+      "repo": "dsa",
+      "entity": "AIHUBMIX_KEY",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 227,
+      "text": "| `AIHUBMIX_KEY` | - | AIHubMix API key (optional) |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:ANALYSIS_DELAY",
+      "repo": "dsa",
+      "entity": "ANALYSIS_DELAY",
+      "document": "docs/full-guide_EN.md",
+      "line": 127,
+      "text": "| `ANALYSIS_DELAY` | Delay between stock analysis and market review (seconds) to avoid API rate limits, e.g., `10` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:ANSPIRE_API_KEYS",
+      "repo": "dsa",
+      "entity": "ANSPIRE_API_KEYS",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 228,
+      "text": "| `ANSPIRE_API_KEYS` | - | [Anspire](https://open.anspire.cn/dsa?share_code=QFBC0FYC) API key (optional; shared by LLM and search; availability depends on account permissions) |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:ANTHROPIC_API_KEY",
+      "repo": "dsa",
+      "entity": "ANTHROPIC_API_KEY",
+      "document": "apps/dsa-site/src/content/docs/en/docs/deployment/github-actions.mdx",
+      "line": 25,
+      "text": "| `ANTHROPIC_API_KEY` | Anthropic Claude API Key | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:ANTHROPIC_MODEL",
+      "repo": "dsa",
+      "entity": "ANTHROPIC_MODEL",
+      "document": "docs/full-guide_EN.md",
+      "line": 260,
+      "text": "| `ANTHROPIC_MODEL` | Claude model name | `claude-sonnet-5-5` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:ASTRBOT_TOKEN",
+      "repo": "dsa",
+      "entity": "ASTRBOT_TOKEN",
+      "document": "docs/full-guide_EN.md",
+      "line": 100,
+      "text": "| `ASTRBOT_TOKEN` | Optional AstrBot Bearer Token | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:ASTRBOT_URL",
+      "repo": "dsa",
+      "entity": "ASTRBOT_URL",
+      "document": "docs/full-guide_EN.md",
+      "line": 99,
+      "text": "| `ASTRBOT_URL` | AstrBot Webhook URL | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:BOCHA_API_KEYS",
+      "repo": "dsa",
+      "entity": "BOCHA_API_KEYS",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 415,
+      "text": "| `BOCHA_API_KEYS` | Bocha Search API Key | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:BRAVE_API_KEYS",
+      "repo": "dsa",
+      "entity": "BRAVE_API_KEYS",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 416,
+      "text": "| `BRAVE_API_KEYS` | Brave Search API Key | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:CUSTOM_WEBHOOK_BEARER_TOKEN",
+      "repo": "dsa",
+      "entity": "CUSTOM_WEBHOOK_BEARER_TOKEN",
+      "document": "docs/full-guide_EN.md",
+      "line": 106,
+      "text": "| `CUSTOM_WEBHOOK_BEARER_TOKEN` | Bearer Token for custom webhooks (for authenticated webhooks) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:CUSTOM_WEBHOOK_BODY_TEMPLATE",
+      "repo": "dsa",
+      "entity": "CUSTOM_WEBHOOK_BODY_TEMPLATE",
+      "document": "docs/full-guide_EN.md",
+      "line": 107,
+      "text": "| `CUSTOM_WEBHOOK_BODY_TEMPLATE` | Custom Webhook JSON body template for AstrBot, NapCat, or self-hosted services with special payloads | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:CUSTOM_WEBHOOK_URLS",
+      "repo": "dsa",
+      "entity": "CUSTOM_WEBHOOK_URLS",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 410,
+      "text": "| `CUSTOM_WEBHOOK_URLS` | Custom Webhook (comma-separated for multiple) | Optional* |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:DEEPSEEK_API_KEY",
+      "repo": "dsa",
+      "entity": "DEEPSEEK_API_KEY",
+      "document": "apps/dsa-site/src/content/docs/en/docs/deployment/github-actions.mdx",
+      "line": 24,
+      "text": "| `DEEPSEEK_API_KEY` | Official DeepSeek API Key (prefers `deepseek/deepseek-flash` by default; legacy alias `deepseek/deepseek-v4-flash` is retained temporarily for compatibility—see the [DeepSeek API changelog](https://api-docs.deepseek.com/updates/); set `LITELLM_MODEL=deepseek/deepseek-flash` / `LITELLM_MODEL=deepseek/deepseek-v4-pro` explicitly or use channel mode `LLM_CHANNELS=deepseek` + `LLM_DEEPSEEK_MODELS=deepseek-flash,deepseek-v4-pro`) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:DISCORD_BOT_TOKEN",
+      "repo": "dsa",
+      "entity": "DISCORD_BOT_TOKEN",
+      "document": "docs/full-guide_EN.md",
+      "line": 86,
+      "text": "| `DISCORD_BOT_TOKEN` | Discord Bot Token (choose one with Webhook) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:DISCORD_INTERACTIONS_PUBLIC_KEY",
+      "repo": "dsa",
+      "entity": "DISCORD_INTERACTIONS_PUBLIC_KEY",
+      "document": "docs/full-guide_EN.md",
+      "line": 88,
+      "text": "| `DISCORD_INTERACTIONS_PUBLIC_KEY` | Discord Public Key (required only for inbound Interaction/Webhook signature verification) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:DISCORD_MAIN_CHANNEL_ID",
+      "repo": "dsa",
+      "entity": "DISCORD_MAIN_CHANNEL_ID",
+      "document": "docs/full-guide_EN.md",
+      "line": 87,
+      "text": "| `DISCORD_MAIN_CHANNEL_ID` | Discord Channel ID (required when using Bot) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:DISCORD_MAX_WORDS",
+      "repo": "dsa",
+      "entity": "DISCORD_MAX_WORDS",
+      "document": "docs/full-guide_EN.md",
+      "line": 293,
+      "text": "| `DISCORD_MAX_WORDS` | Discord per-message content limit (default 2000; runtime never exceeds Discord's 2000-character content limit, long reports are chunked, and 429 rate limits are retried a limited number of times) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:DISCORD_WEBHOOK_URL",
+      "repo": "dsa",
+      "entity": "DISCORD_WEBHOOK_URL",
+      "document": "docs/full-guide_EN.md",
+      "line": 85,
+      "text": "| `DISCORD_WEBHOOK_URL` | Discord Webhook URL ([How to create](https://support.discord.com/hc/en-us/articles/228383668)) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:EMAIL_PASSWORD",
+      "repo": "dsa",
+      "entity": "EMAIL_PASSWORD",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 408,
+      "text": "| `EMAIL_PASSWORD` | Email authorization code | Optional* |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:EMAIL_RECEIVERS",
+      "repo": "dsa",
+      "entity": "EMAIL_RECEIVERS",
+      "document": "docs/full-guide_EN.md",
+      "line": 94,
+      "text": "| `EMAIL_RECEIVERS` | Receiver emails (comma-separated, leave empty to send to self) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:EMAIL_SENDER",
+      "repo": "dsa",
+      "entity": "EMAIL_SENDER",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 407,
+      "text": "| `EMAIL_SENDER` | Sender email | Optional* |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:EMAIL_SENDER_NAME",
+      "repo": "dsa",
+      "entity": "EMAIL_SENDER_NAME",
+      "document": "docs/full-guide_EN.md",
+      "line": 95,
+      "text": "| `EMAIL_SENDER_NAME` | Sender display name | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:ENABLE_CHIP_DISTRIBUTION",
+      "repo": "dsa",
+      "entity": "ENABLE_CHIP_DISTRIBUTION",
+      "document": "docs/full-guide_EN.md",
+      "line": 403,
+      "text": "| `ENABLE_CHIP_DISTRIBUTION` | Enable chip distribution analysis (this API is unstable, recommended to disable for cloud deployment). GitHub Actions users must set `ENABLE_CHIP_DISTRIBUTION=true` in Repository Variables to enable; disabled by default in workflows. | `true` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:ENABLE_EASTMONEY_PATCH",
+      "repo": "dsa",
+      "entity": "ENABLE_EASTMONEY_PATCH",
+      "document": "docs/full-guide_EN.md",
+      "line": 404,
+      "text": "| `ENABLE_EASTMONEY_PATCH` | Eastmoney API patch: Recommended to set to `true` when Eastmoney APIs fail frequently (e.g., RemoteDisconnected, connection closed). Injects NID tokens and random User-Agents to reduce rate limiting probability. | `false` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:ENABLE_FUNDAMENTAL_PIPELINE",
+      "repo": "dsa",
+      "entity": "ENABLE_FUNDAMENTAL_PIPELINE",
+      "document": "docs/full-guide_EN.md",
+      "line": 406,
+      "text": "| `ENABLE_FUNDAMENTAL_PIPELINE` | Master switch for fundamental aggregation; when disabled, returns `not_supported` block only, without altering the original analysis pipeline. | `true` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:ENABLE_REALTIME_QUOTE",
+      "repo": "dsa",
+      "entity": "ENABLE_REALTIME_QUOTE",
+      "document": "docs/full-guide_EN.md",
+      "line": 401,
+      "text": "| `ENABLE_REALTIME_QUOTE` | Enable real-time quotes (if disabled, uses historical closing prices for analysis) | `true` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FEISHU_APP_ID",
+      "repo": "dsa",
+      "entity": "FEISHU_APP_ID",
+      "document": "docs/full-guide_EN.md",
+      "line": 331,
+      "text": "| `FEISHU_APP_ID` | Feishu App ID | Optional |",
+      "claim": 1,
+      "codeOptional": null,
+      "note": "dropped: the Feishu cloud-document feature is optional and the e2e script requires the credentials when it runs. Two defensible answers."
+    },
+    {
+      "id": "dsa:FEISHU_APP_SECRET",
+      "repo": "dsa",
+      "entity": "FEISHU_APP_SECRET",
+      "document": "docs/full-guide_EN.md",
+      "line": 332,
+      "text": "| `FEISHU_APP_SECRET` | Feishu App Secret | Optional |",
+      "claim": 1,
+      "codeOptional": null,
+      "note": "dropped: the Feishu cloud-document feature is optional and the e2e script requires the credentials when it runs. Two defensible answers."
+    },
+    {
+      "id": "dsa:FEISHU_FOLDER_TOKEN",
+      "repo": "dsa",
+      "entity": "FEISHU_FOLDER_TOKEN",
+      "document": "docs/full-guide_EN.md",
+      "line": 333,
+      "text": "| `FEISHU_FOLDER_TOKEN` | Feishu Cloud Drive Folder Token | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FEISHU_SEND_AS_FILE",
+      "repo": "dsa",
+      "entity": "FEISHU_SEND_AS_FILE",
+      "document": "docs/full-guide_EN.md",
+      "line": 334,
+      "text": "| `FEISHU_SEND_AS_FILE` | Send reports as files via Feishu App Bot (default `false`) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FEISHU_WEBHOOK_KEYWORD",
+      "repo": "dsa",
+      "entity": "FEISHU_WEBHOOK_KEYWORD",
+      "document": "docs/full-guide_EN.md",
+      "line": 81,
+      "text": "| `FEISHU_WEBHOOK_KEYWORD` | Feishu Webhook keyword (required when “Keyword” security is enabled) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FEISHU_WEBHOOK_SECRET",
+      "repo": "dsa",
+      "entity": "FEISHU_WEBHOOK_SECRET",
+      "document": "docs/full-guide_EN.md",
+      "line": 80,
+      "text": "| `FEISHU_WEBHOOK_SECRET` | Feishu Webhook signing secret (required when “Signature” security is enabled) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FEISHU_WEBHOOK_URL",
+      "repo": "dsa",
+      "entity": "FEISHU_WEBHOOK_URL",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 403,
+      "text": "| `FEISHU_WEBHOOK_URL` | Feishu Bot Webhook | Optional* |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUNDAMENTAL_CACHE_MAX_ENTRIES",
+      "repo": "dsa",
+      "entity": "FUNDAMENTAL_CACHE_MAX_ENTRIES",
+      "document": "docs/full-guide_EN.md",
+      "line": 411,
+      "text": "| `FUNDAMENTAL_CACHE_MAX_ENTRIES` | Maximum entries for fundamental cache (evicted by time within TTL) | `256` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUNDAMENTAL_CACHE_TTL_SECONDS",
+      "repo": "dsa",
+      "entity": "FUNDAMENTAL_CACHE_TTL_SECONDS",
+      "document": "docs/full-guide_EN.md",
+      "line": 410,
+      "text": "| `FUNDAMENTAL_CACHE_TTL_SECONDS` | Fundamental aggregation cache TTL (seconds), short cache to reduce repeated API pulling. | `120` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUNDAMENTAL_FETCH_TIMEOUT_SECONDS",
+      "repo": "dsa",
+      "entity": "FUNDAMENTAL_FETCH_TIMEOUT_SECONDS",
+      "document": "docs/full-guide_EN.md",
+      "line": 408,
+      "text": "| `FUNDAMENTAL_FETCH_TIMEOUT_SECONDS` | Timeout for a single capability source call; market-structure industry/concept rankings share this budget | `8.0` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUNDAMENTAL_RETRY_MAX",
+      "repo": "dsa",
+      "entity": "FUNDAMENTAL_RETRY_MAX",
+      "document": "docs/full-guide_EN.md",
+      "line": 409,
+      "text": "| `FUNDAMENTAL_RETRY_MAX` | Retry count for fundamental capabilities (including the first attempt) | `1` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUNDAMENTAL_STAGE_TIMEOUT_SECONDS",
+      "repo": "dsa",
+      "entity": "FUNDAMENTAL_STAGE_TIMEOUT_SECONDS",
+      "document": "docs/full-guide_EN.md",
+      "line": 407,
+      "text": "| `FUNDAMENTAL_STAGE_TIMEOUT_SECONDS` | Total latency budget for the fundamental stage (seconds) | `8.0` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUTU_ACC_ID",
+      "repo": "dsa",
+      "entity": "FUTU_ACC_ID",
+      "document": "docs/full-guide_EN.md",
+      "line": 379,
+      "text": "| `FUTU_ACC_ID` | Select one eligible REAL account ID. When empty, all explicitly `ACTIVE` `NORMAL` and `MASTER` securities accounts are merged. Treat account IDs as sensitive configuration and do not commit them. | empty | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUTU_HK_REALTIME_SOURCE_PRIORITY",
+      "repo": "dsa",
+      "entity": "FUTU_HK_REALTIME_SOURCE_PRIORITY",
+      "document": "docs/full-guide_EN.md",
+      "line": 399,
+      "text": "| `FUTU_HK_REALTIME_SOURCE_PRIORITY` | HK realtime source order: `futu`, `longbridge`, `akshare`, or `yfinance`, comma-separated. Failed sources fall back automatically. | `futu,longbridge,akshare,yfinance` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUTU_OPEND_HOST",
+      "repo": "dsa",
+      "entity": "FUTU_OPEND_HOST",
+      "document": "docs/full-guide_EN.md",
+      "line": 397,
+      "text": "| `FUTU_OPEND_HOST` | Futu OpenD address; use an IPv4 address or an IPv4-resolvable hostname. Leave empty to disable Futu market data. | empty | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUTU_OPEND_PORT",
+      "repo": "dsa",
+      "entity": "FUTU_OPEND_PORT",
+      "document": "docs/full-guide_EN.md",
+      "line": 398,
+      "text": "| `FUTU_OPEND_PORT` | Futu OpenD TCP port, from `1` to `65535`. | `11111` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUTU_PRIORITY",
+      "repo": "dsa",
+      "entity": "FUTU_PRIORITY",
+      "document": "docs/full-guide_EN.md",
+      "line": 400,
+      "text": "| `FUTU_PRIORITY` | Numeric priority for Futu data source (lower tries earlier; default `2`). US daily K-lines and US realtime quotes share the same numeric priority ordering against other `*_PRIORITY` values (default `2` shares the Finnhub tier and runs after Finnhub); when Longbridge is preferred (`LONGBRIDGE_*`), Longbridge remains pinned first for US quotes and Futu runs after it. Raising this value (e.g. `99`) demotes Futu to the end of both US daily and realtime chains. HK realtime is still governed by `FUTU_HK_REALTIME_SOURCE_PRIORITY` and A-share realtime by `REALTIME_SOURCE_PRIORITY` (unaffected by this value). When OpenD is configured it covers HK, SH/SZ A-shares, and US; when unconfigured Futu is skipped with unchanged legacy routing. | `2` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:FUTU_SECURITY_FIRM",
+      "repo": "dsa",
+      "entity": "FUTU_SECURITY_FIRM",
+      "document": "docs/full-guide_EN.md",
+      "line": 378,
+      "text": "| `FUTU_SECURITY_FIRM` | Futu `SecurityFirm` enum name. `NONE` performs the SDK's official auto-detection once; set an explicit broker when required. | `NONE` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:GEMINI_API_KEY",
+      "repo": "dsa",
+      "entity": "GEMINI_API_KEY",
+      "document": "apps/dsa-site/src/content/docs/en/docs/deployment/github-actions.mdx",
+      "line": 23,
+      "text": "| `GEMINI_API_KEY` | Google Gemini API Key | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:GEMINI_MODEL",
+      "repo": "dsa",
+      "entity": "GEMINI_MODEL",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 419,
+      "text": "| `GEMINI_MODEL` | Model name (default gemini-4-hydrogen) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:GOTIFY_TOKEN",
+      "repo": "dsa",
+      "entity": "GOTIFY_TOKEN",
+      "document": "docs/full-guide_EN.md",
+      "line": 104,
+      "text": "| `GOTIFY_TOKEN` | Gotify application token sent with the `X-Gotify-Key` header | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:GOTIFY_URL",
+      "repo": "dsa",
+      "entity": "GOTIFY_URL",
+      "document": "docs/full-guide_EN.md",
+      "line": 103,
+      "text": "| `GOTIFY_URL` | Gotify server base URL, without `/message`; the sender appends `/message` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:GUARD_ENABLED",
+      "repo": "dsa",
+      "entity": "GUARD_ENABLED",
+      "document": "docs/full-guide_EN.md",
+      "line": 467,
+      "text": "| `GUARD_ENABLED` | Enable the optional [fastapi-guard](https://github.com/Guard-Core/fastapi-guard) security middleware: per-IP rate limiting, IP allow/block list, path/query/header screening (every detection category except `ssrf`, because browsers send the page address as `Referer` and guard-core 4.4.0 flags localhost and LAN addresses in it) and automatic scanner bans. It complements (does not replace) the login failure limiter. State is in process memory, no Redis needed; restart after changing. CORS stays with the existing CORS middleware, which wraps the guard, so 429/403 responses carry CORS headers. Needs the `fastapi-guard` package (listed in `requirements.txt`; enabling without it fails at startup with a clear error) | `false` |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:LITELLM_MODEL",
+      "repo": "dsa",
+      "entity": "LITELLM_MODEL",
+      "document": "docs/full-guide_EN.md",
+      "line": 70,
+      "text": "> *Note: Configure at least one model key or channel. For Modelflare, set only `MODELFLARE_KEY`, with an optional `LITELLM_MODEL` override (single-channel default: `openai/gpt-6.1-sol`); the endpoint defaults to `https://modelflare.dev/v1`; see the [LLM Config Guide](LLM_CONFIG_GUIDE_EN.md) and [Provider Guide](llm-providers.md). Available models depend on your account. Startup validation reports a clear error when no usable AI model key or model channel is configured.",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:LLM_USAGE_HMAC_SECRET",
+      "repo": "dsa",
+      "entity": "LLM_USAGE_HMAC_SECRET",
+      "document": "docs/LLM_CONFIG_GUIDE_EN.md",
+      "line": 184,
+      "text": "- **Usage HMAC & Prompt Cache** (optional): `LLM_USAGE_HMAC_SECRET` (auto-generates `.llm_usage_hmac_secret` locally when unset), `LLM_PROMPT_CACHE_TELEMETRY_ENABLED=true`, `LLM_PROMPT_CACHE_HINTS_ENABLED=false`, `LLM_PROMPT_CACHE_DIAGNOSTICS_LEVEL=off`.",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:MARKDOWN_TO_IMAGE_CHANNELS",
+      "repo": "dsa",
+      "entity": "MARKDOWN_TO_IMAGE_CHANNELS",
+      "document": "docs/full-guide_EN.md",
+      "line": 129,
+      "text": "| `MARKDOWN_TO_IMAGE_CHANNELS` | Notification channels that receive report images: telegram,wechat,custom,email,slack | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:MARKDOWN_TO_IMAGE_MAX_CHARS",
+      "repo": "dsa",
+      "entity": "MARKDOWN_TO_IMAGE_MAX_CHARS",
+      "document": "docs/full-guide_EN.md",
+      "line": 130,
+      "text": "| `MARKDOWN_TO_IMAGE_MAX_CHARS` | Skip image conversion above this Markdown length (default 15000) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:MD2IMG_ENGINE",
+      "repo": "dsa",
+      "entity": "MD2IMG_ENGINE",
+      "document": "docs/full-guide_EN.md",
+      "line": 131,
+      "text": "| `MD2IMG_ENGINE` | Image renderer: `wkhtmltoimage` (default), `markdown-to-file`, or `playwright`. Debian/Ubuntu deployments using `wkhtmltoimage` should install both `wkhtmltopdf` and `fonts-noto-cjk` so supported Chinese and Korean report text renders correctly | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:MINIMAX_API_KEYS",
+      "repo": "dsa",
+      "entity": "MINIMAX_API_KEYS",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 230,
+      "text": "| `MINIMAX_API_KEYS` | - | MiniMax search (optional) |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:MX_APIKEY",
+      "repo": "dsa",
+      "entity": "MX_APIKEY",
+      "document": "docs/full-guide_EN.md",
+      "line": 171,
+      "text": "| `MX_APIKEY` / `MX_PRIORITY` | MiaoXiang (Eastmoney MX_API) supplementary provider: fills chip distribution and per-stock capital flow when public eastmoney endpoints fail or are rate-limited. **Strictly opt-in third-party capability**: requires a user-provided key (MiaoXiang Skills page); the current free-tier/quota policy may change and long-term free availability is not guaranteed. Not configured = no behavior change. `MX_PRIORITY` defaults to `6`. GitHub Actions requires `MX_APIKEY` in Secrets | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:MX_PRIORITY",
+      "repo": "dsa",
+      "entity": "MX_PRIORITY",
+      "document": "docs/full-guide_EN.md",
+      "line": 171,
+      "text": "| `MX_APIKEY` / `MX_PRIORITY` | MiaoXiang (Eastmoney MX_API) supplementary provider: fills chip distribution and per-stock capital flow when public eastmoney endpoints fail or are rate-limited. **Strictly opt-in third-party capability**: requires a user-provided key (MiaoXiang Skills page); the current free-tier/quota policy may change and long-term free availability is not guaranteed. Not configured = no behavior change. `MX_PRIORITY` defaults to `6`. GitHub Actions requires `MX_APIKEY` in Secrets | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NOTIFICATION_ALERT_CHANNELS",
+      "repo": "dsa",
+      "entity": "NOTIFICATION_ALERT_CHANNELS",
+      "document": "docs/full-guide_EN.md",
+      "line": 136,
+      "text": "| `NOTIFICATION_ALERT_CHANNELS` | Alert route channels for EventMonitor notifications. Empty means all configured channels | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NOTIFICATION_COOLDOWN_SECONDS",
+      "repo": "dsa",
+      "entity": "NOTIFICATION_COOLDOWN_SECONDS",
+      "document": "docs/full-guide_EN.md",
+      "line": 139,
+      "text": "| `NOTIFICATION_COOLDOWN_SECONDS` | Cooldown window in seconds. `0` disables cooldown; the same cooldown key is rate-limited within the window | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NOTIFICATION_DAILY_DIGEST_ENABLED",
+      "repo": "dsa",
+      "entity": "NOTIFICATION_DAILY_DIGEST_ENABLED",
+      "document": "docs/full-guide_EN.md",
+      "line": 143,
+      "text": "| `NOTIFICATION_DAILY_DIGEST_ENABLED` | Reserved daily digest flag. The current implementation does not send or persist digests | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NOTIFICATION_DEDUP_TTL_SECONDS",
+      "repo": "dsa",
+      "entity": "NOTIFICATION_DEDUP_TTL_SECONDS",
+      "document": "docs/full-guide_EN.md",
+      "line": 138,
+      "text": "| `NOTIFICATION_DEDUP_TTL_SECONDS` | Dedup TTL in seconds. `0` disables dedup; the same stable dedup key sends only once within the TTL | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NOTIFICATION_MIN_SEVERITY",
+      "repo": "dsa",
+      "entity": "NOTIFICATION_MIN_SEVERITY",
+      "document": "docs/full-guide_EN.md",
+      "line": 142,
+      "text": "| `NOTIFICATION_MIN_SEVERITY` | Minimum severity: `info`, `warning`, `error`, `critical`. Empty keeps current behavior | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NOTIFICATION_QUIET_HOURS",
+      "repo": "dsa",
+      "entity": "NOTIFICATION_QUIET_HOURS",
+      "document": "docs/full-guide_EN.md",
+      "line": 140,
+      "text": "| `NOTIFICATION_QUIET_HOURS` | Quiet-hours window in `HH:MM-HH:MM` format, supports overnight ranges. Empty disables quiet hours | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NOTIFICATION_REPORT_CHANNELS",
+      "repo": "dsa",
+      "entity": "NOTIFICATION_REPORT_CHANNELS",
+      "document": "docs/full-guide_EN.md",
+      "line": 135,
+      "text": "| `NOTIFICATION_REPORT_CHANNELS` | Report route channels for single-stock, aggregate daily, market review, merged push, and Feishu document success notifications. Empty means all configured channels | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NOTIFICATION_SYSTEM_ERROR_CHANNELS",
+      "repo": "dsa",
+      "entity": "NOTIFICATION_SYSTEM_ERROR_CHANNELS",
+      "document": "docs/full-guide_EN.md",
+      "line": 137,
+      "text": "| `NOTIFICATION_SYSTEM_ERROR_CHANNELS` | Reserved system_error route channels. No automatic system error producer is added in P3; empty means all configured channels | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NOTIFICATION_TIMEZONE",
+      "repo": "dsa",
+      "entity": "NOTIFICATION_TIMEZONE",
+      "document": "docs/full-guide_EN.md",
+      "line": 141,
+      "text": "| `NOTIFICATION_TIMEZONE` | IANA timezone for quiet hours, e.g. `Asia/Shanghai`. Empty follows `TZ` or the local system timezone | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NTFY_TOKEN",
+      "repo": "dsa",
+      "entity": "NTFY_TOKEN",
+      "document": "docs/full-guide_EN.md",
+      "line": 102,
+      "text": "| `NTFY_TOKEN` | Optional ntfy Bearer Token | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:NTFY_URL",
+      "repo": "dsa",
+      "entity": "NTFY_URL",
+      "document": "docs/full-guide_EN.md",
+      "line": 101,
+      "text": "| `NTFY_URL` | Full ntfy topic endpoint, must include topic path, e.g. `https://ntfy.sh/my-topic` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:OPENAI_API_KEY",
+      "repo": "dsa",
+      "entity": "OPENAI_API_KEY",
+      "document": "apps/dsa-site/src/content/docs/en/docs/deployment/github-actions.mdx",
+      "line": 26,
+      "text": "| `OPENAI_API_KEY` | OpenAI or compatible relay key (**must** pair with `OPENAI_BASE_URL` and `OPENAI_MODEL` in Variables/Secrets; custom relays accept raw non-`openai/` IDs including `/` directly such as `OPENAI_MODEL=Qwen/Qwen3-32B`, while upstream IDs starting with `openai/` such as `openai/gpt-4o` must be written `openai/openai/gpt-4o`; explicit `LITELLM_MODEL` keeps the `openai/` prefix such as `LITELLM_MODEL=openai/Qwen/Qwen3-32B`) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:OPENAI_BASE_URL",
+      "repo": "dsa",
+      "entity": "OPENAI_BASE_URL",
+      "document": "docs/README_EN.md",
+      "line": 102,
+      "text": "| `OPENAI_BASE_URL` / `OPENAI_MODEL` | Fill these when using an OpenAI-compatible relay (accepts raw model IDs directly; if an upstream ID starts with `openai/` such as `openai/gpt-4o`, write `openai/openai/gpt-4o`) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:OPENAI_MODEL",
+      "repo": "dsa",
+      "entity": "OPENAI_MODEL",
+      "document": "docs/README_EN.md",
+      "line": 102,
+      "text": "| `OPENAI_BASE_URL` / `OPENAI_MODEL` | Fill these when using an OpenAI-compatible relay (accepts raw model IDs directly; if an upstream ID starts with `openai/` such as `openai/gpt-4o`, write `openai/openai/gpt-4o`) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:OPENCODE_CLI_MODEL",
+      "repo": "dsa",
+      "entity": "OPENCODE_CLI_MODEL",
+      "document": "docs/LLM_CONFIG_GUIDE_EN.md",
+      "line": 166,
+      "text": "Regular analysis and market review default to the built-in native HTTPX transport (`GENERATION_BACKEND=litellm`). You may explicitly opt into `codex_cli`, `claude_code_cli`, or `opencode_cli` (`OPENCODE_CLI_MODEL` is optional):",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:PUSHOVER_API_TOKEN",
+      "repo": "dsa",
+      "entity": "PUSHOVER_API_TOKEN",
+      "document": "docs/full-guide_EN.md",
+      "line": 306,
+      "text": "| `PUSHOVER_API_TOKEN` | Pushover API Token | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:PUSHOVER_USER_KEY",
+      "repo": "dsa",
+      "entity": "PUSHOVER_USER_KEY",
+      "document": "docs/full-guide_EN.md",
+      "line": 305,
+      "text": "| `PUSHOVER_USER_KEY` | Pushover User Key | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:PUSHPLUS_TOKEN",
+      "repo": "dsa",
+      "entity": "PUSHPLUS_TOKEN",
+      "document": "docs/full-guide_EN.md",
+      "line": 97,
+      "text": "| `PUSHPLUS_TOKEN` | PushPlus Token ([Get here](https://www.pushplus.plus), Chinese push service) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:REALTIME_SOURCE_PRIORITY",
+      "repo": "dsa",
+      "entity": "REALTIME_SOURCE_PRIORITY",
+      "document": "docs/full-guide_EN.md",
+      "line": 405,
+      "text": "| `REALTIME_SOURCE_PRIORITY` | Realtime quote priority (comma-separated). Actions leaves this empty when the Variable is unset, letting runtime select TickPlus / Tushare / free sources from configured keys. Explicit overrides are preserved; add `tickflow` explicitly to use TickFlow realtime quotes | See .env.example | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:REPORT_HISTORY_COMPARE_N",
+      "repo": "dsa",
+      "entity": "REPORT_HISTORY_COMPARE_N",
+      "document": "docs/full-guide_EN.md",
+      "line": 126,
+      "text": "| `REPORT_HISTORY_COMPARE_N` | History signal comparison count, `0` off (default), `>0` enable | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:REPORT_INTEGRITY_ENABLED",
+      "repo": "dsa",
+      "entity": "REPORT_INTEGRITY_ENABLED",
+      "document": "docs/full-guide_EN.md",
+      "line": 124,
+      "text": "| `REPORT_INTEGRITY_ENABLED` | Enable report integrity checks, retry or placeholder on missing fields (default `true`) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:REPORT_INTEGRITY_RETRY",
+      "repo": "dsa",
+      "entity": "REPORT_INTEGRITY_RETRY",
+      "document": "docs/full-guide_EN.md",
+      "line": 125,
+      "text": "| `REPORT_INTEGRITY_RETRY` | Integrity retry count (default `1`, `0` = placeholder only) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:REPORT_LANGUAGE",
+      "repo": "dsa",
+      "entity": "REPORT_LANGUAGE",
+      "document": "docs/full-guide_EN.md",
+      "line": 120,
+      "text": "| `REPORT_LANGUAGE` | Default output language for reports and Agent Chat: `zh` (default Chinese) / `en` (English) / `ko` (Korean); also updates prompt instructions, templates, notification fallbacks, multi-agent dashboard fallback/risk/degraded notices, persisted Agent Chat failure notes, fixed copy in the Web report view, and Ask Stock replies that omit `context.report_language`. `ko` reuses English structural scaffolding alongside Korean output-language directives (while built-in/custom skill instructions under `strategies/*.yaml` or `SKILL.md` are injected verbatim in their authored language as runtime data); notifications render localized labels by report language. The bundled `00-daily-analysis.yml` already maps this variable, so setting it in Actions Secrets/Variables works out of the box | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:REPORT_RENDERER_ENABLED",
+      "repo": "dsa",
+      "entity": "REPORT_RENDERER_ENABLED",
+      "document": "docs/full-guide_EN.md",
+      "line": 123,
+      "text": "| `REPORT_RENDERER_ENABLED` | Enable Jinja2 template rendering (default `false`, zero regression) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:REPORT_SHOW_LLM_MODEL",
+      "repo": "dsa",
+      "entity": "REPORT_SHOW_LLM_MODEL",
+      "document": "docs/full-guide_EN.md",
+      "line": 121,
+      "text": "| `REPORT_SHOW_LLM_MODEL` | Whether notification report footers show the LLM model used for analysis. Defaults to `true`; set to `false` to hide runtime model metadata. This switch only affects presentation and does not change provider/model/Base URL, LiteLLM routing, or runtime model save/migration/cleanup behavior. | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:REPORT_TEMPLATES_DIR",
+      "repo": "dsa",
+      "entity": "REPORT_TEMPLATES_DIR",
+      "document": "docs/full-guide_EN.md",
+      "line": 122,
+      "text": "| `REPORT_TEMPLATES_DIR` | Jinja2 template directory (relative to project root, default `templates`) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:REPORT_TYPE",
+      "repo": "dsa",
+      "entity": "REPORT_TYPE",
+      "document": "docs/full-guide_EN.md",
+      "line": 119,
+      "text": "| `REPORT_TYPE` | Report type: `simple` (concise), `full` (complete), `brief` (3-5 sentences), Docker recommended: `full` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SAVE_CONTEXT_SNAPSHOT",
+      "repo": "dsa",
+      "entity": "SAVE_CONTEXT_SNAPSHOT",
+      "document": "docs/full-guide_EN.md",
+      "line": 128,
+      "text": "| `SAVE_CONTEXT_SNAPSHOT` | Whether to persist analysis-history `context_snapshot`; defaults to `true`. Set to `false` or use `--no-context-snapshot` to stop persisting the full snapshot | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SEARXNG_BASE_URLS",
+      "repo": "dsa",
+      "entity": "SEARXNG_BASE_URLS",
+      "document": "docs/README_EN.md",
+      "line": 136,
+      "text": "| `SEARXNG_BASE_URLS` | Self-hosted SearXNG instances for quota-free fallback | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SEARXNG_PUBLIC_INSTANCES_ENABLED",
+      "repo": "dsa",
+      "entity": "SEARXNG_PUBLIC_INSTANCES_ENABLED",
+      "document": "docs/full-guide_EN.md",
+      "line": 164,
+      "text": "| `SEARXNG_PUBLIC_INSTANCES_ENABLED` | Auto-discover public SearXNG instances from `searx.space` when `SEARXNG_BASE_URLS` is empty (default `false`). Public instances are commonly rate-limited or do not return JSON, so enabling this can add 30-60s per run and still yield no news | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SEARXNG_TIMEOUT_SECONDS",
+      "repo": "dsa",
+      "entity": "SEARXNG_TIMEOUT_SECONDS",
+      "document": "docs/full-guide_EN.md",
+      "line": 165,
+      "text": "| `SEARXNG_TIMEOUT_SECONDS` | Per-search timeout in seconds for self-hosted SearXNG instances (default `10`, minimum `1`). Increase for slow instances (e.g. NAS deployments aggregating many engines); public-instance timeout is unaffected. GitHub Actions requires explicit variable mapping | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SERVERCHAN3_SENDKEY",
+      "repo": "dsa",
+      "entity": "SERVERCHAN3_SENDKEY",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 409,
+      "text": "| `SERVERCHAN3_SENDKEY` | ServerChan SendKey (supports Max `scx-`, SC3 `sctp`, and Turbo `SCT`) | Optional* |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SHARE_IMAGE_XIAOHONGSHU_HANDLE",
+      "repo": "dsa",
+      "entity": "SHARE_IMAGE_XIAOHONGSHU_HANDLE",
+      "document": "docs/full-guide_EN.md",
+      "line": 133,
+      "text": "| `SHARE_IMAGE_XIAOHONGSHU_HANDLE` | Xiaohongshu nickname shown in share images; when all Xiaohongshu settings are empty, uses bundled nickname `@霸天土小豆` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SHARE_IMAGE_XIAOHONGSHU_QR_PATH",
+      "repo": "dsa",
+      "entity": "SHARE_IMAGE_XIAOHONGSHU_QR_PATH",
+      "document": "docs/full-guide_EN.md",
+      "line": 134,
+      "text": "| `SHARE_IMAGE_XIAOHONGSHU_QR_PATH` | QR image path, absolute or relative to the project root; when all Xiaohongshu settings are empty, uses the bundled QR | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SHARE_IMAGE_XIAOHONGSHU_URL",
+      "repo": "dsa",
+      "entity": "SHARE_IMAGE_XIAOHONGSHU_URL",
+      "document": "docs/full-guide_EN.md",
+      "line": 132,
+      "text": "| `SHARE_IMAGE_XIAOHONGSHU_URL` | Xiaohongshu profile URL shown in share images; empty disables the link | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SINGLE_STOCK_NOTIFY",
+      "repo": "dsa",
+      "entity": "SINGLE_STOCK_NOTIFY",
+      "document": "docs/full-guide_EN.md",
+      "line": 118,
+      "text": "| `SINGLE_STOCK_NOTIFY` | Single stock push mode: set to `true` to push immediately after each stock analysis | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SLACK_BOT_TOKEN",
+      "repo": "dsa",
+      "entity": "SLACK_BOT_TOKEN",
+      "document": "docs/full-guide_EN.md",
+      "line": 89,
+      "text": "| `SLACK_BOT_TOKEN` | Slack Bot Token (recommended, supports image upload; takes priority over Webhook when both set) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SLACK_CHANNEL_ID",
+      "repo": "dsa",
+      "entity": "SLACK_CHANNEL_ID",
+      "document": "docs/full-guide_EN.md",
+      "line": 90,
+      "text": "| `SLACK_CHANNEL_ID` | Slack Channel ID (required when using Bot) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SLACK_WEBHOOK_URL",
+      "repo": "dsa",
+      "entity": "SLACK_WEBHOOK_URL",
+      "document": "docs/full-guide_EN.md",
+      "line": 91,
+      "text": "| `SLACK_WEBHOOK_URL` | Slack Incoming Webhook URL (text only, no image support) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SOCIAL_SENTIMENT_API_KEY",
+      "repo": "dsa",
+      "entity": "SOCIAL_SENTIMENT_API_KEY",
+      "document": "docs/full-guide_EN.md",
+      "line": 356,
+      "text": "| `SOCIAL_SENTIMENT_API_KEY` | Stock Sentiment API Key (Reddit / X / Polymarket, US stocks optional) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:SOCIAL_SENTIMENT_API_URL",
+      "repo": "dsa",
+      "entity": "SOCIAL_SENTIMENT_API_URL",
+      "document": "docs/full-guide_EN.md",
+      "line": 357,
+      "text": "| `SOCIAL_SENTIMENT_API_URL` | Stock Sentiment API endpoint (default `https://api.adanos.org`) | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TAVILY_API_KEYS",
+      "repo": "dsa",
+      "entity": "TAVILY_API_KEYS",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 229,
+      "text": "| `TAVILY_API_KEYS` | - | Tavily news search (optional) |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TELEGRAM_BOT_TOKEN",
+      "repo": "dsa",
+      "entity": "TELEGRAM_BOT_TOKEN",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 404,
+      "text": "| `TELEGRAM_BOT_TOKEN` | Telegram Bot Token | Optional* |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TELEGRAM_CHAT_ID",
+      "repo": "dsa",
+      "entity": "TELEGRAM_CHAT_ID",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 405,
+      "text": "| `TELEGRAM_CHAT_ID` | Telegram Chat ID | Optional* |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TELEGRAM_MESSAGE_THREAD_ID",
+      "repo": "dsa",
+      "entity": "TELEGRAM_MESSAGE_THREAD_ID",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 406,
+      "text": "| `TELEGRAM_MESSAGE_THREAD_ID` | Telegram Topic ID | Optional* |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TENCENT_PRIORITY",
+      "repo": "dsa",
+      "entity": "TENCENT_PRIORITY",
+      "document": "docs/full-guide_EN.md",
+      "line": 393,
+      "text": "| `TENCENT_PRIORITY` | Tencent direct priority for the generic A-share daily K-line route; lower values are tried earlier and `5` is the default last fallback. Registered indices use a separate fixed chain and ignore this variable. Does not affect realtime quotes. | `5` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TICKFLOW_API_KEY",
+      "repo": "dsa",
+      "entity": "TICKFLOW_API_KEY",
+      "document": "docs/full-guide_EN.md",
+      "line": 170,
+      "text": "| `TICKFLOW_API_KEY` | [TickFlow](https://tickflow.org) API key for optional A-share daily K-lines, realtime quotes, stock list/name lookup, and CN market review enhancement; permission or entitlement failures fall back to existing providers | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TICKFLOW_BATCH_DAILY_ENABLED",
+      "repo": "dsa",
+      "entity": "TICKFLOW_BATCH_DAILY_ENABLED",
+      "document": "docs/full-guide_EN.md",
+      "line": 395,
+      "text": "| `TICKFLOW_BATCH_DAILY_ENABLED` | Enable TickFlow batch daily K-line prefetch when the current plan supports it; permission failures are negative-cached and fall back to per-stock providers. | `true` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TICKFLOW_BATCH_SIZE",
+      "repo": "dsa",
+      "entity": "TICKFLOW_BATCH_SIZE",
+      "document": "docs/full-guide_EN.md",
+      "line": 396,
+      "text": "| `TICKFLOW_BATCH_SIZE` | Maximum symbols per TickFlow batch request. | `100` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TICKFLOW_KLINE_ADJUST",
+      "repo": "dsa",
+      "entity": "TICKFLOW_KLINE_ADJUST",
+      "document": "docs/full-guide_EN.md",
+      "line": 394,
+      "text": "| `TICKFLOW_KLINE_ADJUST` | TickFlow daily K-line adjustment mode: `none`, `forward`, `backward`, `forward_additive`, or `backward_additive`. | `none` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TICKFLOW_PRIORITY",
+      "repo": "dsa",
+      "entity": "TICKFLOW_PRIORITY",
+      "document": "docs/full-guide_EN.md",
+      "line": 392,
+      "text": "| `TICKFLOW_PRIORITY` | TickFlow priority for the generic A-share daily K-line route; lower values are tried earlier. No effect unless `TICKFLOW_API_KEY` is configured. Registered indices use a separate fixed chain and ignore this variable. Realtime quotes are ordered by `REALTIME_SOURCE_PRIORITY`. | `2` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TICKPLUS_API_KEY",
+      "repo": "dsa",
+      "entity": "TICKPLUS_API_KEY",
+      "document": "docs/full-guide_EN.md",
+      "line": 389,
+      "text": "| `TICKPLUS_API_KEY` | [TickPlus (Recommended)](http://www.tickplus.org/register?reg=5433cf922395) A-share/ETF daily bars, realtime quotes and names; automatic fallback. See [details](tickplus.md) | - | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TICKPLUS_PRIORITY",
+      "repo": "dsa",
+      "entity": "TICKPLUS_PRIORITY",
+      "document": "docs/full-guide_EN.md",
+      "line": 169,
+      "text": "| `TICKPLUS_PRIORITY` | Daily bar priority; registered index routes unchanged; default `0` | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TUSHARE_HTTP_URL",
+      "repo": "dsa",
+      "entity": "TUSHARE_HTTP_URL",
+      "document": "docs/full-guide_EN.md",
+      "line": 167,
+      "text": "| `TUSHARE_HTTP_URL` | Tushare Pro HTTP endpoint; when unset/empty defaults to the official `http://api.tushare.pro`. Set to a `http://` or `https://` URL only when routing through a corporate proxy, cross-border network, or a self-hosted mirror | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:TUSHARE_TOKEN",
+      "repo": "dsa",
+      "entity": "TUSHARE_TOKEN",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 418,
+      "text": "| `TUSHARE_TOKEN` | Tushare Token | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:WEBHOOK_VERIFY_SSL",
+      "repo": "dsa",
+      "entity": "WEBHOOK_VERIFY_SSL",
+      "document": "docs/full-guide_EN.md",
+      "line": 108,
+      "text": "| `WEBHOOK_VERIFY_SSL` | HTTPS certificate verification for webhook-style notification requests that read this setting (default true). Set to false for self-signed certs. WARNING: Disabling has serious security risk (MITM), use only on trusted internal networks | Optional |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "dsa:WECHAT_WEBHOOK_URL",
+      "repo": "dsa",
+      "entity": "WECHAT_WEBHOOK_URL",
+      "document": "docs/DEPLOY_EN.md",
+      "line": 402,
+      "text": "| `WECHAT_WEBHOOK_URL` | WeChat Work Bot Webhook | Optional* |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "ekko:BIND_HOST",
+      "repo": "ekko",
+      "entity": "BIND_HOST",
+      "document": "docs/docker.md",
+      "line": 41,
+      "text": "| `BIND_HOST` | `0.0.0.0` | Optional Web UI bind host. Defaults to IPv4 for stable WSL/Windows access. Set `::` explicitly if you want IPv6 listening. |",
+      "claim": 1,
+      "codeOptional": 1,
+      "note": "codeOptional 1: BIND_HOST has a default and the code runs without it. The baseline's refusal is the port-release check, which throws when the port is still in use, not when the variable is missing."
+    },
+    {
+      "id": "ekko:HERMES_APP_ENTITLEMENT_PUBLIC_KEY",
+      "repo": "ekko",
+      "entity": "HERMES_APP_ENTITLEMENT_PUBLIC_KEY",
+      "document": "README.md",
+      "line": 416,
+      "text": "| `HERMES_APP_ENTITLEMENT_PUBLIC_KEY` | built in | Optional PEM public-key override for RS256 App entitlements. The expected issuer is `hermes-studio-server` and audience is `ekko-studio`. |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "lobe:AUTH_APPLE_APP_BUNDLE_IDENTIFIER",
+      "repo": "lobe",
+      "entity": "AUTH_APPLE_APP_BUNDLE_IDENTIFIER",
+      "document": "docs/self-hosting/auth/providers/apple.mdx",
+      "line": 106,
+      "text": "| `AUTH_APPLE_APP_BUNDLE_IDENTIFIER` | Optional | App Bundle ID (for native app integration)                      |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "lobe:AUTH_DISABLE_EMAIL_PASSWORD",
+      "repo": "lobe",
+      "entity": "AUTH_DISABLE_EMAIL_PASSWORD",
+      "document": "docs/self-hosting/auth/providers/password.mdx",
+      "line": 32,
+      "text": "| `AUTH_DISABLE_EMAIL_PASSWORD` | Optional | Set to `1` to disable email/password login |",
+      "claim": 1,
+      "codeOptional": 1,
+      "note": "codeOptional 1: a feature flag, off by default."
+    },
+    {
+      "id": "lobe:AUTH_EMAIL_VERIFICATION",
+      "repo": "lobe",
+      "entity": "AUTH_EMAIL_VERIFICATION",
+      "document": "docs/self-hosting/auth/email.mdx",
+      "line": 56,
+      "text": "| `AUTH_EMAIL_VERIFICATION` | Optional | Set to `1` to require email verification after registration |",
+      "claim": 1,
+      "codeOptional": 1,
+      "note": "codeOptional 1: a feature flag, off by default."
+    },
+    {
+      "id": "lobe:AUTH_ENABLE_MAGIC_LINK",
+      "repo": "lobe",
+      "entity": "AUTH_ENABLE_MAGIC_LINK",
+      "document": "docs/self-hosting/auth/email.mdx",
+      "line": 68,
+      "text": "| `AUTH_ENABLE_MAGIC_LINK` | Optional | Set to `1` to enable passwordless magic-link login (off by default) |",
+      "claim": 1,
+      "codeOptional": 1,
+      "note": "codeOptional 1: a feature flag, off by default."
+    },
+    {
+      "id": "lobe:AUTH_MICROSOFT_AUTHORITY_URL",
+      "repo": "lobe",
+      "entity": "AUTH_MICROSOFT_AUTHORITY_URL",
+      "document": "docs/self-hosting/auth/providers/microsoft.mdx",
+      "line": 79,
+      "text": "| `AUTH_MICROSOFT_AUTHORITY_URL` | Optional | Authority URL for Microsoft Entra ID                            |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "lobe:AUTH_MICROSOFT_TENANT_ID",
+      "repo": "lobe",
+      "entity": "AUTH_MICROSOFT_TENANT_ID",
+      "document": "docs/self-hosting/auth/providers/microsoft.mdx",
+      "line": 80,
+      "text": "| `AUTH_MICROSOFT_TENANT_ID`     | Optional | Directory (tenant) ID for single-tenant apps                    |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "lobe:AUTH_SSO_PROVIDERS",
+      "repo": "lobe",
+      "entity": "AUTH_SSO_PROVIDERS",
+      "document": "docs/self-hosting/auth.mdx",
+      "line": 38,
+      "text": "| `AUTH_SSO_PROVIDERS`   | Optional   | Comma-separated list of enabled SSO providers, e.g., `google,github,microsoft`                                                                                                                                                                                                                            |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "lobe:CASDOOR_WEBHOOK_SECRET",
+      "repo": "lobe",
+      "entity": "CASDOOR_WEBHOOK_SECRET",
+      "document": "docs/self-hosting/auth/next-auth/casdoor.mdx",
+      "line": 150,
+      "text": "| `CASDOOR_WEBHOOK_SECRET`  | Optional | A key used to verify whether the request sent by Casdoor is legal.                                                                                                                                 |",
+      "claim": 1,
+      "codeOptional": null,
+      "note": "dropped: the app runs without it and the Casdoor webhook handler throws without it. Two defensible answers."
+    },
+    {
+      "id": "lobe:EMAIL_SERVICE_PROVIDER",
+      "repo": "lobe",
+      "entity": "EMAIL_SERVICE_PROVIDER",
+      "document": "docs/self-hosting/auth/email.mdx",
+      "line": 24,
+      "text": "| `EMAIL_SERVICE_PROVIDER` | Optional | Set to `nodemailer` (default)                                  | `nodemailer`          |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "lobe:LOGTO_WEBHOOK_SIGNING_KEY",
+      "repo": "lobe",
+      "entity": "LOGTO_WEBHOOK_SIGNING_KEY",
+      "document": "docs/self-hosting/auth/next-auth/logto.mdx",
+      "line": 84,
+      "text": "| `LOGTO_WEBHOOK_SIGNING_KEY` | Optional | The key used to verify the legality of Webhook requests sent by Logto.                                                                                                                 |",
+      "claim": 1,
+      "codeOptional": null,
+      "note": "dropped: the app runs without it and the Logto webhook handler throws without it. Two defensible answers."
+    },
+    {
+      "id": "lobe:REDIS_PREFIX",
+      "repo": "lobe",
+      "entity": "REDIS_PREFIX",
+      "document": "docs/self-hosting/auth.mdx",
+      "line": 198,
+      "text": "| `REDIS_PREFIX`       | Optional | Redis key prefix, defaults to `lobechat`                     |",
+      "claim": 1,
+      "codeOptional": 1,
+      "note": "codeOptional 1: the read falls back to the default prefix."
+    },
+    {
+      "id": "lobe:REDIS_URL",
+      "repo": "lobe",
+      "entity": "REDIS_URL",
+      "document": "docs/self-hosting/auth.mdx",
+      "line": 197,
+      "text": "| `REDIS_URL`          | Optional | Redis connection URL, enables Redis session storage when set |",
+      "claim": 1,
+      "codeOptional": null,
+      "note": "dropped: optional for Better Auth session storage, required by the agent runtime's Redis client. Two consumers, two answers."
+    },
+    {
+      "id": "lobe:S3_REGION",
+      "repo": "lobe",
+      "entity": "S3_REGION",
+      "document": "docs/self-hosting/advanced/s3.mdx",
+      "line": 47,
+      "text": "The name and region of the storage bucket. `S3_BUCKET` is required to specify the name of the storage bucket. `S3_REGION` is optional and is used to specify the region of the storage bucket. Generally, it does not need to be added, but some service providers may require configuration.",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "lobe:SMTP_FROM",
+      "repo": "lobe",
+      "entity": "SMTP_FROM",
+      "document": "docs/self-hosting/auth/email.mdx",
+      "line": 30,
+      "text": "| `SMTP_FROM`              | Optional | Sender address (required for AWS SES), defaults to `SMTP_USER` | `noreply@example.com` |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "lobe:SMTP_SECURE",
+      "repo": "lobe",
+      "entity": "SMTP_SECURE",
+      "document": "docs/self-hosting/auth/email.mdx",
+      "line": 27,
+      "text": "| `SMTP_SECURE`            | Optional | `true` for SSL (port 465), `false` for TLS (port 587)          | `false`               |",
+      "claim": 1,
+      "codeOptional": 1,
+      "note": "codeOptional 1: the read is a literal comparison with a default."
+    },
+    {
+      "id": "openchamber:OPENCHAMBER_OPENCODE_CLI_VERSION",
+      "repo": "openchamber",
+      "entity": "OPENCHAMBER_OPENCODE_CLI_VERSION",
+      "document": "packages/electron/README.md",
+      "line": 235,
+      "text": "| `OPENCHAMBER_OPENCODE_CLI_VERSION` | Optional packaging override for the bundled OpenCode CLI version; defaults to `opencodeCli.version` in `packages/electron/package.json` |",
+      "claim": 1,
+      "codeOptional": 1,
+      "note": "codeOptional 1: packaging override with a default from package.json."
+    },
+    {
+      "id": "sparky:GOOGLE_MAPS_ANDROID_API_KEY",
+      "repo": "sparky",
+      "entity": "GOOGLE_MAPS_ANDROID_API_KEY",
+      "document": "docs/src/install/environment-variables.md",
+      "line": 223,
+      "text": "- **`GOOGLE_MAPS_ANDROID_API_KEY`** (optional): Google Maps key for cardio routes on Android. Without it, Android draws routes over OpenStreetMap vector tiles with MapLibre, which needs no key, billing account or Google Play Services; iOS always uses Apple Maps and needs no key. With it, Android's route editors use Google Maps instead (the still route previews on finished activities stay on OpenStreetMap), and the key's Google Cloud project needs billing enabled. The app only makes plain Maps SDK for Android loads (no map ID), which Google does not charge for. Restrict the key to the app's package name and signing certificates, and pass it to the build (for example as an EAS secret) rather than committing it.",
+      "claim": 1,
+      "codeOptional": 1,
+      "note": "codeOptional 1: the mobile map key is optional and the app draws routes without it."
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_ADMIN_EMAIL",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_ADMIN_EMAIL",
+      "document": "docs/src/install/environment-variables.md",
+      "line": 95,
+      "text": "- **`SPARKY_FITNESS_ADMIN_EMAIL`**: (Optional) Email address automatically granted Admin privileges on server startup. If left blank, the **first user to register** becomes Admin.",
+      "claim": 1,
+      "codeOptional": 1,
+      "note": "codeOptional 1: the variable is optional, and the only throw happens in demo mode when a demo email was set, so it refuses a value rather than an absent one."
+    },
+    {
+      "id": "sparky:SPARKY_FITNESS_APP_DB_PASSWORD",
+      "repo": "sparky",
+      "entity": "SPARKY_FITNESS_APP_DB_PASSWORD",
+      "document": "docs/src/install/external-database.md",
+      "line": 112,
+      "text": "`SPARKY_FITNESS_APP_DB_USER` and `SPARKY_FITNESS_APP_DB_PASSWORD` are optional for a standard Docker Compose install, where the server picks `sparky_app` and generates a password on each start. **For an external database you should set both explicitly**, because you control the role's lifecycle.",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "supoclip:AWS_REGION",
+      "repo": "supoclip",
+      "entity": "AWS_REGION",
+      "document": "QUICKSTART.md",
+      "line": 110,
+      "text": "| `AWS_REGION` | `us-east-1` | Optional in self-host mode, required for hosted billing emails |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "supoclip:POSTHOG_RELEASE_VERSION",
+      "repo": "supoclip",
+      "entity": "POSTHOG_RELEASE_VERSION",
+      "document": "docs/configuration.md",
+      "line": 163,
+      "text": "| `POSTHOG_RELEASE_VERSION` | unset | build arg | Optional release version (e.g. the git SHA) for uploaded source maps |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "supoclip:STRIPE_CONNECT_PLATFORM_ACCOUNT_ID",
+      "repo": "supoclip",
+      "entity": "STRIPE_CONNECT_PLATFORM_ACCOUNT_ID",
+      "document": "docs/configuration.md",
+      "line": 422,
+      "text": "| `STRIPE_CONNECT_PLATFORM_ACCOUNT_ID` | Optional: the Stripe account that creates creators' Connect Express accounts and pays their commission. Empty = the account new checkouts open in (`STRIPE_CHECKOUT_ACCOUNT_ID`, else the source). See `docs/creator-program.md` |",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
+      "id": "supoclip:WORKER_REVISION",
+      "repo": "supoclip",
+      "entity": "WORKER_REVISION",
+      "document": "docs/automatic-framing.md",
+      "line": 63,
+      "text": "seconds spent under half height by reason. `WORKER_REVISION` (optional) names",
+      "claim": 1,
+      "codeOptional": null
+    }
+  ]
+}

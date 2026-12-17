@@ -3,6 +3,11 @@ import type {
   ConfigVarSite,
   ConstantValue,
 } from "@aee/discover";
+import {
+  baselineConfigRequirement,
+  rejectsWork,
+  refusesWithout,
+} from "./config.js";
 
 /**
  * The claim truth decision.
@@ -12,8 +17,13 @@ import type {
  * tree. This one is for the claims the code answers with a value rather than
  * with a name: the documentation says the default is `2`, and the code says
  * `2` or does not.
+ *
+ * Two kinds of claim are checked. A default claim says what a variable is
+ * when it is unset. An optional claim says the variable may be left unset, and
+ * the config-requirement decision already answers whether the code can run
+ * without it, so the two tiers check each other and no new question is asked.
  */
-export type ClaimKind = "env-default";
+export type ClaimKind = "env-default" | "env-optional";
 
 /** One claim, with the code that is about to be checked against it. */
 export interface ClaimCase {
@@ -258,6 +268,66 @@ function resolvedValues(
 }
 
 /**
+ * The code's answer to an optional claim, from the config-requirement
+ * decision's own baseline.
+ *
+ * This is not a second rule written for claims. The document says the
+ * variable is optional, and the decision that already answers whether the
+ * code can run without it says whether that is true. The two tiers check each
+ * other with no new model question.
+ */
+export interface ClaimedRequirement {
+  /** The probability that the code cannot run without the variable. */
+  probability: number;
+  /** Whether that probability is decisive. Exactly one half is unsettled. */
+  settled: boolean;
+  /** Whether the code is required, when the answer is settled. */
+  required: boolean;
+  /** Why the baseline decided. */
+  reason: string;
+  /** The site the answer rests on. */
+  file: string | null;
+  line: number | null;
+}
+
+/** The site the requirement answer rests on. */
+function requirementSite(
+  entry: ClaimCase,
+  required: boolean,
+): ConfigVarSite | null {
+  const live = entry.sites.filter((site) => !site.testOnly);
+  if (live.length === 0) return null;
+  if (!required) return live[0] ?? null;
+  return (
+    live.find(
+      (site) => refusesWithout(site) && site.context.includes(entry.variable),
+    ) ??
+    live.find((site) => rejectsWork(site)) ??
+    live.find((site) => refusesWithout(site)) ??
+    live[0] ??
+    null
+  );
+}
+
+/** The requirement verdict for an optional claim. */
+export function requirementForClaim(entry: ClaimCase): ClaimedRequirement {
+  const verdict = baselineConfigRequirement([
+    { name: entry.variable, sites: entry.sites, state: "" },
+  ])[0] ?? { probability: 0.5, reason: "" };
+  const settled = verdict.probability !== 0.5;
+  const required = verdict.probability > 0.5;
+  const site = settled ? requirementSite(entry, required) : null;
+  return {
+    probability: verdict.probability,
+    settled,
+    required,
+    reason: verdict.reason,
+    file: site?.file ?? null,
+    line: site?.line ?? null,
+  };
+}
+
+/**
  * The one code value a claim verdict is about, and where it is written.
  *
  * The selection is the baseline's, so the value an artifact publishes can
@@ -268,8 +338,27 @@ function resolvedValues(
  * distinct values, which is the unsettled case the baseline answers 0.5.
  * Presenting the first fallback there would name a value the verdict does
  * not stand behind.
+ *
+ * An optional claim is answered by the requirement baseline instead: the
+ * code value is `required` or `optional`, at the site the answer rests on,
+ * and null when the requirement is unsettled.
  */
 export function codeValueForClaim(entry: ClaimCase): ResolvedCodeValue | null {
+  if (entry.kind === "env-optional") {
+    const requirement = requirementForClaim(entry);
+    if (
+      !requirement.settled ||
+      requirement.file === null ||
+      requirement.line === null
+    ) {
+      return null;
+    }
+    return {
+      value: requirement.required ? "required" : "optional",
+      file: requirement.file,
+      line: requirement.line,
+    };
+  }
   const live = entry.sites.filter((site) => !site.testOnly);
   if (live.length === 0) return null;
   const resolved = resolvedValues(entry);
@@ -301,6 +390,24 @@ export function codeValueForClaim(entry: ClaimCase): ResolvedCodeValue | null {
  */
 export function baselineClaimTruth(cases: ClaimCase[]): ClaimVerdict[] {
   return cases.map((entry) => {
+    if (entry.kind === "env-optional") {
+      const requirement = requirementForClaim(entry);
+      // The claim is "optional", so the probability that the claim is true is
+      // the complement of the probability that the code requires it. An
+      // unsettled requirement stays unsettled: it is not evidence either way.
+      if (!requirement.settled) {
+        return {
+          probability: 0.5,
+          reason: `the code's requirement is unsettled: ${requirement.reason}`,
+        };
+      }
+      return {
+        probability: Number((1 - requirement.probability).toFixed(2)),
+        reason: requirement.required
+          ? `the code cannot run without it: ${requirement.reason}`
+          : `the code runs without it: ${requirement.reason}`,
+      };
+    }
     const live = entry.sites.filter((site) => !site.testOnly);
     if (live.length === 0) {
       return {
