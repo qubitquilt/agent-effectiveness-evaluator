@@ -146,7 +146,7 @@ if (baselineCases.length > 0) {
   );
   for (const entry of baselineCases) {
     lines.push(
-      `  ${entry.id}: the baseline said required ${entry.probability}, the reading says ${entry.codeOptional === 1 ? "optional" : "required"}`,
+      `  ${entry.id}: the baseline said ${entry.probability >= 0.5 ? "required" : "optional"} ${entry.probability}, the reading says ${entry.codeOptional === 1 ? "optional" : "required"}`,
     );
   }
 }

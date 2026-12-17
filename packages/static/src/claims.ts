@@ -125,10 +125,13 @@ const NOT_A_VALUE = new Set(["empty", "none", "null", "nil", "unset"]);
  * marker, and no other variable named on the marker's line.
  *
  * The same line grammar reads the other claim a document makes about a
- * variable's presence: that it is optional. The marker binds to the variable
- * beside it, never across the end of a sentence, and only a variable the code
- * reads is a candidate. That claim is checked against the config-requirement
- * decision, which already says which variables the code cannot run without.
+ * variable's presence: that it is optional. The marker binds to the nearest
+ * name on the line, never across the end of a sentence, and the claim is
+ * emitted only when that name is one the code reads. An unread token in
+ * capitals is as often a keyword as a variable, and letting it win the marker
+ * loses a claim rather than inventing one. That claim is checked against the
+ * config-requirement decision, which already says which variables the code
+ * cannot run without.
  */
 export function extractClaims(repo: RepoModel): DocClaim[] {
   const claims: DocClaim[] = [];
@@ -382,6 +385,18 @@ function defaultMarkersIn(line: string): Marker[] {
   return markers.sort((a, b) => a.at - b.at);
 }
 
+/**
+ * Whether a position sits inside a backtick code span.
+ *
+ * An odd number of backticks before it opens a span that has not closed yet.
+ * The grammar's variables are written in single-backtick spans, so the parity
+ * is the shape it has to read.
+ */
+function insideCodeSpan(line: string, at: number): boolean {
+  const before = line.slice(0, at).match(/`/g);
+  return (before?.length ?? 0) % 2 === 1;
+}
+
 /** Every marker in a line that calls a variable optional. */
 function optionalMarkersIn(line: string): { at: number; end: number }[] {
   const markers: { at: number; end: number }[] = [];
@@ -392,6 +407,9 @@ function optionalMarkersIn(line: string): { at: number; end: number }[] {
     // say the opposite. The word "optional" is what is negated; the marker
     // "not required" is itself a way of saying optional and is kept.
     if (match[0].toLowerCase() === "optional") {
+      // A marker inside a code span is a literal, not a claim about the
+      // variable beside it: "`FOO` controls the `optional` middleware".
+      if (insideCodeSpan(line, match.index)) continue;
       const before = line.slice(Math.max(0, match.index - 24), match.index);
       if (
         /(?:^|\W)(?:not(?:\s+strictly)?|never|non|isn'?t|no\s+longer)\s*[-\s]*$/i.test(
@@ -511,7 +529,9 @@ function optionalGap(
   }
   if (marker.end <= mention.at) {
     const gap = line.slice(marker.end, mention.at);
-    if (!/^[\s:([`'"-]*$/.test(gap)) return null;
+    // Only punctuation, in every shape a parenthetical or emphasis writes:
+    // "(optional) `FOO`", "[optional] `FOO`", "*optional* `FOO`".
+    if (!/^[\s:([`'")\]}_*-]*$/.test(gap)) return null;
     return mention.at - marker.end;
   }
   return null;

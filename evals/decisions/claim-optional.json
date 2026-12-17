@@ -616,6 +616,16 @@
       "codeOptional": null
     },
     {
+      "id": "dsa:LLM_USAGE_HMAC_SECRET",
+      "repo": "dsa",
+      "entity": "LLM_USAGE_HMAC_SECRET",
+      "document": "docs/LLM_CONFIG_GUIDE_EN.md",
+      "line": 184,
+      "text": "- **Usage HMAC & Prompt Cache** (optional): `LLM_USAGE_HMAC_SECRET` (auto-generates `.llm_usage_hmac_secret` locally when unset), `LLM_PROMPT_CACHE_TELEMETRY_ENABLED=true`, `LLM_PROMPT_CACHE_HINTS_ENABLED=false`, `LLM_PROMPT_CACHE_DIAGNOSTICS_LEVEL=off`.",
+      "claim": 1,
+      "codeOptional": null
+    },
+    {
       "id": "dsa:MARKDOWN_TO_IMAGE_CHANNELS",
       "repo": "dsa",
       "entity": "MARKDOWN_TO_IMAGE_CHANNELS",

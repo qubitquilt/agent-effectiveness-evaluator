@@ -12,7 +12,7 @@
       "name": "SERVICE_PORT",
       "probability": 0.95,
       "required": true,
-      "reason": "the process refuses to continue without it (src/index.ts:2)",
+      "reason": "the process refuses to continue without it (src/index.ts:1)",
       "files": ["src/index.ts"],
       "baselineProbability": 0.95,
       "baselineReason": "the process refuses to continue without it"

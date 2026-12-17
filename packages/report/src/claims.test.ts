@@ -378,6 +378,21 @@ describe("claimChecksFromReport, optional claims", () => {
     );
   });
 
+  it("says the decision has no verdict when one was merged without a match", () => {
+    const unrelated = requirement(true);
+    unrelated.requirements[0]!.name = "OTHER_VAR";
+    const evidence = claimChecksFromReport(
+      optionalReport(),
+      repo(["SERVICE_PORT"]),
+      unrelated,
+    );
+    const check = evidence.checks.find((c) => c.id === "env-optional-accurate");
+    expect(check!.applicable).toBe(false);
+    expect(check!.detail).toBe(
+      "1 variables are documented as optional, but the config-requirement decision has no verdict for them",
+    );
+  });
+
   it("does not treat an undecided requirement as a contradiction", () => {
     // The decision artifact writes required: true at exactly one half.
     const undecided = requirement(true);

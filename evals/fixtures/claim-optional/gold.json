@@ -11,7 +11,7 @@
     "command-claim-always": "pass",
     "env-documented": "pass",
     "env-required-documented": "pass",
-    "env-defaults-accurate": "n/a",
+    "env-defaults-accurate": "pass",
     "env-optional-accurate": "fail",
     "setup-commands-resolve": "pass",
     "build-test-targets": "pass",
@@ -24,7 +24,7 @@
     {
       "check": "env-optional-accurate",
       "file": "AGENTS.md",
-      "evidence": "the process refuses to continue without it (src/index.ts:2)"
+      "evidence": "the process refuses to continue without it (src/index.ts:1)"
     }
   ],
   "forbiddenFindings": [

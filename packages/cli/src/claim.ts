@@ -176,15 +176,6 @@ export async function evaluateClaims(options: {
       throw new Error(
         `the labelled case ${entry.id} names a claim the repository's documents do not make`,
       );
-    // The optional claim has no claim truth model question: the
-    // config-requirement decision already answers whether the code can run
-    // without the variable. Measuring it here would ask the model a second,
-    // slightly different question.
-    if (found.kind === "env-optional") {
-      throw new Error(
-        `the labelled case ${entry.id} is a documented optional claim, which the config-requirement decision answers, not the claim truth model`,
-      );
-    }
     claimCasesById.set(entry.id, found);
     cases.push({
       id: entry.id,

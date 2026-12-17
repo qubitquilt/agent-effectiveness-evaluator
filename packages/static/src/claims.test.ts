@@ -143,4 +143,31 @@ describe("extractClaims, documented optional variables", () => {
       ofKind(claims, "env-optional").map((claim) => claim.variable),
     ).toEqual(["SERVICE_PORT"]);
   });
+
+  it("ignores a marker inside a code span", () => {
+    const claims = extractClaims(
+      model(
+        { "AGENTS.md": "`SERVICE_PORT` controls the `optional` middleware." },
+        ["SERVICE_PORT"],
+      ),
+    );
+    expect(ofKind(claims, "env-optional")).toHaveLength(0);
+  });
+
+  it("reads a wrapped marker before the variable", () => {
+    const claims = extractClaims(
+      model(
+        {
+          "AGENTS.md":
+            "(optional) `SERVICE_PORT`, [optional] `SERVICE_TIMEOUT`, *optional* `SERVICE_HOST`.",
+        },
+        ["SERVICE_PORT", "SERVICE_TIMEOUT", "SERVICE_HOST"],
+      ),
+    );
+    expect(
+      ofKind(claims, "env-optional")
+        .map((claim) => claim.variable)
+        .sort(),
+    ).toEqual(["SERVICE_HOST", "SERVICE_PORT", "SERVICE_TIMEOUT"]);
+  });
 });

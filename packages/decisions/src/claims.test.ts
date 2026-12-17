@@ -6,6 +6,7 @@ import {
   requirementForClaim,
   type ClaimCase,
 } from "./claims.js";
+import { decideClaims } from "./runner.js";
 
 function site(overrides: Partial<ConfigVarSite> = {}): ConfigVarSite {
   return {
@@ -80,5 +81,11 @@ describe("the optional claim baseline", () => {
     const [verdict] = baselineClaimTruth([entry]);
     expect(verdict?.probability).toBe(0.5);
     expect(codeValueForClaim(entry)).toBeNull();
+  });
+
+  it("refuses an optional case before building a default question", async () => {
+    await expect(decideClaims({} as never, [optionalCase([])])).rejects.toThrow(
+      /documented optional claim/,
+    );
   });
 });

@@ -312,7 +312,7 @@ fresh cases and the baseline on sixteen (`docs/decision-tier.md`).
 The labelled set is `evals/decisions/claim-optional.json`: one case per
 distinct documented optional claim the grammar extracts from the eleven claim
 repositories, keyed `repository:variable`, with the line that makes the claim.
-Every extracted claim was read, and all 149 are real optional claims: the
+Every extracted claim was read, and all 150 are real optional claims: the
 grammar's precision on the set is 1.00. The set is weak in the same way the
 default set is: it holds what the grammar found, so a shape it does not read
 is not measured. `pnpm claim-optional` re-measures it against the local

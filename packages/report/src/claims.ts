@@ -243,6 +243,10 @@ export function claimChecksFromReport(
       optionalUnsettled > 0
         ? `; ${optionalUnsettled} could not be settled`
         : "";
+    const notApplicable =
+      answers.size === 0
+        ? `${distinct.length} variables are documented as optional, but no config-requirement decision was merged to check them`
+        : `${distinct.length} variables are documented as optional, but the config-requirement decision has no verdict for them`;
     const optionalFindings: Finding[] = wrong.map((verdict) => {
       const answer = answers.get(verdict.variable) as {
         reason: string;
@@ -275,7 +279,7 @@ export function claimChecksFromReport(
       pass: checked.length > 0 ? wrong.length === 0 : true,
       detail:
         checked.length === 0
-          ? `${distinct.length} variables are documented as optional, but no config-requirement decision was merged to check them`
+          ? notApplicable
           : wrong.length > 0
             ? `${wrong.length} of the ${checked.length} documented optional variables are required by the code: ${wrong.map((verdict) => verdict.variable).join(", ")}${uncheckedNote}${unsettledNote}`
             : unsettledNote || uncheckedNote
