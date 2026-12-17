@@ -63,7 +63,9 @@ repository path
 
 The artifact is read, not recomputed, so a scan is reproducible and a decision costs money once. The artifact carries the verdicts, the answerer, and how the answerer was chosen, because a verdict without an answerer is not a measurement.
 
-The claim tier flow is the same shape with a different artifact. `aee claims` extracts the documented defaults, the deterministic baseline compares each one with the value the code uses, and the verdicts are written under their own schema (`aee-claims/v1`), never in the config-requirement shape. `claimChecksFromReport` merges the contradicted ones into the `env-defaults-accurate` check. The baseline answers this decision, so the flow costs nothing per repository.
+The claim tier flow is the same shape with a different artifact. `aee claims` extracts the documented claims, the deterministic baseline compares each documented default with the value the code uses, and the verdicts are written under their own schema (`aee-claims/v1`), never in the config-requirement shape. `claimChecksFromReport` merges the contradicted defaults into the `env-defaults-accurate` check. The baseline answers the default decision, so the flow costs nothing per repository.
+
+The optional claim is the one place where the two tiers meet on the claim path. A document that calls a variable optional is checked against the config-requirement decision, which already says whether the code can run without it, so `claimChecksFromReport` takes the merged decision evidence as well and fills `env-optional-accurate`. The check is not applicable when no decision report was merged: the claim artifact alone records what the documents claim, not whether the code agrees. The optional claim's own baseline was measured on the labelled set and was wrong on both cases it called required, which is why it does not gate.
 
 ### The agent tier flow
 

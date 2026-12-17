@@ -9,7 +9,9 @@ scorecard into Markdown.
 - `src/markdown.ts` - the human-readable report.
 - `src/probe.ts` - the pilot report merged into the comprehension checks.
 - `src/decisions.ts` - the decision report merged into `env-required-documented`.
-- `src/claims.ts` - the claim report merged into `env-defaults-accurate`.
+- `src/claims.ts` - the claim report merged into `env-defaults-accurate`, and
+  the documented optional variables checked against the decision report in
+  `env-optional-accurate`.
 
 ## The input digest
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { RepoModel } from "@aee/discover";
 import { claimChecksFromReport, type ClaimReportLike } from "./claims.js";
+import type { DecisionEvidence } from "./decisions.js";
 
 function repo(read: string[]): RepoModel {
   return {
@@ -252,5 +253,170 @@ describe("claimChecksFromReport", () => {
         repo(["SERVICE_RETRIES"]),
       ),
     ).toThrow(/somewhere-else/);
+  });
+
+  it("refuses a verdict of an unknown kind", () => {
+    const unknown = report({
+      verdicts: [
+        {
+          ...(report().verdicts[0] as ClaimReportLike["verdicts"][number]),
+          kind: "env-something" as never,
+        },
+      ],
+    });
+    expect(() =>
+      claimChecksFromReport(unknown, repo(["SERVICE_RETRIES"])),
+    ).toThrow(/malformed verdict/);
+  });
+});
+
+function optionalReport(): ClaimReportLike {
+  return report({
+    verdicts: [
+      {
+        id: "AGENTS.md:9:SERVICE_PORT:optional",
+        kind: "env-optional",
+        variable: "SERVICE_PORT",
+        documentedValue: "optional",
+        codeValue: "required",
+        contradicted: true,
+        probability: 0.05,
+        reason: "the code cannot run without it",
+        file: "AGENTS.md",
+        line: 9,
+        codeFile: "src/index.ts",
+        codeLine: 2,
+        baselineProbability: 0.05,
+        baselineReason: "the code cannot run without it",
+      },
+    ],
+    claims: 1,
+  });
+}
+
+function requirement(required: boolean): DecisionEvidence {
+  return {
+    checks: [],
+    answeredBy: "model",
+    routedBy: "labelled set",
+    model: "typesafe/jev-1.14",
+    required: required ? 1 : 0,
+    documented: 1,
+    cost: 0,
+    requirements: [
+      {
+        name: "SERVICE_PORT",
+        required,
+        probability: required ? 0.95 : 0.05,
+        reason: required
+          ? "the process refuses to continue without it"
+          : "every read falls back to a default",
+      },
+    ],
+  };
+}
+
+describe("claimChecksFromReport, optional claims", () => {
+  it("fails when the config decision says a documented optional is required", () => {
+    const evidence = claimChecksFromReport(
+      optionalReport(),
+      repo(["SERVICE_PORT"]),
+      requirement(true),
+    );
+    const check = evidence.checks.find((c) => c.id === "env-optional-accurate");
+    expect(check).toBeDefined();
+    expect(check!.pillar).toBe("accuracy");
+    expect(check!.applicable).toBe(true);
+    expect(check!.pass).toBe(false);
+    expect(check!.findings).toHaveLength(1);
+    expect(check!.findings[0]!.file).toBe("AGENTS.md");
+    expect(check!.findings[0]!.line).toBe(9);
+    expect(check!.findings[0]!.detail).toBe(
+      "SERVICE_PORT is documented as optional but the code cannot run without it (src/index.ts:2)",
+    );
+    expect(check!.findings[0]!.evidence).toBe(
+      "the process refuses to continue without it",
+    );
+    expect(evidence.optionalClaims).toBe(1);
+    expect(evidence.optionalContradicted).toBe(1);
+  });
+
+  it("passes when the config decision agrees the variable is optional", () => {
+    const evidence = claimChecksFromReport(
+      optionalReport(),
+      repo(["SERVICE_PORT"]),
+      requirement(false),
+    );
+    const check = evidence.checks.find((c) => c.id === "env-optional-accurate");
+    expect(check!.pass).toBe(true);
+    expect(check!.findings).toHaveLength(0);
+    expect(evidence.optionalContradicted).toBe(0);
+  });
+
+  it("is not applicable without a config-requirement decision", () => {
+    const evidence = claimChecksFromReport(
+      optionalReport(),
+      repo(["SERVICE_PORT"]),
+    );
+    const check = evidence.checks.find((c) => c.id === "env-optional-accurate");
+    expect(check!.applicable).toBe(false);
+    expect(check!.pass).toBe(true);
+    expect(check!.detail).toBe(
+      "1 variables are documented as optional, but no config-requirement decision was merged to check them",
+    );
+    expect(evidence.optionalClaims).toBe(0);
+  });
+
+  it("does not emit the check when the artifact carries no optional verdicts", () => {
+    const evidence = claimChecksFromReport(
+      report(),
+      repo(["SERVICE_RETRIES", "SERVICE_TIMEOUT"]),
+      requirement(true),
+    );
+    expect(evidence.checks.some((c) => c.id === "env-optional-accurate")).toBe(
+      false,
+    );
+  });
+
+  it("does not treat an undecided requirement as a contradiction", () => {
+    // The decision artifact writes required: true at exactly one half.
+    const undecided = requirement(true);
+    undecided.requirements[0]!.probability = 0.5;
+    const evidence = claimChecksFromReport(
+      optionalReport(),
+      repo(["SERVICE_PORT"]),
+      undecided,
+    );
+    const check = evidence.checks.find((c) => c.id === "env-optional-accurate");
+    expect(check!.pass).toBe(true);
+    expect(check!.findings).toHaveLength(0);
+    expect(evidence.optionalContradicted).toBe(0);
+    expect(evidence.optionalUnsettled).toBe(1);
+    expect(check!.detail).toContain("could not be settled");
+  });
+
+  it("reports a variable documented optional on several lines once", () => {
+    const first = optionalReport().verdicts[0]!;
+    const duplicated = report({
+      verdicts: [
+        first,
+        {
+          ...first,
+          id: "README.md:20:SERVICE_PORT:optional",
+          file: "README.md",
+          line: 20,
+        },
+      ],
+      claims: 1,
+    });
+    const evidence = claimChecksFromReport(
+      duplicated,
+      repo(["SERVICE_PORT"]),
+      requirement(true),
+    );
+    const check = evidence.checks.find((c) => c.id === "env-optional-accurate");
+    expect(check!.findings).toHaveLength(1);
+    expect(evidence.optionalClaims).toBe(1);
+    expect(evidence.optionalContradicted).toBe(1);
   });
 });

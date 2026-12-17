@@ -239,6 +239,12 @@ static check uses: every required variable is documented. The calibration set
 produced the thresholds for the ratios, and this check does not carry a
 ratio.
 
+The claim tier reads this decision too. A document that calls a variable
+optional makes a claim about the same fact, and `env-optional-accurate` fails
+when this decision says the code cannot run without it. The claim artifact
+alone cannot answer that, which is why the check is not applicable without the
+decision report merged into the same scan (`docs/claim-truth.md`).
+
 The score moved from 74 to 69, because the accuracy pillar now holds a check
 that fails. Before the decision tier, openchamber's documentation looked like
 a documentation problem. With it, the report names the two variables that

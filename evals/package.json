@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@aee/core": "workspace:*",
+    "@aee/decisions": "workspace:*",
     "@aee/discover": "workspace:*",
     "@aee/probe": "workspace:*",
     "@aee/report": "workspace:*",

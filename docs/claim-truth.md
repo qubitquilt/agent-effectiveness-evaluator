@@ -269,12 +269,63 @@ the `claim-heading` fixture.
 punctuation out of values also kept every tilde path out. Tilde is now
 admitted; other leading punctuation still is not.
 
+## The optional claim
+
+The second claim kind is a variable's presence, not its value: a document
+calls a variable optional, and the code refuses to run without it. The
+grammar reads the shapes a document writes: "`FOO` is optional", "optional
+`FOO`", "`FOO` (optional)", "`FOO` is not required", "`FOO` can be omitted".
+The marker binds to one variable, the nearest one. Binding each variable
+independently gave one marker to two variables: in "`NTFY_URL` + optional
+`NTFY_TOKEN`" the word is next to the second name and three characters from
+the first. A table row is read by its subject: a status cell of `Optional`
+applies to the variables in the row's first cell, not to a variable named in
+the description of another row. A marker across the end of a sentence binds
+nothing.
+
+The code answers with the config-requirement decision, which already says
+which variables the code cannot run without. The two tiers check each other
+and no new model question is asked. The decision report merged into the same
+scan supplies the answer; the claim artifact only records what the documents
+claim. The scorecard check is `env-optional-accurate`.
+
+The grammar reads the optional direction only. A document that calls a
+variable required is not a claim, so the reverse mismatch, documented required
+and the code falls back, is unchecked. The optional direction is the one where
+a wrong document makes an agent skip a step it needed, and the same decision
+artifact could answer the other direction when a labelled set for it exists.
+
+**The baseline does not answer this one.** The optional claim's own baseline
+is the config-requirement baseline. On the labelled set it was decisive on
+nine hand-labelled cases and agreed on seven. Both cases it called required
+were optional when read: `BIND_HOST`, where the throw is a port-release check
+that fires when a port is in use, and `SPARKY_FITNESS_ADMIN_EMAIL`, where the
+throw is a demo-mode guard that refuses a value rather than an absent one.
+Six more baseline-decisive cases were dropped rather than labelled, because
+the variable is required by one consumer and optional by another
+(`REDIS_URL`), the webhook handler throws without a secret the app runs
+without, or an optional feature requires credentials when it is used. A case
+with two defensible answers is not a case. The config-requirement decision was
+measured against its own set, where the model was right on all twenty-three
+fresh cases and the baseline on sixteen (`docs/decision-tier.md`).
+
+The labelled set is `evals/decisions/claim-optional.json`: one case per
+distinct documented optional claim the grammar extracts from the eleven claim
+repositories, keyed `repository:variable`, with the line that makes the claim.
+Every extracted claim was read, and all 149 are real optional claims: the
+grammar's precision on the set is 1.00. The set is weak in the same way the
+default set is: it holds what the grammar found, so a shape it does not read
+is not measured. `pnpm claim-optional` re-measures it against the local
+checkouts.
+
 ## What is not built
 
-The claim extraction only finds documented defaults. A document that states a
-permitted value, a required variable, a command or a path is a claim too,
-and the static tier already checks the last two. The permitted values and
-the required variables have no extraction yet.
+The claim extraction finds documented defaults and documented optional
+variables. An optional claim is read on the line that names the variable; a
+heading that names the variable with "optional" written in the section below
+it is not read yet. A document that states a permitted value, a command or a
+path is a claim too, and the static tier already checks the last two. The
+permitted values and the ports and addresses have no extraction yet.
 
 The labelled set is eleven repositories and a hundred and six cases, and
 six of the labels are zero. It is still the weakest part of this project,

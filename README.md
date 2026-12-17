@@ -80,7 +80,9 @@ which fills the comprehension pillar with what an agent actually did. With
 `--decisions` it merges a decision report, which names the configuration
 variables the code cannot run without and that no document covers. With
 `--claims` it merges a claim report, which names the documented defaults the
-code contradicts. `eval` runs the fixture suite and reports per
+code contradicts. The claim report also carries variables a document calls
+optional, and with a decision report merged too, one the code cannot run
+without fills the `env-optional-accurate` check. `eval` runs the fixture suite and reports per
 fixture recall, precision, and determinism. `probe` runs a suite of tasks with
 known answers against a real agent and measures how many steps it took to
 reach correct understanding. `pilot` runs that suite three times, once with
@@ -183,7 +185,10 @@ the code, and the model lost that one. The deterministic baseline compares
 the values and the model reads them, and comparing them is what the question
 needs. The router therefore answers with the baseline and the repository
 costs nothing. The contradicted defaults merge into the scorecard as the
-`env-defaults-accurate` check. See [docs/claim-truth.md](docs/claim-truth.md).
+`env-defaults-accurate` check. The same artifact carries the variables a
+document calls optional, and the config-requirement decision answers whether
+the code agrees; that check is `env-optional-accurate`. See
+[docs/claim-truth.md](docs/claim-truth.md).
 
 The band weights in `packages/core/src/score.ts` are policy values with stated
 reasons. The pilot measures the documentation's contribution and cannot

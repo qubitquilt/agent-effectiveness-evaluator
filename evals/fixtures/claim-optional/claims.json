@@ -1,0 +1,44 @@
+{
+  "schema": "aee-claims/v1",
+  "repo": "repo",
+  "decision": "claim-truth",
+  "model": "",
+  "answeredBy": "baseline",
+  "routedBy": "default",
+  "claims": 2,
+  "cost": 0,
+  "verdicts": [
+    {
+      "id": "AGENTS.md:9:SERVICE_PORT:optional",
+      "kind": "env-optional",
+      "variable": "SERVICE_PORT",
+      "documentedValue": "optional",
+      "codeValue": "required",
+      "contradicted": true,
+      "probability": 0.05,
+      "reason": "the code cannot run without it: the process refuses to continue without it (src/index.ts:2)",
+      "file": "AGENTS.md",
+      "line": 9,
+      "codeFile": "src/index.ts",
+      "codeLine": 2,
+      "baselineProbability": 0.05,
+      "baselineReason": "the code cannot run without it: the process refuses to continue without it (src/index.ts:2)"
+    },
+    {
+      "id": "AGENTS.md:11:SERVICE_HOST:optional",
+      "kind": "env-optional",
+      "variable": "SERVICE_HOST",
+      "documentedValue": "optional",
+      "codeValue": "optional",
+      "contradicted": false,
+      "probability": 0.95,
+      "reason": "the code runs without it: every read falls back to a default",
+      "file": "AGENTS.md",
+      "line": 11,
+      "codeFile": "src/index.ts",
+      "codeLine": 6,
+      "baselineProbability": 0.95,
+      "baselineReason": "the code runs without it: every read falls back to a default"
+    }
+  ]
+}

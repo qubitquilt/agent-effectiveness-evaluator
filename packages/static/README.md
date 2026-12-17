@@ -7,6 +7,7 @@ The analyzers, and the grammars that keep them from crying wolf.
 - `src/paths.ts` - the path resolution cascade and the exclusion rules.
 - `src/commands.ts` - the command grammar.
 - `src/links.ts` - link extraction, anchor resolution, and heading slugs.
+- `src/claims.ts` - the documented-default and documented-optional grammars.
 - `src/checks.ts` - the check implementations.
 
 ## The path cascade

@@ -1,0 +1,30 @@
+{
+  "schema": "aee-decisions/v1",
+  "repo": "repo",
+  "decision": "config-requirement",
+  "model": "typesafe/jev-1.14",
+  "answeredBy": "model",
+  "routedBy": "labelled set",
+  "variables": 2,
+  "cost": 0,
+  "verdicts": [
+    {
+      "name": "SERVICE_PORT",
+      "probability": 0.95,
+      "required": true,
+      "reason": "the process refuses to continue without it (src/index.ts:2)",
+      "files": ["src/index.ts"],
+      "baselineProbability": 0.95,
+      "baselineReason": "the process refuses to continue without it"
+    },
+    {
+      "name": "SERVICE_HOST",
+      "probability": 0.05,
+      "required": false,
+      "reason": "every read falls back to a default",
+      "files": ["src/index.ts"],
+      "baselineProbability": 0.05,
+      "baselineReason": "every read falls back to a default"
+    }
+  ]
+}

@@ -26,6 +26,8 @@ export interface ClaimLabels {
     value: string;
     label: number;
     note?: string;
+    /** The claim kind. Absent means a documented default. */
+    kind?: "env-default" | "env-optional";
     /** Which split the case belongs to. The held-out split was not tuned on. */
     split?: "dev" | "holdout" | "fresh";
   }[];
@@ -106,6 +108,9 @@ export function claimReport(repo: RepoModel, cases: ClaimCase[]): ClaimReport {
       const code = codeValueForClaim(claim);
       return {
         id: claim.id,
+        // Absent means a documented default, so a first-generation artifact
+        // keeps its exact shape and only the new kind names itself.
+        ...(claim.kind === "env-default" ? {} : { kind: claim.kind }),
         variable: claim.variable,
         documentedValue: claim.value,
         codeValue: code?.value ?? null,
@@ -171,6 +176,15 @@ export async function evaluateClaims(options: {
       throw new Error(
         `the labelled case ${entry.id} names a claim the repository's documents do not make`,
       );
+    // The optional claim has no claim truth model question: the
+    // config-requirement decision already answers whether the code can run
+    // without the variable. Measuring it here would ask the model a second,
+    // slightly different question.
+    if (found.kind === "env-optional") {
+      throw new Error(
+        `the labelled case ${entry.id} is a documented optional claim, which the config-requirement decision answers, not the claim truth model`,
+      );
+    }
     claimCasesById.set(entry.id, found);
     cases.push({
       id: entry.id,
@@ -295,21 +309,44 @@ export function renderRepositoryClaims(
 ): string {
   const lines: string[] = [];
   lines.push(
-    `# ${repo.name}: the documented defaults the code disagrees with\n`,
+    `# ${repo.name}: the claims the documents make and what the code says\n`,
   );
   lines.push(`${cases.length} distinct claims.\n`);
-  lines.push("| Variable | Documented | The code | Agrees |");
-  lines.push("| --- | --- | --- | --- |");
-  for (const claim of cases) {
-    const answer = codeValueForClaim(claim);
-    const code = answer
-      ? `${answer.value} (${answer.file}:${answer.line})`
-      : "no single visible default";
-    lines.push(
-      `| \`${claim.variable}\` | ${claim.value} | ${code} | ${claim.file}:${claim.line} |`,
-    );
+
+  const defaults = cases.filter((claim) => claim.kind === "env-default");
+  if (defaults.length > 0) {
+    lines.push(`## Documented defaults (${defaults.length})\n`);
+    lines.push("| Variable | Documented | The code | Agrees |");
+    lines.push("| --- | --- | --- | --- |");
+    for (const claim of defaults) {
+      const answer = codeValueForClaim(claim);
+      const code = answer
+        ? `${answer.value} (${answer.file}:${answer.line})`
+        : "no single visible default";
+      lines.push(
+        `| \`${claim.variable}\` | ${claim.value} | ${code} | ${claim.file}:${claim.line} |`,
+      );
+    }
+    lines.push("");
   }
-  lines.push("");
+
+  const optional = cases.filter((claim) => claim.kind === "env-optional");
+  if (optional.length > 0) {
+    lines.push(`## Documented as optional (${optional.length})\n`);
+    lines.push("| Variable | Documented | The code | Agrees |");
+    lines.push("| --- | --- | --- | --- |");
+    for (const claim of optional) {
+      const answer = codeValueForClaim(claim);
+      const code = answer
+        ? `${answer.value} (${answer.file}:${answer.line})`
+        : "the requirement is not decisive";
+      lines.push(
+        `| \`${claim.variable}\` | optional | ${code} | ${claim.file}:${claim.line} |`,
+      );
+    }
+    lines.push("");
+  }
+
   return lines.join("\n");
 }
 
