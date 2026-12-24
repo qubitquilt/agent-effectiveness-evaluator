@@ -16,6 +16,6 @@
   },
   "dependencies": {
     "@aee/core": "workspace:*",
-    "@opencode/sdk": "2.4.5"
+    "@opencode/sdk": "2.6.6"
   }
 }
